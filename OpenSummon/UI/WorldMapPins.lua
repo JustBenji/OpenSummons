@@ -16,6 +16,9 @@ local Num, OptNum, Str, IsSecret, FormatMoney = OS.Num, OS.OptNum, OS.Str, OS.Is
 -- Hard cap shared by clustering and the pin pool (OpenSummonMapPin1..64).
 local MAX_PINS = 64
 
+-- Spots above this map height hang their pin below the anchor instead of above it.
+local FLIP_Y = 0.14
+
 -- Forward declaration: assigned in the pin block, used by the popover and refresh blocks.
 local ComputeOffer
 
@@ -123,9 +126,21 @@ end
 
 -- ==== Coordinate Projection & Pin Clustering (Block 1) ====
 
-local OpenMapViewSig, OpenMapPinSig
+local OpenMapViewSig, OpenMapPinSig, GridStep
 
 do
+  local abs = math.abs
+
+  -- Visible { width, height } per icon mode: teardrop plus price tag. A price tag may
+  -- touch the thin tip of the pin above it.
+  local PIN_FOOTPRINT = {
+    large = { 40, 56 },
+    small = { 34, 42 },
+    logo = { 34, 45 },
+  }
+  local DEFAULT_GAP = 0.025
+  local ZOOM_STEP = 0.07
+
   -- Both caches are capped at 512 entries and reset wholesale when full.
   local mapPosCache, mapPosCount = {}, 0
   local openWorldCache, openWorldCount = {}, 0
@@ -284,9 +299,121 @@ do
     return mx, my
   end
 
-  -- Groups every known driver into clusters within 0.025 map units on the target map.
+  -- Pin footprint as a fraction of the map, plus a signature that changes when pins must be
+  -- regrouped. Rounded to ~7% zoom steps so clusters stay stable while the zoom animates.
+  GridStep = function(mapW, mapH, scale, mode)
+    local size = PIN_FOOTPRINT[mode] or PIN_FOOTPRINT.large
+    local step = floor(math.log(scale / mapW) / ZOOM_STEP + 0.5)
+    local unit = math.exp(step * ZOOM_STEP)
+    return size[1] * unit, size[2] * unit * mapW / mapH, step .. ":" .. mode .. ":" .. floor(mapW / mapH * 100 + 0.5)
+  end
+
+  -- Index and squared distance (in pin footprints) of the nearest of entries[1..last] whose
+  -- pin overlaps entry's pin; nil when none does.
+  local function NearestOverlap(entries, last, entry, gapX, gapY)
+    local best, bestDist
+    for i = 1, last do
+      local other = entries[i]
+      local dx, dy = abs(other.x - entry.x) / gapX, abs(other.y - entry.y) / gapY
+      -- A flipped and an unflipped pin point away from each other, so the pair needs twice the height.
+      if dx < 1 and dy < ((other.y < FLIP_Y) ~= (entry.y < FLIP_Y) and 2 or 1) then
+        local dist = dx * dx + dy * dy
+        if not bestDist or dist < bestDist then
+          best, bestDist = i, dist
+        end
+      end
+    end
+    return best, bestDist
+  end
+
+  -- Moves b's points into a and re-centers a on the centroid.
+  local function MergeInto(a, b)
+    local n, m = #a._pts, #b._pts
+    a.x, a.y = (a.x * n + b.x * m) / (n + m), (a.y * n + b.y * m) / (n + m)
+    for i = 1, m do
+      a._pts[n + i] = b._pts[i]
+    end
+  end
+
+  -- Joins each entry to its nearest overlapping predecessor.
+  local function Sweep(entries, gapX, gapY)
+    local out = {}
+    for i = 1, #entries do
+      local entry = entries[i]
+      local best = NearestOverlap(out, #out, entry, gapX, gapY)
+      if best then
+        MergeInto(out[best], entry)
+      else
+        out[#out + 1] = entry
+      end
+    end
+    return out
+  end
+
+  local function ByIndex(a, b)
+    return a.i < b.i
+  end
+
+  local function ByFirstPoint(a, b)
+    return a._pts[1].i < b._pts[1].i
+  end
+
+  local function ByPosition(a, b)
+    if a.x ~= b.x then
+      return a.x < b.x
+    end
+    if a.y ~= b.y then
+      return a.y < b.y
+    end
+    return a.i < b.i
+  end
+
+  -- Groups points whose pins would overlap. The result does not depend on driver order;
+  -- drivers keep their fair-sort order inside a cluster.
+  local function ClusterPoints(points, gapX, gapY)
+    table.sort(points, ByPosition)
+    local clusters = {}
+    for i = 1, #points do
+      local point = points[i]
+      clusters[i] = {
+        x = point.x, y = point.y, _pts = { point },
+        dest = "", hasQuickRide = false, drivers = {},
+      }
+    end
+    -- Cheap pre-pass for near-identical spots, coarser only for very crowded maps.
+    clusters = Sweep(clusters, gapX * 0.25, gapY * 0.25)
+    if #clusters > 80 then
+      clusters = Sweep(clusters, gapX * 0.5, gapY * 0.5)
+    end
+    -- Closest pair first: any other order lets a moving centroid swallow its neighbours.
+    while true do
+      local bestA, bestB, bestDist
+      for b = 2, #clusters do
+        local a, dist = NearestOverlap(clusters, b - 1, clusters[b], gapX, gapY)
+        if a and (not bestDist or dist < bestDist) then
+          bestA, bestB, bestDist = a, b, dist
+        end
+      end
+      if not bestA then
+        break
+      end
+      MergeInto(clusters[bestA], clusters[bestB])
+      table.remove(clusters, bestB)
+    end
+    for i = 1, #clusters do
+      table.sort(clusters[i]._pts, ByIndex)
+    end
+    table.sort(clusters, ByFirstPoint)
+    for i = #clusters, MAX_PINS + 1, -1 do
+      clusters[i] = nil
+    end
+    return clusters
+  end
+
+  -- Groups every known driver into clusters whose pins would overlap on the target map.
+  -- gapX/gapY are the pin footprint in map units (see GridStep).
   -- Passing false as the API disables OpenMap; passing nil looks it up.
-  function WMP.ComputePins(targetMapID, openApiArg)
+  function WMP.ComputePins(targetMapID, openApiArg, gapX, gapY)
     local mapID = floor(Num(targetMapID, 0))
     if mapID <= 0 or not OS.AdapterHost or not OS.AdapterHost.GetDrivers then
       return {}
@@ -297,74 +424,54 @@ do
     end
     local openApi = (openApiArg == nil) and GetOpenMapAPI() or (openApiArg or nil)
     local drivers = OS.AdapterHost.GetDrivers("", false)
-    local clusters, radiusSq = {}, 0.025 * 0.025
+    local points = {}
     for i = 1, #drivers do
       local drv = drivers[i]
       local px, py = ProjectCoords(floor(Num(drv.mapID, 0)), Num(drv.x, 0), Num(drv.y, 0), mapID, openApi)
       if px and py then
-        local cluster
-        for c = 1, #clusters do
-          local cand = clusters[c]
-          local dx, dy = cand.x - px, cand.y - py
-          if (dx * dx + dy * dy) <= radiusSq then
-            cluster = cand
-            break
-          end
-        end
-        if not cluster then
-          if #clusters < MAX_PINS then
-            local dest = Str(drv.dest, "")
-            local destKey = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(dest))
-            cluster = {
-              x = px, y = py, dest = dest, destKey = destKey, minPrice = 0,
-              _hasS = false, _sOpen = false, _cOpen = false, _sMin = 0, _cMin = 0, _anyMin = 0,
-              count = 0, hasQuickRide = false, hasOpen = false, drivers = {},
-            }
-            clusters[#clusters + 1] = cluster
-          end
-        end
-        if cluster then
-          cluster.count = cluster.count + 1
-          cluster.drivers[#cluster.drivers + 1] = drv
-          local isOpen, price = (drv.state == "open" and HasFreeSeat(drv)), floor(Num(drv.price, 0))
-          if price > 0 and (cluster._anyMin == 0 or price < cluster._anyMin) then
-            cluster._anyMin = price
-          end
-          -- Structured (addon) drivers outrank chat-only sightings for price and open state.
-          if not drv.readOnly then
-            cluster._hasS = true
-            if isOpen then
-              cluster._sOpen = true
-              if price > 0 and (cluster._sMin == 0 or price < cluster._sMin) then
-                cluster._sMin = price
-              end
-              if drv.quickRide == true and Num(drv.queue, 0) == 0 then
-                cluster.hasQuickRide = true
-              end
-            end
-          elseif isOpen then
-            cluster._cOpen = true
-            if price > 0 and (cluster._cMin == 0 or price < cluster._cMin) then
-              cluster._cMin = price
-            end
-          end
-          if cluster.dest == "" and drv.dest then
-            cluster.dest = Str(drv.dest, "")
-            cluster.destKey = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(cluster.dest))
-          end
-        end
+        points[#points + 1] = { x = px, y = py, i = i, drv = drv }
       end
     end
-    for i = 1, #clusters do
-      local cluster = clusters[i]
-      if cluster._hasS then
-        cluster.hasOpen = cluster._sOpen
-      else
-        cluster.hasOpen = cluster._cOpen
+    local clusters = ClusterPoints(points, Num(gapX, DEFAULT_GAP), Num(gapY, DEFAULT_GAP))
+    for c = 1, #clusters do
+      local cluster = clusters[c]
+      local hasStructured, structOpen, chatOpen = false, false, false
+      local structMin, chatMin, anyMin = 0, 0, 0
+      for i = 1, #cluster._pts do
+        local drv = cluster._pts[i].drv
+        cluster.drivers[i] = drv
+        local isOpen, price = (drv.state == "open" and HasFreeSeat(drv)), floor(Num(drv.price, 0))
+        if price > 0 and (anyMin == 0 or price < anyMin) then
+          anyMin = price
+        end
+        -- Structured (addon) drivers outrank chat-only sightings for price and open state.
+        if not drv.readOnly then
+          hasStructured = true
+          if isOpen then
+            structOpen = true
+            if price > 0 and (structMin == 0 or price < structMin) then
+              structMin = price
+            end
+            if drv.quickRide == true and Num(drv.queue, 0) == 0 then
+              cluster.hasQuickRide = true
+            end
+          end
+        elseif isOpen then
+          chatOpen = true
+          if price > 0 and (chatMin == 0 or price < chatMin) then
+            chatMin = price
+          end
+        end
+        if cluster.dest == "" then
+          cluster.dest = Str(drv.dest, "")
+          cluster.destKey = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(cluster.dest))
+        end
       end
-      local bestMin = cluster._hasS and cluster._sMin or cluster._cMin
-      cluster.minPrice = (bestMin > 0) and bestMin or cluster._anyMin
-      cluster._hasS, cluster._sOpen, cluster._cOpen, cluster._sMin, cluster._cMin, cluster._anyMin = nil, nil, nil, nil, nil, nil
+      if not hasStructured then
+        structOpen, structMin = chatOpen, chatMin
+      end
+      cluster.count, cluster.hasOpen = #cluster.drivers, structOpen
+      cluster.minPrice, cluster._pts = structMin > 0 and structMin or anyMin, nil
     end
     return clusters
   end
@@ -1302,7 +1409,7 @@ do
       pin._lastScale = scale
       pin:SetScale(scale)
     end
-    local flip = (cluster.y or 0.5) < 0.14
+    local flip = (cluster.y or 0.5) < FLIP_Y
     ApplyPinModeAndFlip(pin, flip, mode)
     local anchor, px, py = (mode == "logo") and "CENTER" or (flip and "TOP" or "BOTTOM"), (cluster.x * mapW) / scale, -(cluster.y * mapH) / scale
     if pin._lastCanvas ~= canvas or pin._lastPx ~= px or pin._lastPy ~= py or pin._lastAnchor ~= anchor then
@@ -1360,8 +1467,18 @@ do
     end
   end
 
-  -- Keeps an open popover only if a pin still sits at the same spot with the same
-  -- destination, offer type and driver, and no higher price; otherwise closes it.
+  local function HasDriver(cluster, key)
+    for i = 1, #cluster.drivers do
+      if cluster.drivers[i].key == key then
+        return true
+      end
+    end
+    return false
+  end
+
+  -- Keeps an open popover only if a pin still holds the offered driver (or sits at the same
+  -- spot) with the same destination, offer type and driver, and no higher price; otherwise
+  -- closes it.
   local function ReconcileOpenPopover(mapID, clusters, qrByDest)
     if not (WMP.popover and WMP.popover:IsShown()) then
       return
@@ -1369,12 +1486,14 @@ do
     local oldOffer, meta = WMP.popover.offer, WMP._popMeta
     local matchPin, matchOffer
     if oldOffer and meta and meta.x and meta.y and (not meta.mapID or meta.mapID == mapID) then
+      -- Centroids move when drivers join or the zoom changes, so follow the offered driver first.
+      local key = meta.onlyMage and meta.mKey or meta.dKey
       for i = 1, #clusters do
         local pin = WMP.pins[i]
         local cluster = pin and pin.cluster
         if pin and cluster and pin:IsShown() then
           local dx, dy = (cluster.x or 0) - meta.x, (cluster.y or 0) - meta.y
-          if (dx * dx + dy * dy) <= 0.0001 then
+          if (key ~= "" and HasDriver(cluster, key)) or ((meta.isQr or key == "") and (dx * dx + dy * dy) <= 0.0001) then
             local offer = pin._offer or ComputeOffer(cluster, qrByDest)
             local sameDest
             if oldOffer.destKey ~= "" and offer.destKey ~= "" then
@@ -1415,7 +1534,8 @@ do
     end
   end
 
-  -- Zoom/pan path: re-places existing pins without recomputing clusters.
+  -- Zoom/pan path: re-places existing pins; clusters are only rebuilt when the zoom or icon
+  -- size changed enough to alter which pins overlap.
   function WMP.RescalePins()
     local mapFrame = _G.WorldMapFrame
     if not mapFrame or not IsMapShown() then
@@ -1442,6 +1562,11 @@ do
     end
     local scale, mode, strata = ComputePinScale(mapFrame, canvas, GetOpenMapAPI()), GetMapIconSize(), ResolveMapStrata(mapFrame)
     local level = WMP._lastLevel or max(2600, SafeFrameLevel(canvas) + 300)
+    local _, _, gapSig = GridStep(mapW, mapH, scale, mode)
+    if gapSig ~= WMP._gapSig then
+      WMP.Refresh()
+      return
+    end
     if ViewCacheHit(mapW, mapH, scale, level, mode, strata, true) then
       return
     end
@@ -1457,7 +1582,7 @@ do
   end
 
   -- Main entry point, called on map events and every 0.5s while the map is shown.
-  -- Cheap path: when the driver version, map, faction and view signature are all
+  -- Cheap path: when the driver version, map, faction, view and pin-gap signatures are all
   -- unchanged, pins are only re-placed; otherwise clusters and offers are rebuilt.
   function WMP.Refresh()
     local mapFrame = _G.WorldMapFrame
@@ -1526,9 +1651,10 @@ do
       end
     end
     local mode = GetMapIconSize()
+    local gapX, gapY, gapSig = GridStep(mapW, mapH, scale, mode)
     local viewHit = ViewCacheHit(mapW, mapH, scale, level, mode, strata, true)
     local cdExpired = (WMP._nextCdExp ~= nil and OS.Epoch() >= WMP._nextCdExp)
-    local recompute = (cdExpired or not (sigOk and WMP._dVer == ver and WMP._dMap == mapID and WMP._dFac == faction and WMP._dSt == sig) or WMP._cachedClusters == nil)
+    local recompute = (cdExpired or not (sigOk and WMP._dVer == ver and WMP._dMap == mapID and WMP._dFac == faction and WMP._dSt == sig) or WMP._gapSig ~= gapSig or WMP._cachedClusters == nil)
     if not recompute and WMP._lastCanvas == canvas and viewHit then
       return
     end
@@ -1545,7 +1671,8 @@ do
       end
       return
     end
-    local clusters, qrByDest = WMP.ComputePins(mapID, openApi or false), nil
+    local clusters, qrByDest = WMP.ComputePins(mapID, openApi or false, gapX, gapY), nil
+    WMP._gapSig = gapSig
     if OS.Rider and IsFunc(OS.Rider.GetQuickBookLocations) then
       for i = 1, #clusters do
         if clusters[i].hasQuickRide then

@@ -2505,6 +2505,70 @@ const suites = [
         OS.AdapterHost.ReportDriver("native", { name = "Open Real", dest = "Orgrimmar", mapID = 1454, x = 0.452, y = 0.642, price = 20000, state = "open", seats = 3, faction = "H" })
         local pins = OS.WorldMapPins.ComputePins(1454)
         assert(#pins == 1 and pins[1].minPrice == 20000 and pins[1].count == 2, "WorldMapPins must drop negative coords and compute minPrice from open drivers")
+
+          -- Clustering follows pin footprint: centroid, order independence, zoom split, no remaining overlap
+          do
+            local W = OS.WorldMapPins
+            local pts = { { 0.40, 0.50 }, { 0.46, 0.50 }, { 0.52, 0.50 }, { 0.43, 0.56 }, { 0.80, 0.80 }, { 0.60, 0.12 }, { 0.60, 0.17 } }
+            local function layout(rev, rx, ry)
+              OS.AdapterHost.ClearSightings()
+              for k = 1, #pts do
+                local i = rev and (#pts + 1 - k) or k
+                OS.AdapterHost.ReportDriver("native", { name = "Grid " .. string.char(64 + i), dest = "Orgrimmar", mapID = 1454, x = pts[i][1], y = pts[i][2], price = (rev and i or 8 - i) * 10000, state = "open", seats = 3, faction = "H" })
+              end
+              local out, total = W.ComputePins(1454, false, rx, ry), 0
+              local sig = {}
+              for i = 1, #out do
+                total = total + out[i].count
+                sig[i] = string.format("%.4f,%.4f,%d", out[i].x, out[i].y, out[i].count)
+                for j = i + 1, #out do
+                  assert(math.abs(out[i].x - out[j].x) >= rx or math.abs(out[i].y - out[j].y) >= ry, "map pin clusters must not overlap")
+                end
+              end
+              assert(total == #pts, "clustering must keep every driver, got " .. total)
+              table.sort(sig)
+              return table.concat(sig, ";"), #out
+            end
+            local a, nFar = layout(false, 0.08, 0.10)
+            local b = layout(true, 0.08, 0.10)
+            assert(a == b, "clusters must not depend on driver order: " .. a .. " vs " .. b)
+            local _, nNear = layout(false, 0.01, 0.01)
+            assert(nNear == #pts and nFar < nNear, "zooming in must split clusters, got " .. nFar .. " / " .. nNear)
+
+            OS.AdapterHost.ClearSightings()
+            OS.AdapterHost.ReportDriver("native", { name = "Mid One", dest = "Orgrimmar", mapID = 1454, x = 0.40, y = 0.50, price = 10000, state = "open", seats = 3, faction = "H" })
+            OS.AdapterHost.ReportDriver("native", { name = "Mid Two", dest = "Orgrimmar", mapID = 1454, x = 0.44, y = 0.54, price = 10000, state = "open", seats = 3, faction = "H" })
+            local mid = W.ComputePins(1454, false, 0.08, 0.10)
+            assert(#mid == 1 and math.abs(mid[1].x - 0.42) < 1e-6 and math.abs(mid[1].y - 0.52) < 1e-6, "cluster must sit on the centroid")
+
+            -- Live path: canvas zoom regroups through RescalePins
+            local savedMap, cs = WorldMapFrame, 0.5
+            local canvas = CreateFrame("Frame"); canvas:SetSize(1000, 667)
+            WorldMapFrame = CreateFrame("Frame")
+            WorldMapFrame.GetMapID = function() return 1454 end
+            WorldMapFrame.ScrollContainer = CreateFrame("Frame")
+            WorldMapFrame.ScrollContainer.Child = canvas
+            WorldMapFrame.ScrollContainer.GetCanvasScale = function() return cs end
+            WorldMapFrame:Show()
+            W.Refresh()
+            local function shown() local n = 0; for i = 1, #W.pins do if W.pins[i]:IsShown() then n = n + 1 end end; return n end
+            assert(shown() == 1, "zoomed out must show one pin, got " .. shown())
+            cs = 4; W.RescalePins()
+            assert(shown() == 2, "zoomed in must show two pins, got " .. shown())
+            cs = 0.5; W.RescalePins()
+            assert(shown() == 1, "zooming back out must regroup, got " .. shown())
+
+            -- Three clearly separate pins must survive a small zoom step (no cascading merge)
+            OS.AdapterHost.ClearSightings()
+            for i, p in ipairs({ { 0.400, 0.500 }, { 0.507, 0.500 }, { 0.501, 0.629 } }) do
+              OS.AdapterHost.ReportDriver("native", { name = "Step " .. string.char(64 + i), dest = "Orgrimmar", mapID = 1454, x = p[1], y = p[2], price = 10000, state = "open", seats = 3, faction = "H" })
+            end
+            cs = 1; W.Refresh()
+            assert(shown() == 3, "separate pins must stay separate, got " .. shown())
+            cs = 0.81; W.RescalePins()
+            assert(shown() == 3, "a small zoom step must not collapse separate pins, got " .. shown())
+            W.HideAll(); WorldMapFrame = savedMap
+          end
         OS.WorldMapPins.HideAll()
       `,
         "Suite 12 Reachability, WuberBridge, WorldMapPins & Audit Regressions"
@@ -9572,22 +9636,22 @@ const suites = [
           end
           local bd0 = MockState.setBackdropCalls
 
-          -- Cycle 1: Large Pin -> Small Pin (live Refresh fast-path via viewSig)
+          -- Cycle 1: Large Pin -> Small Pin (live Refresh)
           sp.mapIconSizeBtn._scripts["OnClick"](sp.mapIconSizeBtn)
           assert(OS.db.ui.mapIconSize == "small" and sp.mapIconSizeBtn.text:GetText() == "Small Pin",
             "Click 1 must cycle 'large' -> 'small' ('Small Pin')")
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0,
-            "Live mapIconSize Refresh must do 0 re-clustering and 0 post-build SetBackdrop")
+          assert(reclusterCalls == 1 and MockState.setBackdropCalls == bd0,
+            "Live mapIconSize Refresh must re-cluster exactly once and 0 post-build SetBackdrop")
           checkPinGeom(pOpen, "small", false)
           checkPinGeom(pFlip, "small", true)
           checkPinGeom(pBusy, "small", false)
 
-          -- Cycle 2: Small Pin -> Logo (live Refresh fast-path via viewSig + ring tinted by TintPin)
+          -- Cycle 2: Small Pin -> Logo (live Refresh + ring tinted by TintPin)
           sp.mapIconSizeBtn._scripts["OnClick"](sp.mapIconSizeBtn)
           assert(OS.db.ui.mapIconSize == "logo" and sp.mapIconSizeBtn.text:GetText() == "Logo",
             "Click 2 must cycle 'small' -> 'logo' ('Logo')")
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0,
-            "Live mapIconSize Refresh to 'logo' must do 0 re-clustering and 0 post-build SetBackdrop")
+          assert(reclusterCalls == 2 and MockState.setBackdropCalls == bd0,
+            "Live mapIconSize Refresh to 'logo' must re-cluster exactly once and 0 post-build SetBackdrop")
           checkPinGeom(pOpen, "logo", false)
           checkPinGeom(pFlip, "logo", true)
           checkPinGeom(pBusy, "logo", false)
@@ -9611,21 +9675,21 @@ const suites = [
           sp.mapIconSizeBtn._scripts["OnClick"](sp.mapIconSizeBtn)
           assert(OS.db.ui.mapIconSize == "large" and sp.mapIconSizeBtn.text:GetText() == "Large Pin",
             "Click 3 must cycle 'logo' -> 'large' ('Large Pin')")
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0,
-            "Live mapIconSize Refresh back to 'large' must do 0 re-clustering and 0 post-build SetBackdrop")
+          assert(reclusterCalls == 3 and MockState.setBackdropCalls == bd0,
+            "Live mapIconSize Refresh back to 'large' must re-cluster exactly once and 0 post-build SetBackdrop")
           checkPinGeom(pOpen, "large", false)
           checkPinGeom(pFlip, "large", true)
 
-          -- RescalePins() viewSig fast-path also applies mapIconSize live with 0 re-clustering & 0 SetBackdrop
+          -- RescalePins() also applies mapIconSize live with one re-clustering & 0 SetBackdrop
           OS.db.ui.mapIconSize = "small"
           WMP.RescalePins()
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0, "RescalePins() must do 0 re-clustering and 0 SetBackdrop")
+          assert(reclusterCalls == 4 and MockState.setBackdropCalls == bd0, "RescalePins() must re-cluster exactly once and 0 SetBackdrop")
           checkPinGeom(pOpen, "small", false)
           checkPinGeom(pFlip, "small", true)
 
           OS.db.ui.mapIconSize = "logo"
           WMP.RescalePins()
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0, "RescalePins() to logo must do 0 re-clustering and 0 SetBackdrop")
+          assert(reclusterCalls == 5 and MockState.setBackdropCalls == bd0, "RescalePins() to logo must re-cluster exactly once and 0 SetBackdrop")
           checkPinGeom(pOpen, "logo", false)
           checkPinGeom(pFlip, "logo", true)
 
@@ -9648,8 +9712,8 @@ const suites = [
           sp.mapIconSizeBtn._scripts["OnClick"](sp.mapIconSizeBtn)
           assert(OS.db.ui.mapIconSize == "small" and sp.mapIconSizeBtn.text:GetText() == "Small Pin",
             "Clicking mapIconSizeBtn from bogus value must cycle cleanly to 'small'")
-          assert(reclusterCalls == 0 and MockState.setBackdropCalls == bd0,
-            "All mode switches & fallbacks must incur 0 re-clustering and 0 post-build SetBackdrop")
+          assert(reclusterCalls == 7 and MockState.setBackdropCalls == bd0,
+            "Every mode switch must re-cluster exactly once (pin footprint changed) and 0 post-build SetBackdrop")
 
           WMP.ComputePins = origCompute
           WMP.HideAll()
