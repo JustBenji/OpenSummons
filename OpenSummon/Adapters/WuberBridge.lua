@@ -1,1 +1,4802 @@
-local N,a=...local _,K,_p,I,_k,_z,B=false,true,"CHANNEL_PASSWORD_REQUEST","test_mode","channel_cap","^%s*(.-)%s*$"local p,j,M,aa,q,ae=type,pairs,ipairs,pcall,tostring,tonumber local m,o,u,J=math.floor,math.max,math.min,table.concat local f,e,l=a.Str,a.Num,a.IsSecret local w,ac,aO,c,n,k=a.Key,a.CleanName,a.FullName,a.Now,a.PlayerFaction,a.After local z={"Ride","Lift","Road","Trip","Fare","Route","Wheel","Lane","Mile","Path","Hop","Way"}local aY={WRONG_PASSWORD=1,CHANNEL_PASSWORD_REQUEST=1,NOT_ALLOWED_IN_CHANNEL=1,BANNED=1,CHANNEL_FULL=1,THROTTLED=1,INVALID_NAME=1,MUTED=1,NO_CHAT_PERMISSION=1}local v={a=_,x={},l={},s={},b={},t={}}a._wuberScan=v local function ad(a,b)return(v.a and v.x[a]~=B)or(b and v.l[a]~=B and c()<v.l[a])end local function t(a)return p(a)=="function"end local function h(a)return p(a)=="table"end local function s(a)return p(a)=="string"end local function b(a)if a then a.Cancel()end return B end local i,d,a4,a_,r,X,C=a.IsTestMode,a.GetChannelIdByName,a.HideAddonChannel,a.HidePwd,a.IsChanBlocked,a.ScanChanList,a.RegisterEvent local function aV(a)return(a~=B and not l(a))and(f(a,""):gsub("^%d+%.%s*",""):match(_z)or"")or""end local function ab(c,b)local a=f(b,"")if a==""then a=aV(c)end return a:match(_z)or""end function a.CreateWuberCompatBridge(Y)local L,x,H,_x,_s="number","refused","lock","_conflict","silent"local bI,am,aC,a1=math.ceil,table.sort,table.remove,table.insert local al,G,E=a.OptNum,a.Sanitize,a.Epoch local Z={}for a=1,#z do Z[z[a]:lower()]=a end local V,a3,g,aZ=4,500000,1793491200,180 local bn={open=K,busy=K,paused=K,offline=K}local ao,bm=Y.minPrice or 0,Y.useHelper==K local A={_=Y.id=="wuber",an={readOnly=_}}local bM,bN,bO,bQ={},{},{},{A={},H={}}function A.e()if not(a.Driver and a.Driver.IsBroadcasting and a.Driver.IsBroadcasting())then return B end local b=a.Driver.GetShift and a.Driver.GetShift()return h(b)and b.warlockOpen~=_ and m(e(b.price,0))>=ao and b or B end local function W(c,b)return a.Block and a.Block.IsBlocked(c,b)end local function N()return A.e()~=B end local function T()a.Emit"NETWORKS_CHANGED"end local function aE(a,b)return a.ts>b.ts end local function D()a.EnsureDB()return a.db.stats end local function a9(b)local a=D()a[b]=(a[b]or 0)+1 end local function aP(a,b)if a and a~=""and a~="0"then a9(b)end end local function aM()local a=E()if t(GetServerTime)then local c,b=aa(GetServerTime)if c and not l(b)and p(b)==L and b>0 and b==b then a=b end end return m(a)end local function P()return o(1,aM()-g)end local function aS(b,a)if not h(b)or not s(a)or a==""then return B end if b[a]~=B then return b[a]end local c=a:upper()if b[c]~=B then return b[c]end local d=a:lower()for a,b in j(b)do if s(a)and a:lower()==d then return b end end return B end local function aN(d,e)local c,f={d,q(a.PROTO)},(d=="S")and 64 or 48 for a=1,#e do c[a+2]=G(e[a],f)end local b=J(c,"~")if#b>250 and d=="D"then for f,e in M{25,17,3}do if#b<=250 then break end local d=c[e]if d and d~=""then local f=#b-250 c[e]=(f>=#d)and""or a.TruncUtf8(d,#d-f)b=J(c,"~")end end end return(#b>250)and a.TruncUtf8(b,250)or b end local function bh(b)local a=s(b)and(b:match(_z)or"")or""return(a~=""and a:find"^%d+$"~=B)and al(a)or B end local br,au,bt,bo=Y.chanPrefix,Y.chanPrefix:lower(),Y.legacyChan,Y.addonName local bP="^"..au.."([a-z]+)([ha])(%d*)$"A.as="^"..au.."stop[ha]%d+$"local aG,aR,bf=Y.liveDbKey,Y.knownDbKey,Y.orderDbKey local aA=Y.refusedDbKey or(Y.id.."RefusedChannels")local aq,y=Y.peerBridgeId,Y.isPrimaryWhisperOwner==K local F={id=Y.id,label=Y.label,prefix=Y.prefix or"WUBER",enabledDefault=K,readOnly=_,stats={rx=0,tx=0,dropped=0}}local U,S=B,F.stats local g={h=1,aG=48,ae=0,K=0,aU=0,ak=0,j=0,aw=0,ax=-1,aN=-15,aO=-45,a5=-15,ba=-999,bb=-999,al=0,aV=0,am=_,ay=0,aW=0,aX=0,aY=0,aZ=0,a0="",aP=0,a6=-15,L=_,M=_,af=_,Z=_,p=0,az=0,N=0,v=0,S=0,w=0,aA=0,an=_,a1=0,H=0,O=0,ao=-999,I=0,q={},m={},aH={},ap={},a2={},T={},aa={},aB={},ag={},P={},U={},r={},s={},aq={},ah={},aI={},aC={},E={},a3={},A={},ar={},a7={},as={},aR={},a8={},ab={}}local function R()return U and U.IsEnabled(F.id)end local function J()return g.a~=B and d(g.a)>0 end local function bK()return g.b~=B and(not g.a or g.b:lower()~=g.a:lower())and d(g.b)>0 end function A.aj()F:BroadcastShift(a.Driver.GetShift())end local function bR(l,d)return{g.aM and"1"or"","","","",l or"","","2.6.5",d}end local function ax()return g.d and J()end local function Q()S.dropped=S.dropped+1 end local function O()local b=F.id=="wuber"and _G.Wuber or(F.id=="wyft"and _G.Wyft or B)if h(b)and not l(b)then return K end local a=(h(C_AddOns)and not l(C_AddOns)and t(C_AddOns.IsAddOnLoaded)and C_AddOns.IsAddOnLoaded)or(t(IsAddOnLoaded)and IsAddOnLoaded)if not a then return _ end local d,c=aa(a,bo)return(d and not l(c)and c)and K or _ end F.IsConflictLoaded=O local function bL()return i()or not R()or O()end local function bb(a,b)if a and a:lower()~=b then A.a(a)end end function F.ResetReachProofs()g.j,g.aw=0,0 end function A.a(b)if b and not O()then return a.LeaveChan(b)end end A.l,A.r=F.ResetReachProofs,a.IsChannelDisabled function A.y()return t(a.GetChannelSlotStats)and a.GetChannelSlotStats()or B end function A.z(c,b)local a=g.aq[c]return a and b<a and a<=b+360 end local function be()local b,c=D(),P()local a=c+120 g.aU=u(a,o(u(a,g.aU),u(a,m(e(b[bf],0))),c-1)+1)b[bf]=g.aU return g.aU end local function a2(e,i,f)local a=al(i)if a==B or a<=0 then return K end a=m(a)local h,d=P(),c()if a>h+86400 then return _ end local b=g.ag[e]if b and b.ahead and(d-b.ts)>120 then g.ag[e],b,g.ae=B,B,o(0,g.ae-1)end if b then if a<b.ord or(a==b.ord and b.isX and not f)then return _ end else if g.ae>=200 then local a,b,c=0 for f,e in j(g.ag)do if(d-e.ts)>(e.ahead and 120 or 900)then g.ag[f]=B else a=a+1 if not c or e.ts<c then c,b=e.ts,f end end end if a>=200 and b then g.ag[b],a=B,a-1 end g.ae=a end b={}g.ag[e],g.ae=b,g.ae+1 end b.ord,b.ts,b.isX,b.ahead=a,d,f and K or _,a>(h+120)return K end local function ag(a)local b=g.q[a]if not b then return _ end if c()>b then g.q[a],g.m[a]=B,B return _ end return K end local an,aK=a.DetectRuleset,a.RulesetCode F.RulesetCode=aK local function P(a,d)if p(a)~=L or a<1 or a>400 then return B end local b=d or n()local e=bQ[b]if not e then return B end local f=e[a]if f then return f end local c=m((a-1)/12)+1 f=br..z[((a-1)%12)+1]..b..(c==1 and""or q(c))e[a]=f return f end local function z(i)local b=n()if b~="A"and b~="H"then return B end local e,h,d=f(i,""):lower():match(bP)local g=(e and h==b:lower())and Z[e]or B local a=g and((d=="")and 1 or ae(d))or B if not a or a<1 or a>34 or(d~=""and a<2)then return B end local c=(a-1)*12+g return(c>=1 and c<=400)and c or B end local function Y(a)if p(a)==L and a>g.aG and a<=400 then g.aG=u(400,bI(a/12)*12)end end local function aw(c)local a,b if c then A.t(N())end X(function(e,d,f)if not f and p(e)==L and e>0 then local e=z(d)if e and(not a or e<a)then local f=c and d:lower()if not c or(not ag(f)and not A.o(f,K))then a,b=e,P(e)end end end end)if a then Y(a)return a,b end for b=1,g.aG do local a=P(b)if a then local e=c and a:lower()if(not c or(not ag(e)and not A.o(e,K)))and d(a)>0 then return b,a end end end return B,B end local function Z()g.e,g.at,g.V=b(g.e),b(g.at),b(g.V)g.b,g.t,g.F,g.Q,g.aP,g.L,g.O,g.M,g.af,g.Z,g.az=B,B,B,B,0,_,0,_,_,_,0 end function A.p(a)if g.F and g.Q~=a then A.a(g.F)end g.e,g.F,g.Q,g.af,g.O=b(g.e),B,B,_,0 end function A.s(a)if g.K>a+V then g.K=a end return g.K-a end function A.A(a)return a<(g.I or 0)and g.I<=a+120 end function A.J(a,b,c)if not i()then A.a(a)if b~=a then A.a(b)end if c~=a and c~=b then A.a(c)end end end function A.f(b,c)local a=b and b:lower()return a and not ag(a)and not A.o(a,c)and not A.r(b)or _ end local function bu(f)if O()or not t(a.LeaveChan)then return _ end local h,e=_,c()local function b(c)local b=c:lower()local d=g.a8[b]if b~=f and not A.r(c)and not(d and e>=d and e-d<120)and a.LeaveChan(c)then g.a8[b],h=e,K end end if J()then b(g.a)end if g.b and g.b:lower()~=f then if d(g.b)>0 then b(g.b)end Z()end X(function(d,a,c)if not c and z(a)and not(A._ and v.a and v.x[a:lower()])then b(a)end end)return h end local function ap(a)g.n,g.B,g.u,g.J,g.W=b(g.n),b(g.B),b(g.u),b(g.J),b(g.W)g.e,g.at,g.g,g.x,g.C,g.V=b(g.e),b(g.at),b(g.g),b(g.x),b(g.C),b(g.V)if a then g.aJ,g.D,g.y=b(g.aJ),b(g.D),b(g.y)end end local function aT()g.o=K a.NoteChannelCapHit()ap(_)A.p()g.i,g.ac,g.au,g.z=B,B,B,(g.a==B)T()end local aL,ak,at,ai local function bd()ap(_)g.a,g.c,g.d,g.i,g.ac,g.au,g.z,g.ai=B,B,_,B,B,B,K,K g.f,g.X,g.aS,g.H=B,B,B,0 Z()A.l()T()end local function X()if not O()then return _ end if not g.ai then bd()else ap(_)end return K end function A.b()return i()or not R()or X()end function A.K(b,a)if b==1 and a>=3 then local b=P(1)local a=b and b:lower()if a and g.m[a]~=H then g.q[a],g.m[a]=B,B end end end local function az(b,a,e,i,f,d,c)if b[e]==B then local e=(g[a]or 0)+1 if e>=250 then local i,k,l=0 for j,m in j(b)do local e=a=="ay"and g.r[j]or(d and m or(h(m)and m.ts or m))if p(e)~=L or(d and(c>=e or e>c+f))or(not d and(c<e or(c-e)>f))then b[j]=B if a=="ay"then g.A[j]=B end else i=i+1 if not l or e<l then l,k=e,j end end end if i>=250 and k then b[k],i=B,i-1 if a=="ay"then g.A[k]=B end end e=i+1 end g[a]=e end b[e]=i end local function aI(a)if(a-g.aV)<60 and a>=g.aV then return end g.aV=a local e,d,f,b,c=0,0,0,0,0 for c,b in j(g.aq)do if a>=b or b>a+360 then g.aq[c]=B else e=e+1 end end for c,b in j(g.ah)do if a<b or a-b>=60 then g.ah[c]=B end end for c,b in j(g.aI)do if a<b or a-b>=60 then g.aI[c]=B end end for c,b in j(g.ar)do if a<b or a-b>=30 then g.ar[c]=B end end for c,b in j(g.s)do if a<b.ts or a-b.ts>900 then g.s[c]=B end end for c,b in j(g.r)do if a<b or a-b>3600 then g.r[c]=B else d=d+1 end end for c,b in j(g.ag)do if a<b.ts or(a-b.ts)>(b.ahead and 120 or 900)then g.ag[c],g.ae=B,o(0,g.ae-1)end end for c,b in j(g.aa)do if a<b.ts or a-b.ts>600 then g.aa[c]=B else f=f+1 end end for d in j(g.P)do local c=g.r[d]if not c or a<c or a-c>900 then g.P[d],g.A[d]=B,B else b=b+1 end end for c in j(g.A)do local b=g.r[c]if not b or a<b or a-b>660 or not g.P[c]then g.A[c]=B end end for d,b in j(g.U)do if a<b.ts or a-b.ts>600 then g.U[d]=B else c=c+1 end end g.aY,g.aX,g.aZ,g.ay,g.aW=e,d,f,b,c end local function aX(c)g.h,g.aG,g.aD,g.aK,g.ak,g.ae,g.aZ=1,48,_,_,0,0,0 g.a,g.c,g.bd,g.G,g.R,g.i,g.ac,g.au=B,B,B,B,B,B,B,B g.d,g.z,g.ai,g.aE,g.aF,g.aT,g.aL=_,_,O(),_,_,_,_ g.a6,g.p,g.N,g.f,g.X,g.aS,g.v,g.S,g.w,g.aA,g.an,g.a1,g.H,g.I=-15,0,0,B,B,B,0,0,0,0,_,0,0,0 g.q,g.m,g.aH,g.ap,g.a2,g.aa,g.aB,g.ag,g.a7,g.as,g.aR,g.a8,g.ab={},{},{},{},{},{},{},{},{},{},{},{},{}Z()ap(_)if c then A.l()g.E,g.A,g.U,g.ar,g.aI,g.ah,g.r,g.s,g.P,g.aq={},{},{},{},{},{},{},{},{},{}g.aW,g.aX,g.ay,g.aY,g.a0,g.a9,g.ad=0,0,0,0,"",_,_ end end local function af(c)local a=n()if g.a4~=a then local d=(g.a4~=B and g.a4~="")g.a4=a if d then local d,f,e=g.a,g.b,g.f aX(K)g.o,g.al,g.aV,g.D=_,0,0,b(g.D)A.J(d,f,e)if U and t(U.ClearAdapterSightings)then U.ClearAdapterSightings(F.id)end T()if not c and not A.b()and a~=""and not g.l then ai()end end end end local function a0()local a=n()if a~="A"and a~="H"then return B end local b=an()return(b~=""and b or"auto").."|"..a end local function bi()if not bm then return B,B end local a=_G.WuberHelperData if l(a)or not h(a)then return B,B end local c,f=n(),an()if c==""or f==""then return a,B end local e=not l(a.channels)and h(a.channels)and a.channels or B local b=e and aS(e,f)or B local d=h(b)and(b[c]or b[c=="A"and"Alliance"or"Horde"])or B return a,h(d)and d or B end local function bD()local d,b=bi()if not b or l(b.live)then return B,0 end local a=b.live local j=h(a)and(a.channel or a.name)or(s(a)and a)or(p(a)==L and P(m(e(a,0))))or B local g=(h(a)and(a.made or a.ts or a.updatedAt))or b.made or b.ts or b.updatedAt or(d and(d.made or d.ts or d.updatedAt))local i,f=E(),g~=B and e(g,0)or 0 if g~=B and not(f>0 and f<=(i+300)and(i-f)<=21600)then return B,0 end local c=z(j)local k=c and P(c)or B if c and A.f(k)then Y(c)return c,f end return B,0 end function A.B()local b=a0()if not b then return B end local a,d=D(),aM()if not h(a[aA])then a[aA]={}end if not h(a[aA][b])then a[aA][b]={}end local c=a[aA][b]for b,a in j(c)do if p(a)~=L or a<=0 or a>(d+300)or(d-a)>21600 then c[b]=B end end return c,d end function A.t(d)local b,f=A.B()if not b then return _ end local e,a=c(),_ for b,h in j(b)do local c=21600-(f-h)if c>0 and(d or z(b)~=1)then a=K if not g.a2[b]then g.a2[b]=K local a=e+u(c,1800)if not g.q[b]or g.q[b]<a then g.q[b],g.m[b]=a,x end end end end return a end function A.o(a,b)if a==""then return _ end if not b then A.t(N())end return ag(a)and g.m[a]==x end function A.L(a)if a==""then return _ end local b=A.B()return b~=B and b[a]~=B end function A.U(a)if a~=""then local b,d=A.B()if b then b[a]=d end end end function A.u(a)if a~=""then local b=A.B()if b then b[a]=B end g.ap[a],g.a2[a]=B,B end end function A.q()if not next(g.ap)then return end local a=g.a and g.a:lower()or""for b in j(g.ap)do if b~=a then A.U(b)end end g.ap={}end function A.h()return g.l or(g.ao>0 and(c()-g.ao)<30)end function A.m(b,c)local a=(g.aH[b]or 0)+1 g.aH[b]=a if c==1 or a==1 then return 1800 end return a==2 and 7200 or 28800 end function A.G()A.t(N())for a=1,400 do local b=P(a)if A.f(b,K)then return a,b end end return 1,P(1)end local function bH()A.t(N())if N()then return A.G()end if ax()and not ag(g.a:lower())and not A.o(g.a:lower(),K)then local a=z(g.a)if a then Y(a)return a end end local f,c,k,j=E(),B,0,a.db and a.db.stats and a.db.stats[aG]local l=a0()if h(j)and l then local a=j[l]local b=z(h(a)and a.name or(s(a)and a or B))local d=b and P(b)or B if b and A.f(d,K)then local d=h(a)and e(a.ts,0)or 0 local g=(d>0 and d<=(f+300))and d or 0 if g>0 and(f-g)<=1800 then c,k=b,g end end end local b,m=bD()if b and m>k then Y(b)return b end if c then Y(c)return c end local d=aw(K)if d then return d end if b then Y(b)return b end return A.G()end ai=function(d)if X()then return end if r()or g.k or g.l or n()==""then g.aF=K return end local b,e,c=aL()if b>0 and N()and(not g.ad or g.j==0)then A.aj()end if b>0 and not c and not g.d and g.G~=g.c then g.G=g.c F:Ping()elseif d then F:WhisperDiscoveryRound(_)end end local function bq(a,e,c)if g.l then g.aL=K return end if c and c:lower()~=a:lower()then g.ac=c end g.i,g.z,g.u=a,_,b(g.u)g.u=k(V,function()g.u=B if g.i~=a then return end g.i,g.ac=B,B if i()or g.d or not R()then return end if r()or g.l then g.aF=K return end if d(a)>0 then return end g.R=B if A.r(a)then A.a(a)end if g.o then g.z=(g.a==B)T()elseif g.a==B then at(a,e,_,_)elseif not g.B and g.c then ak(g.a,g.c)end end)end local function a8()if n()==""or g.o then return _ end A.t(N())for a=1,2 do while g.h<=g.aG do if A.f(P(g.h),K)then return K end g.h=g.h+1 end if a==1 and not g.aK then g.aK,g.h=K,1 else break end end local a=_ for d=1,g.aG do local c=P(d)local b=c and c:lower()or""if c and((ag(b)and g.m[b])or A.o(b,K))then a=K break end end g.W=b(g.W)if not a then g.q,g.m,g.aK,g.h,g.aE,g.z={},{},_,1,K,_ g.W=k(aZ,function()g.W=B g.aE,g.aK=_,_ end)return K end g.z=(g.a==B)T()F:WhisperDiscoveryRound(_)g.W=k(aZ,function()g.W=B if not i()and not g.d and not g.o and R()then g.aK,g.h=_,1 ai(K)end end)return _ end local function ar(f)if g.l then g.aL=K return _ end if g.o or g.k or n()==""or O()then return _ end if f and g.n then return K end g.n=b(g.n)if i()or not a8()then return _ end local d=c()local e=A.s(d)local a=(e>0)and e or V if(g.I or 0)>d then a=o(a,u(120,g.I-d))end if g.K<=d and a<=V then g.K=d+a end g.n=k(a,function()g.n=B if not A.b()and not g.d and not g.o and not g.l then ai()end end)return K end at=function(k,d,m,h)g.B,g.u,g.J,g.C,g.V=b(g.B),b(g.u),b(g.J),b(g.C),b(g.V)g.G,g.i,g.au,g.aE,g.H,g.O=B,B,B,_,0,0 if i()then g.n=b(g.n)return end local l,a,j=c(),f(k,""):lower(),_ local e=(h==K)and x or((h==H or h==x)and h or B)if e then g.N=0 end if a~=""then local b if e==H then b=A.m(a,d)elseif e==x then g.ap[a]=K b=A.m(a,d)else b=N()and A.m(a,d)or aZ end g.q[a],g.m[a],g.aB[a]=l+b,e,B if g.a and g.a:lower()==a then g.a,g.c,g.d,j=B,B,_,K A.l()end if g.R and d==g.R then g.R=B end if m then A.a(k)end end if d and d>=g.h then g.h=d+1 elseif not d then g.h=g.h+1 end g.K=o(g.K,l+V)local n=ar(_)if j and n then T()end end ak=function(a,d)if g.d or i()or g.aE then return end if g.l then g.aT=K return end g.B=b(g.B)g.B=k(10,function()g.B=B if i()or g.d or not R()then return end if r()or g.l then g.aF=K return end if A.h()then g.B=k(o(1,(g.ao+30)-c()+.5),function()g.B=B ak(a,d)end)return end if g.a and g.a:lower()==a:lower()then if g.j>0 and g.j>=g.ak then return end if g.j==0 then g.N=(g.N or 0)+1 if g.N>=3 then g.N,g.I,g.G=0,c()+120,B ar(_)return end end at(a,d,not O(),_)end end)end local function aH(e,d)local c=a0()if not c then return end local b,a=E(),D()if not h(a[aG])then a[aG]={}end a[aG][c],g.al={name=e,slot=d or 1,ts=b},b end function A.V()local a=E()if g.a and(a<g.al or a-g.al>=60)then aH(g.a,g.c)end end local function bc(i)if O()then return end if g.d and g.a and not g.z and g.a4==n()then local a=E()if a>=g.al and(a-g.al)<60 then return end end af(K)local e=aV(i)local c=(e~="")and z(e)or B if e~=""and not c then return end local a=c and P(c)or B if not a and J()then c=g.c or z(g.a)if c then a=g.a end end if not a then c,a=aw(_)end if not a or d(a)<=0 then return end local l=a:lower()if ax()and g.a:lower()~=l then return end Y(c)local h,f=E(),(not g.d)or(not g.a)or(g.a:lower()~=l)or(g.c~=c)or g.z if not f and(h-g.al)<60 and h>=g.al then return end aH(a,c)if not f then return end if g.b and g.b:lower()==l then Z()end g.a,g.c,g.d,g.z,g.R,g.aE,g.au,g.i,g.ac,g.N,g.aB=a,c,K,_,B,_,B,B,B,0,{}if c then g.h=c end g.q[l],g.m[l],g.aH[l]=B,B,B A.u(l)A.q()g.n,g.B,g.u,g.J,g.W=b(g.n),b(g.B),b(g.u),b(g.J),b(g.W)if not g.b then A.i()end T()end local function aQ(h,l)if X()or g.k or n()==""then return 0,B,_ end local f,m=P(h),g.a if not f then return 0,B,_ end local s=f:lower()a.CancelPendingLeave(f)Y(h)g.bd=f local o,j,p=d(f),_ if o<=0 then local d=c()if A.s(d)>.05 then if l and m and m:lower()~=s then g.ac=m end if l or not g.n then ar(K)end return 0,B,_ end local i,h=e(a.channelCap,20),A.y()if h then if e(h.count,0)>=i then local a=bu(s)local b=a and A.y()or h if not b or e(b.count,0)>=i then if a then g.a,g.c=B,B ar(_)T()else aT()end return 0,B,_ end end elseif not t(a.GetChannelSlotStats)and g.o then return 0,B,_ end g.n,g.K,g.ab[s],j=b(g.n),d+V,d,K o,p=a.JoinChan(f)if p==_k then aT()return 0,B,_ end end if o>0 then g.i,g.ac,g.u,g.am=B,B,b(g.u),K if g.b and g.b:lower()==s then Z()end local a=g.c if g.c~=h then g.ak=c()end g.a,g.c,g.z=f,h,_ if l then g.R=B end if h==1 and g.w==0 then g.w=c()elseif h>1 then g.w=0 if N()and(a==1 or g.v<=0)then g.v=A.n(g.S)A.c()end end a4(f)bb(m,s)ak(f,h)g.au,g.J=j and f or B,b(g.J)if j then g.J=k(3,function()g.J=B if i()or g.d or not R()or g.au~=f then return end g.au=B if g.c==h and d(f)>0 and g.G~=h then g.G=h F:Ping()end end)elseif l and g.G~=h then g.G=h F:Ping()end T()return o,f,j end bq(f,h,l and m or B)return 0,B,_ end local function bl(a)if A.b()or p(a)~=L or a<1 or a>400 then return _ end if r()or g.k or g.o or n()==""then g.aF=K return _ end af(K)local b=P(a)if not A.f(b)or ax()then return _ end Y(a)g.d,g.aE=_,_ g.h,g.aD,g.G,g.R=a,K,B,a A.l()ap(_)A.p(a)aQ(a,K)return K end function A.M(m,f,l)local h,b,e,d=c(),bM,bN,bO for k in j(b)do b[k],e[k],d[k]=B,B,B end A.t(N())for i,a in j(g.aa)do local c=P(a.slot)if h<a.ts or(h-a.ts)>600 or W(i,"driver")then g.aa[i]=B elseif A.f(c,K)or(not f and a.slot==1 and c and not(ag(c:lower())and g.m[c:lower()]==H)and not A.r(c))then b[a.slot]=(b[a.slot]or 0)+1 if a.viaCh then e[a.slot]=K end if not d[a.slot]or a.ts>d[a.slot]then d[a.slot]=a.ts end end end local i,a,k=B,0,-1 for c,b in j(b)do local g=(c~=1 or A.f(P(1),K)or b>=3)and(f and(c~=m and((e[c]and b>=2)or b>=3))or(not f and((l and b>=3)or(not l and(e[c]or b>=3)))))if g then Y(c)local e=d[c]or 0 if b>a or(b==a and e>k)then i,a,k=c,b,e end end end return i,a,b end function A.N(h,q,l,p)if not h or h==""or W(h,"driver")then return _ end if l~="CHANNEL"and p~=B and p<ao then return _ end local b=al(q)if b==B then return _ end b=m(b)if b<1 or b>400 then return _ end local i,j,e=c(),(l=="CHANNEL"),g.aa[h]if j then Y(b)end if e then e.viaCh=(e.slot==b)and(e.viaCh or j)or j e.slot,e.ts=b,i else az(g.aa,"aZ",h,{slot=b,ts=i,viaCh=j},600,_,i)end g.az=0 if N()then if g.c and J()and not g.f and not g.i and g.O==0 then A.j()end return _ end local o=ax()local a,f,n=A.M(B,_,o)if o then if a and a~=g.c and f>=3 and f>(n[g.c]or 0)*2 and not r()and not g.o then A.K(a,f)g.d=_ return bl(a)end if b~=g.c and g.O==0 and(not g.b or not g.M or i<g.p or(i-g.p)>=60)then A.i()end return _ end if not a or(a==g.c and J())then return _ end if J()and f<=(n[g.c]or 0)+1 then return _ end local k=P(a)if a==g.R and(g.n or(g.i and k and g.i:lower()==k:lower()))then return _ end A.K(a,f)return bl(a)end aL=function()af(K)if i()or n()==""or X()then return 0,g.a,_ end if r()or g.k then g.aF=K return 0,g.a,_ end if not g.aD then g.h=bH()g.aD=K end if not a8()then return 0,B,_ end return aQ(g.h,g.R==g.h)end local function bp()af(K)if i()or n()==""or X()then return 0,g.a end if g.a and not ag(g.a:lower())and not A.o(g.a:lower())then local a=d(g.a)if a>0 then return a,g.a end end if not g.aD then local a,b=aL()return a,b end local b,a=aw(K)if b and a and d(a)>0 then if g.b and g.b:lower()==a:lower()then Z()end g.a,g.c,g.h,g.z,g.d,g.ak=a,b,b,_,_,c()ak(a,b)return d(a),a end local e,f=aL()return e,f end function F.ResetWalk(e)if O()then g.ai=K return end if i()then return end local a=N()if not a and g.d then return end g.o,g.ai=_,_ for a in j(g.q)do if not g.m[a]then g.q[a]=B end end g.aK,g.aE,g.W=_,_,b(g.W)if a then A.t(K)g.S,g.v,g.aA,g.I,g.p,g.N,g.an=0,0,0,0,0,0,_ g.w=(g.c==1)and c()or 0 local a=A.G()local b=(g.c==1 and g.j>0 and(c()-g.j)<=600 and J())if not b and(g.c~=a or not J())then g.d,g.h,g.aD,g.R,g.G=_,a,K,B,B A.l()ap(_)A.p(a)if e~=_ and R()and not g.k and not r()and not g.l and n()~=""then local b,c=g.a,P(a)g.a,g.c=B,B if b and c and b:lower()~=c:lower()then A.a(b)end aQ(a,_)end end return end if e~=_ and not J()and R()and not g.k then g.h=1 ai()end end function F.ActiveChannelName()af(K)if g.a and g.a~=""then return g.a end local b=O()if b then local b=a.ReadExternalAddonChannel and a.ReadExternalAddonChannel(F.id)if h(b)and b.loaded and b.channel and d(b.channel)>0 then return b.channel end end if b or not g.aD then local b,a=aw(K)if a then return a end end return g.bd or P(1)or""end function F.NeedsManualJoin()if not g.z or g.ai or O()then return _ end local a=F.ActiveChannelName()return not(a~=""and d(a)>0)end function F.ReachFacts()local a=R()and K or _ local c=a and F.ActiveChannelName()or(g.a or"")local f=(a and c~=""and d(c)>0)and K or _ local b=a and(g.ai or O())and K or _ local e={enabled=a,channel=c,nextChannel=(a and g.b)or"",nextVoice=(a and g.b~=B and g.M)and K or _,joined=f,locked=a and g.d and K or _,needsManualJoin=a and g.z and not f and not b and K or _,addonConflict=b,channelCapHit=a and g.o and K or _,loginDeferred=a and g.k and K or _,loginSettled=g.am and K or _,lastOwnEchoAt=g.j,lastOtherHeardAt=g.aw}if A._ then e.wuberConflict=b elseif F.id=="wyft"then e.wyftConflict=b end return e end local function ba()local a=D()if not h(a[aR])then a[aR]={}end return a[aR]end local function aU()local b,g,d,i=ba(),E(),c(),0 aI(d)for d,c in j(b)do if not h(c)or f(c.rawName or c.name,"")==""or(g-e(c.ts,0))>1209600 then b[d]=B else i=i+1 end end if i>120 then local a={}for d,c in j(b)do a[#a+1]={key=d,ts=e(c.ts,0)}end am(a,aE)for c=121,#a do b[a[c].key]=B end end return b end local function bE(r,q,p)local e=aO(q or r)local f,d=ac(e),w(e)if f==""or d==""or a.IsSelf(e)then return end local k=c()az(g.r,"aX",d,k,3600,_,k)g.s[d],g.aq[d],g.A[d]=B,B,p and e or B local j,l,o,i,m=ba(),E(),an(),n(),a.PlayerRealm()local b=j[d]if h(b)then b.name,b.rawName,b.realm,b.ts,b.ruleset,b.faction=f,e,m,l,o,i else j[d]={name=f,rawName=e,realm=m,ts=l,ruleset=o,faction=i}aU()end end local function av(b,o)if not s(b)or l(b)or#b<2 or#b>60 or b:find"[^%a%d %-'\128-\254]"or b:find"^'"or b:find"'$"or b:find"%-%-"or b:find" .* "or not b:find"[%a\128-\255]"then return _ end local e,d=ac(b),w(b)if e==""or d==""or a.IsSelf(b)or W(e,"driver")then return _ end local f,i=c(),g.r[d]if(i and f>=i and f-i<90)or A.z(d,f)then return _ end local n=o or f if g.s[d]then g.s[d].name,g.s[d].ts=e,n return K end local h,k,m=0 for b,a in j(g.s)do h=h+1 if not m or a.ts<m then m,k=a.ts,b end end if h>=200 and k then g.s[k]=B end g.s[d]={name=e,ts=n}return K end local function D(g)if l(g)or not h(g)then return 0 end local b,i={},c()for d,c in j(g)do if s(c)and not l(c)and c:find("|",1,K)then local d=a.Split(c,"|")if d[1]and d[1]~=""and f(d[2],""):lower()=="d"then b[#b+1]={name=d[1],heard=e(d[3],0)}end end end if#b==0 then return 0 end am(b,function(a,b)return a.heard>b.heard end)local d=0 for a=1,u(120,#b)do if av(b[a].name,i-a*.001)then d=d+1 end end return d end local function E(a)if l(a)or not h(a)then return end local c,e=n(),an()local d=(c=="A")and"Alliance"or"Horde"local b=(e~="")and aS(a,e)or B if h(b)then a=h(b[c]or b[d])and(b[c]or b[d])or b elseif h(a[c]or a[d])then a=a[c]or a[d]end if D(a)>0 then return end for b,a in j(a)do if not l(a)then local c=(s(a)and not a:find("|",1,K)and a)or(h(a)and(a.name or a.driver or(s(b)and b or B)))or((p(a)==L or p(a)=="boolean")and s(b)and b)or B if c and not l(c)then av(c)end end end end local function bG()if not bm or g.a9 then return end local a,b=bi()if not a then return end local d,c=an(),n()if d~=""and c~=""then g.a9=K local b=aS(a,d)local e=h(b)and(b[c]or b[c=="A"and"Alliance"or"Horde"])or B if h(e)then D(e)end end if b and h(b.drivers)then E(b.drivers)end if h(a.drivers)then E(a.drivers)end end function A.C(b,d,f,e)if e then A.a(b)end local a=b:lower()g.q[a],g.m[a],g.p=c()+A.m(a,d),f or B,0 Z()A.i(V)T()end local function D(e)if bL()or A.h()then return end local a,b=f(e,""):lower(),c()if a~=""and g.ab[a]and b>=g.ab[a]and b-g.ab[a]<V then if g.b and a==g.b:lower()then g.Z,g.L=_,_ elseif g.a and a==g.a:lower()then g.G=B end return end if g.f and a==g.f:lower()then A.d(_,_s)return end if g.b and a==g.b:lower()then A.C(g.b,g.t,x,K)return end if not g.a or(g.d and d(g.a)>0)then return end if a~=""and a~=g.a:lower()then return end g.d=_ at(g.a,g.c,not O(),_)end function A.W(a)if p(a)~=L then return B,B end A.t(N())for a=a+1,400 do local b=P(a)if A.f(b,K)then return a,b end end for a=1,a-1 do local b=P(a)if A.f(b,K)then return a,b end end return B,B end function A.k(c,e,g,o)if i()then return K,I end if not R()then return _ end if X()then return _,F.id.._x end local b if c then b=d(c)else b,c=bp()end if b<=0 then return _ end local f,h=a.ChannelOutbox.Enqueue(F.prefix,e,aN(e,g),"CHANNEL",b,c,o and{adapterId=F.id,onInvalidChan=D,onSent=o}or F.id,D)if f then S.tx=S.tx+1 end return f,h end local function a5(b)local a={}for b=1,25 do a[b]=""end a[1],a[26]=G(b or"",32),q(be())return a end function A.v(b,e,f)if not b or b==""then return _ end local s,q,d,c=K,_,_ if e and not O()then local function e()if q then return end q=K if not O()and(not g.a or b:lower()~=g.a:lower())and(s or not g.b or b:lower()~=g.b:lower())then a.LeaveChan(b)end end d,c=A.k(b,"X",a5(f),e)if not d or c==I then e()elseif not q then k(8,e)end else if not O()and(not g.a or b:lower()~=g.a:lower())then a.LeaveChan(b)end end s=_ return d end function A.D()local b=A.y()if not h(b)then return 20 end local c=al(b.free)return o(0,c~=B and c or e(b.cap,e(a.channelCap,20))-e(b.count,0))end function A.i(a)if g.e or g.f or g.i or g.F or not g.a or not g.c then return end if not N()and(not g.d or not g.b and A.D()<5)then return end g.e=k(o(a or.1,A.s(c())),function()g.e=B A.j()end)end function A.X()if i()or not R()then return end if g.b and not g.Z and d(g.b)>0 then A.E(g.b)end if N()or g.e or not g.b and not g.d then return end local b,a=A.D(),c()if g.b then if b<3 or(not A.h()and d(g.b)<=0)or(g.d and b>=5 and(a>=g.az or g.az>a+60)and(a<g.p or a-g.p>=60)and next(g.aa)~=B)then A.j()end elseif b>=5 then A.j()end end function A.j()if A.b()or r()or g.l or g.k or g.i or g.f or g.O>0 or g.F or A._ and v.a then return _ end local i,p=N(),A.D()if not i and g.b and p<3 then A.v(g.b,_)Z()T()return _ end if g.o or not i and not g.d or not g.c or not J()then return _ end local m,f=c(),g.b local t=f and d(f)>0 and g.t and g.t~=g.c and A.f(f)if not i and not t and p<5 then if f then A.v(f,_)Z()T()end return _ end local h,u,s=A.M(g.c,K)local l,e,j=h,h and P(h)or B,h~=B if t then local a,b=(m>=g.p and m-g.p<60),h and h~=g.t and(s[g.t]or 0)>0 and u<=(s[g.t]or 0)if i and g.M and(a or b)or not i and(not h or h~=g.t and(p<5 or a or g.M and b))then l,e,j=g.t,f,g.M and(h~=B or i)and K or _ end end if not l or not e then l,e=A.W(g.c)j=_ end if not l or not e then return _ end local n=e:lower()if f and f:lower()==n and d(e)>0 then local a=g.M g.t,g.M,g.az=l,j,m+60 if j and(not a or g.p==0)then g.p=m end if i and j and not a and not g.L then A.w()end if a~=j then T()end return K end local o=d(e)if o<=0 and A.s(m)>.05 then g.e=b(g.e)A.i()return _ end if f and f:lower()~=n then if i then local a=A.e()local b=A.v(f,g.L,a and a.dest or"")Z()if b and a then A.k(g.a,"D",A.g(a))end else A.v(f,_)Z()end elseif f then Z()end if o<=0 then if A.D()<(i and 3 or 5)then return _ end g.K,g.ab[n]=m+V,m local b,c=a.JoinChan(e)if c==_k then return _ end o=b or d(e)end local function q(a)g.b,g.t,g.F,g.Q,g.aP,g.L,g.M,g.af,g.Z,g.az,g.e=e,l,B,B,0,_,a,_,_,0,b(g.e)a4(e)if a or not N()then g.p=c()end if N()and a then A.w()end A.E(e)T()end if o>0 then q(j)return K end g.F,g.Q,g.af,g.e=e,l,j,b(g.e)g.e=k(V,function()g.e=B if g.F==e then if d(e)>0 then q(g.af)elseif r()or g.l then g.F,g.Q,g.af=B,B,_ A.i(V)else g.q[n],g.m[n]=c()+A.m(n,l),x A.a(e)g.F,g.Q,g.af,g.p=B,B,_,0 A.i(V)end end end)return _ end function A.w(a)if A.b()or not N()or not bK()then return _ end if not a then local b=A.e()if not b then return _ end a=A.g(b)end local e,h=a[27],g.L a[27]=q(g.c or"")g.L=K local b,f=A.k(g.b,"D",a)a[27]=e if b then g.a6=c()else g.L=h end return b,f end function A.O(c)local b=A.e()if not b then A.d(_,_s)return _ end local a=A.g(b)a[27]=""return A.k(c,"D",a)end function A.n(a)return c()+(a==0 and 90 or(a==1 and 180 or 300))*(.9+math.random()*.2)end function A.c(d)if A.b()or not N()or not g.c or g.c<=1 or g.f or g.g then return end local b=c()if(g.v or 0)<=0 then g.v=A.n(g.S)end local a=o(d or 1,g.v-b)if g.ao>0 and(b+a)<(g.ao+30)then a=(g.ao+30)-b+.5 end g.g=k(a,function()g.g=B if not A.H(_)then A.c(15)end end)end function A.P()g.g=b(g.g)if A.b()or not N()or not g.c or g.c<=1 or g.f then return end local a=_ for c=1,g.c-1 do local b=P(c)if b and A.L(b:lower())then a=K break end end if not a then A.c()return end g.g=k(3,function()g.g=B if A.b()or not N()or not g.c or g.c<=1 or g.f then return end if g.j>0 and g.j>=g.ak then if not A.H(K)then A.c()end elseif(g.aA or 0)<4 then g.aA=(g.aA or 0)+1 A.P()else A.c()end end)end function A.d(l,h)local f,e,i=g.f,g.X,g.aS if not f then return _ end g.g,g.x=b(g.g),b(g.x)g.f,g.X,g.aS,g.an,g.p=B,B,B,_,0 local j,a=c(),f:lower()if l and e and d(f)>0 then if e==1 then g.w=j else g.w=0 end g.q[a],g.m[a],g.aH[a],g.aB[a]=B,B,B,B A.u(a)A.q()g.a,g.c,g.d,g.z,g.h,g.j,g.H,g.I,g.N=f,e,K,_,e,j,0,0,0 aH(f,e)if i and i:lower()~=a then A.a(i)end if N()then local a=A.e()if a then local b=A.g(a)b[27]=q(e)A.k(f,"D",b)end end g.e=b(g.e)g.e=k(V,function()g.e=B A.j()end)if e>1 then A.c()end T()return K end if h~="cap"then if h==x then g.ap[a]=K if g.j>0 and g.j>=g.ak then A.q()end end g.q[a],g.m[a]=j+A.m(a,e),(h==H or h==x)and h or B end if not g.a or a~=g.a:lower()then A.a(f)end g.e=b(g.e)g.e=k(V,function()g.e=B A.j()end)if g.c and g.c>1 then A.c()end T()return _ end function A.F()if not g.f or not g.X then return _ end if A.b()or not N()or r()or g.l then A.d(_,"cap")return _ end local e=g.f local f=d(e)if f<=0 and A.r(e)and not g.an then g.an=K A.a(e)g.g=b(g.g)g.g=k(1,function()g.g=B A.F()end)return _ end g.an=_ if f<=0 then local h=c()local i=A.s(h)if i>.05 then g.g=b(g.g)g.g=k(i,function()g.g=B A.F()end)return _ end g.K,g.ab[e:lower()]=h+V,h local j,l=a.JoinChan(e)if l==_k then A.d(_,"cap")return _ end f=j or d(e)end g.x=b(g.x)if f>0 then a4(e)A.O(e)g.x=k(10,function()g.x=B if g.f==e then A.d(_,_s)end end)return K end g.x=k(V,function()g.x=B if g.f==e and d(e)<=0 then A.d(_,_s)end end)return _ end function A.H(h)if A.b()or not N()or r()or g.l or g.k or g.o or g.i or g.f or A._ and v.a then return _ end if not h and A.h()then return _ end if not g.c or g.c<=1 or not J()then return _ end local f,j,i for b=1,g.c-1 do local a=P(b)if a then local c=a:lower()if not(ag(c)and g.m[c]==H)and(not h or A.L(c))then local d=g.a7[c]or-1e9 if not i or d<i then f,j,i=a,b,d end end end end if not f then return _ end local l=bK()local n=A.y()if n and(e(a.channelCap,20)-2-e(n.count,0)+(l and 1 or 0))<1 then return _ end local m=c()if not h then g.S=g.S+1 g.v=A.n(g.S)end g.a7[f:lower()],g.f,g.X,g.aS,g.an,g.p=m,f,j,g.a,_,0 if l or g.F then if g.b and(not g.a or g.b:lower()~=g.a:lower())then A.a(g.b)end Z()g.g=b(g.g)g.g=k(1,function()g.g=B A.F()end)else A.F()end return K end function A.Y()if A.b()or not N()or not g.a or A.h()or A.A(c())then return end g.a1=c()g.C=b(g.C)g.C=k(10,function()g.C=B A.Z()end)end function A.Z()if A.b()or not N()or not g.a or r()or A.h()or A.A(c())then return end if g.j>=g.a1 and g.a1>0 then g.H=0 return end g.H=(g.H or 0)+1 if g.H<2 then return end if not bK()then A.j()end if bK()then local a,e=c(),g.b g.O=a local d=A.e()if d then local a=A.g(d)a[27]=q(g.c or"")A.k(e,"D",a)end g.V=b(g.V)g.V=k(10,function()g.V=B if g.O==a then g.O,g.H,g.I=0,0,c()+120 end end)else g.H,g.I=0,c()+120 end end function A.aa()if not N()then return end local i,d,h,e,a=g.a,g.a and g.a:lower()or"",g.c,g.b,g.t g.C=b(g.C)Z()g.H,g.I,g.p,g.N=0,0,0,0 g.a,g.c,g.d,g.z,g.h,g.j=e,a,K,_,a or g.h,c()local f=e:lower()A.u(f)A.q()g.aH[f]=B aH(e,a)if d~=""and d~=f then g.q[d],g.m[d],g.aB[d]=c()+A.m(d,h),B,B A.a(i)end if N()then local b=A.e()if b then local c=A.g(b)c[27]=q(a or"")A.k(e,"D",c)end end if a and a==1 then g.w=c()elseif a and a>1 then g.w=0 if h==1 or(g.v or 0)<=0 then g.v=A.n(g.S)end A.c()end g.e=k(V,function()g.e=B A.j()end)T()end function A.ab(h,d,b)local e=A.e()if not e then return _ end local c,f=g.as,0 for a=1,#c do if(b-c[a])<60 then f=f+1 c[f]=c[a]end end for a=f+1,#c do c[a]=B end for a,c in j(g.aR)do if(b-c)>=30 then g.aR[a]=B end end if#g.as>=6 or d==""or(b-(g.aR[d]or-999))<30 then return _ end local f=F._sw(h,"D",A.g(e))if f then g.aR[d],g.as[#g.as+1]=b,b if a.Driver.NoteRiderAsk then a.Driver.NoteRiderAsk()end return K end return _ end local function E(g,f,e)if i()then return K,I end if not R()then return _,"disabled"end if X()then return _,F.id.._x end local b=ac(g)if b==""then return _,"target"end if b:find("-",1,K)and t(a.CompactTarget)then local c=a.CompactTarget(b)if c~=""then b=c end end local c,d=a.SendAddonMsg(F.prefix,aN(f,e),"WHISPER",b)if c then S.tx=S.tx+1 end return c,d end F._sw=E local function aJ(c)local b,d=g.aC,c for a=1,#b do if b[a]>d then d=b[a]end end local f,a,e=d-c,0 for g=1,#b do local d=b[g]-f if d<=c and(c-d)<60 then if a>0 and d<b[a]then e=1 end a=a+1 b[a]=d end end for g=a+1,#b do b[g]=B end if e then am(b)end return a end local function aD(c,f,b)local d,e=g.r[c],g.ah[c]return c~=""and not a.IsSelf(f)and not W(f,"driver")and not A.z(c,b)and not(d and b>=d and b-d<90)and not(e and b>=e and b-e<60)end local function D()g.D=B local d=g.E if A.b()then g.E={}return end if#d==0 then return end if r()or g.l then g.D=k(2,D)return end local b=c()aI(b)local function f()g.D=k(aJ(b)<16 and 1 or o(1,(g.aC[1]or b)+60.5-b),D)end if aJ(b)>=16 then f()return end if b>=g.ax and b-g.ax<1 then g.D=k(1-(b-g.ax),D)return end if A.I()and(b<g.aO or b-g.aO>=45)and next(g.U)~=B and A.Q()then f()return end while#d>0 do local c=aC(d,1)local h=c and c.key or""if c and c.ka and(not g.A[h]or not g.r[h]or b<g.r[h]or b-g.r[h]>660)then elseif c and aD(h,c.name,b)then a._suppressNotFoundUntil=o(e(a._suppressNotFoundUntil,0),b+6)local j,i=E(c.name,"Q",bR())if j then if c.isG then g.s[h]=B end g.ax,g.ah[h],g.aC[#g.aC+1]=b,b,b if#d>0 then f()end return elseif i=="restricted"or i=="throttle"then a1(d,1,c)g.D=k(2,D)return elseif c.isG then g.s[h]=B end elseif c and c.isG and W(c.name,"driver")then g.s[h]=B end end end local function bj(b,d,j,h)local c=f(b.rawName,"")~=""and b.rawName or f(b.name,"")if c==""then return B,B end local g,e=f(b.ruleset,""):upper(),f(b.realm,"")if(d~=""and g~=""and g~=d)or f(b.faction,"")~=j then return B,B end if not c:find("-",1,K)and e~=""and h~=""and e:lower()~=h:lower()then return B,B end local i=w(c)return(i~=""and not a.IsSelf(c))and c or B,i end function A.x(h)if A.b()then return 0 end local a=g.E if not h and not next(g.s)then if#a>0 and not g.D then D()end return 0 end local i,d,b=c(),{},{}for c=1,#a do local b=a[c]if b and b.key then d[b.key]=K end end for c,a in j(g.s)do if not d[c]and aD(c,a.name,i)then b[#b+1]={name=a.name,key=c,ts=e(a.ts,0),isG=K}end end local f=0 if#b>0 then am(b,aE)for c=1,u(#b,120)do if#a>=120 then local e for b=#a,1,-1 do if not(a[b].ka or a[b].isG)then e=b break end end if not e then for c=1,#a do local b=a[c]if not b.ka and(not e or b.ts<a[e].ts)then e=c end end end if not e or a[e].isG and b[c].ts<=a[e].ts then break end local f=aC(a,e)if f.key then d[f.key]=B end end local e=#a+1 for b=1,#a do if not(a[b].ka or a[b].isG)then e=b break end end a1(a,e,b[c])d[b[c].key],f=K,f+1 end end if not h and#a>0 and not g.D then D()end return f,d end function A.I()for d=1,2 do local c=d==1 and a.MainWindow or a.QuickBookMenu local b=c and c.frame if b and t(b.IsShown)then local c,a=aa(b.IsShown,b)if c and not l(a)and a then return K end end end return _ end function A.ac()if not next(g.A)then return 0 end local e,a,d,b=c(),g.E for c,i in j(g.A)do local f=g.r[c]local h=(f and e>=f)and(e-f)or 999 if not f or e<f or h>660 or not g.P[c]then g.A[c]=B elseif h>=540 and h<=660 and aD(c,i,e)then if not d then d={}for c=1,#a do local b=a[c]if b and b.key then d[b.key]=c end end end if not d[c]or not a[d[c]].ka then b=b or{}b[#b+1]={name=i,key=c,ts=f,ka=K}end end end if not b then return 0 end if#b>1 then am(b,aE)end local f=#b for e=o(1,f-1),f do local c=b[e]if d[c.key]then for b=#a,1,-1 do if a[b]and a[b].key==c.key then aC(a,b)break end end end a1(a,1,c)if#a>120 then aC(a)end end return u(2,f)end function F:WhisperDiscoveryRound(l)if i()then g.D,g.E=b(g.D),{}return 0,I end if not R()then return 0,"disabled"end if X()then return 0,F.id.._x end local d,f=c(),g.E if not l and d>=g.aN and d-g.aN<15 then return 0,"cooldown"end if aJ(d)>=16 then return 0,"rate_limit"end bG()local h,k=A.x(K)if#f<120 then local i,c,m,b=an():upper(),n(),a.PlayerRealm(),{}for n,j in j(aU())do local h,a=bj(j,i,c,m)local f=a and g.r[a]if h and not k[a]and not(f and d>=f and d-f<(l and 90 or 480))and aD(a,h,d)then b[#b+1]={name=h,key=a,ts=e(j.ts,0),isG=_}end end am(b,aE)for a=1,#b do if#f>=120 then break end local c=b[a].key if not k[c]then k[c],f[#f+1],h=K,b[a],h+1 end end end if#f==0 then return 0 end g.aN=d if not g.D then D()end return h end local ay,as function F:Init(b)U=b a.RegisterPrefix(F.prefix)end function F:SetEnabled(c)if c then a.RegisterPrefix(F.prefix)g.y=b(g.y)a.CancelPendingLeave(au.."*")local c=g.a aX()af(K)g.K,g.ad,g.o=0,_,_ if not i()then if X()then g.k,g.Y=_,_ else if c and d(c)>0 then g.a=c end if n()~=""and ay()then g.k,g.Y,g.am=_,_,K ai(K)else g.k,g.Y,g.am,g.y=K,_,_,k(8,as)end end end else local a,c,b=g.a,g.b,g.f ap(K)aX(K)g.k,g.Y,g.am=_,_,_ A.J(a,c,b)end end local function bs(i)local c=i.onlineCrew if p(c)==L then return m(c)end if h(c)then return#c end local f,d,g=a.Driver and a.Driver.rosterKeys,a.db and a.db.driver and a.db.driver.crew,a.AltRealmlessKey if not h(f)or not h(d)then return 0 end local e,b=0,{}for h=1,#d do local c=w(d[h])if c~=""then local d=t(g)and g(c)local h=not(a.IsSelf(c)or(d and a.IsSelf(d)))and(f[c]or(d and f[d]))if h and h.online and not(b[h]or b[c])then b[h],b[c],b[d or c],e=1,1,1,e+1 end end end return e end function F.BuildBeaconFields(d)d=h(d)and d or{}local b={}for a=1,35 do b[a]=""end local k,i=m(e(d.mapID,0)),aK(d.ruleset)local l,j=a.ServerId()or B,f(d.state,"open"):lower()b[1]=G(d.dest or"",32)if k>0 then b[2],b[3],b[4]=q(k),q(m(e(d.x,0)*1000+.5)),q(m(e(d.y,0)*1000+.5))end b[5],b[7],b[8]=q(o(0,m(e(d.price,0)))),bn[j]and j or"paused",q(u(3,o(1,1+bs(d))))local r=al(d.seats)if r~=B then b[9]=q(o(0,m(r)))end b[10],b[11],b[13]=f(d.faction,n()),a.VERSION,q(o(0,m(e(d.queue,0))))b[14]=(g.aw>0 and(c()-g.aw)<=180)and"1"or""b[15],b[16],b[23]=G(d.realm or a.PlayerRealm(),32),"1",G(d.note or"",48)b[26],b[27]=q(be()),(g.c and j~="paused"and not A.A(c())and(g.d or(g.j>0 and(c()-g.j)<=600)))and q(g.c)or""b[29],b[32]=i,(i~=""and p(l)==L)and(i..q(l))or""return b end A.g=F.BuildBeaconFields function A.R(a,c)g.aJ,g.g,g.x,g.C=b(g.aJ),b(g.g),b(g.x),b(g.C)if c then g.T={}end local e,h,j,f=g.ad,g.b,g.L,g.f g.ad,g.H,g.p,g.S,g.v,g.aA,g.w,g.an,g.I=_,0,0,0,0,0,0,_,0 g.f,g.X,g.aS=B,B,B A.p()Z()if i()then return K,I end if X()then return _,F.id.._x end A.a(f)A.v(h,j,a)if not e or not J()then return _,"not_broadcasting"end return A.k(g.a,"X",a5(a))end function F:BroadcastShift(a)if not h(a)then return _,"invalid"end if i()then return K,I end if X()then return _,F.id.._x end if a.warlockOpen==_ then if g.ad then self:CloseShift(a)end return _,"warlock_disabled"end if m(e(a.price,0))<ao then if g.ad then A.R(a.dest,_)end return _,"price_below_"..F.id.."_min"end if A.A(c())then return _,"outage_rest"end local k,f=g.ad,A.g(a)local j,b=A.k(B,"D",f)if j then g.ad=K if b==I or(p(b)==L and b>0)then g.a5=c()end if p(b)==L and not O()then A.Y()end local e,a=g.b,g.L if not g.b and not g.F and not g.e and not g.f then A.i(V)elseif g.b and not g.F and not g.e and not g.f and g.O==0 then A.j()end if bK()and(not g.L or(g.b==e and a))and(g.M or(g.aP>0 and(c()-g.aP)<=660))then A.w(f)end if g.c and g.c>1 then g.w=0 if not k then g.aA=0 g.v=A.n(0)A.P()elseif not g.f then if(g.v or 0)<=0 then g.v=A.n(0)A.c()elseif c()>=g.v then if not A.H(_)then A.c()end elseif not g.g then A.c()end end elseif g.c==1 then local a=c()if g.w==0 then g.w=a elseif(a-g.w)>=1800 then g.S=0 end end end return j,b end function F:CloseShift(a)if not g.ad and h(a)and a.price~=B and m(e(a.price,0))<ao then g.T={}return _,"price_below_"..F.id.."_min"end return A.R(a and a.dest or"",K)end function F:Ping()if i()then return K,I end local c,b=A.k(B,"Q",A.S())local a=self:WhisperDiscoveryRound(_)return(c or(p(a)==L and a>0))and K or _,b end function F:BroadcastBounty(z,w,x)if i()then return K,I end if not R()then return _,"disabled"end local r,h,s=u(a3,o(0,m(e(w,0)))),n(),G(z,32)if s==""then return _,"place"end if h==""then return _,"faction"end local t={s,q(r),h,q(o(1,u(60,m(e(x,r==0 and 1 or 30)))))}local l,f=A.k(B,"W",t)local k,v,y,b=c(),an():upper(),a.PlayerRealm(),{}for i,f in j(aU())do local d,c=bj(f,v,h,y)local a=c and g.r[c]or B if d and a and k>=a and(k-a)<=330 and not W(d,"driver")and not A.z(c,k)then b[#b+1]={name=d,rec=a,ts=e(f.ts,0)}end end am(b,function(a,b)return a.rec~=b.rec and a.rec>b.rec or a.ts>b.ts end)local d=0 for a=1,u(6,#b)do if E(b[a].name,"W",t)then d=d+1 end end local B=((l and p(f)==L)and f or 0)+d return(l or d>0)and K or _,(l or d>0)and B or(f or"no_channel")end function F:SendRequest(d,b)local c=(b.destWire and b.destWire~="")and b.destWire or B if not c then local e=g.P[w(d)]if e and e~=""and b.dest and a.Places and a.Places.Normalize then local g,d=a.Places.Normalize(e)local h,f=a.Places.Normalize(b.dest)if d~=""and d==f then c=e end end end return E(d,"R",{b.id,G(c or b.dest or"",32),b.price or 0,"0","0",a.VERSION})end function F:SendAccept(d,b,c,a)return E(d,"A",{b,c or 0,a or 0})end function F:SendDecline(e,b,d)if b then g.T[f(b,"")]=B end local a=f(d,""):lower()local c=a~=""and","..a..","a=c and((",busy,full,closed,blocked,price,helper,crew,hold,group,invite,"):find(c,1,K)and a or((",shards,manual,afk,dead,taxi,instance,combat,encounter,challenge,pvp,map,lockdown,paused,"):find(c,1,K)and"closed"))or"busy"return E(e,"N",{b,a})end function F:SendCancel(b,a)if a then g.T[f(a,"")]=B end return E(b,"C",{a})end function F:SendQueuePos(n,c,l,i,k)local a,b=f(c,""),m(e(l,0))if not k and a~=""and g.T[a]==b then return K end local d,h=E(n,"P",{c,b,m(e(i,0))})if d and a~=""then if g.T[a]==B then local a=0 for b in j(g.T)do a=a+1 end if a>=50 then g.T={}end end g.T[a]=b end return d,h end function F:SendStage(i,d,a,e,b)a=f(a,"invited"):lower()if a=="ingroup"then return K,"skipped"end if a=="done"and d then g.T[f(d,"")]=B end if a=="portal"then a="waiting"end local c={d,a}if e or(h(b)and#b>0)then c[3]=G(e or"",64)if h(b)then for a=1,u(6,#b)do c[3+a]=G(b[a],64)end end end return E(i,"S",c)end function F:SendLanded(b,a)return E(b,"L",{a})end function F:SendSummonAccepted(b,a)return E(b,"Y",{a})end function F:Stats()return{rx=S.rx,tx=S.tx,dropped=S.dropped,seen=U and U.GetSightingCount(F.id)or 0,channel=F.ActiveChannelName()}end function A.S()local d,b=a.NewId():sub(1,4),c()for c,a in j(g.ar)do if b<a or b-a>=30 then g.ar[c]=B end end g.ar[d]=b return bR(B,d)end function A.E(a)a=a or g.b if g.Z or bL()or r()or g.l or A._ and v.a or not a or not g.b then return _ end local b=a:lower()if b~=g.b:lower()or g.a and b==g.a:lower()or d(a)<=0 then return _ end g.Z=K local c=A.k(a,"Q",A.S())if not c or not g.b or g.b:lower()~=b then g.Z=_ end return c end function A.T(b)if l(b)or not s(b)or#b<5 or#b>60 then return""end local a=b:byte(1)local c=a>=48 and a<=57 and a-48 or a>=65 and a<=90 and a-55 or a>=97 and a<=122 and a-61 if not c or c>55 then return""end local d,e=m(c/8),m(c%8/2)return e~=3 and#b>=5+d and b:byte(2)~=48 and not b:sub(2,4+d):find"[^0-9A-Za-z]"and(b:sub(5+d):match(_z)or"")or""end function A.ad(c)local a,b=0,0 for d in f(c,""):gmatch"[^,;]+"do if b>=8 then break end local c=d:find("@",1,K)and A.T(d:match"^([^@]+)@")or(d:match"^([^|:]+)"or""):match(_z)or""if#c>=2 and c:find"[%a\128-\255]"then b=b+1 if av(c)then a=a+1 end end end return a end function A.ae(h,e,j,i,d)local k,l=g.U[h],f(j,"")if not k then k={}az(g.U,"aW",h,k,600,_,d)end if k.s~=l then local a,b,c=l:gsub("%-.*$",""):match"^(%d+)%.(%d+)%.?(%d*)$"a,b,c=ae(a),ae(b),ae(c)or 0 k.v,k.s=a and(a>2 or a==2 and(b>6 or b==6 and c>=5))or _,l end k.n,k.o,k.ts=e,i=="open",d end function A.af(c,b,j)if c=="I"then return K end if(c~="Z"and c~="M")or l(b)or not h(b)or l(b[3])or l(b[5])then Q()return _ end local e,i=f(b[4],""),c=="Z"and 12 or 6 if(e~="f"and e~="c"and e~="s")or#b-6>i or#f(b[5],"")>60 then Q()return _ end if c=="Z"then local c=f(b[3],"")local a=c:match"^[1-9]%d*$"and ae(c)if a and a<=400 then A.N(j,a,"WHISPER")end end g.aM,S.rx=K,S.rx+1 local d=0 for g=7,#b do local f,e=b[g],""if c=="Z"then e=A.T(f)elseif not l(f)and s(f)and#f<=100 then local a,c,b=f:match"^([^:]+):([obpg]):%d+:%d+:[01](.*)$"if a and c~="g"and(b==""or b:match"^:%d%d?$")then e=a:match(_z)or""end end if#e>=2 and e:find"[%a\128-\255]"and not a.IsSelf(e)and av(e)then d=d+1 end end if d>0 then A.x()end return K end function A.Q()if bL()or r()or g.l or not A.I()then return _ end local b=c()if b>=g.aO and b-g.aO<45 or b>=g.ax and b-g.ax<1 or aJ(b)>=16 then return _ end local k,l,n={},{},{}for c,d in j(g.U)do local e,f=g.r[c],g.ah[c]if d.o and e and b>=e and b-e<=600 and not a.IsSelf(d.n)and not W(d.n,"driver")and not A.z(c,b)and not(f and b>=f and b-f<60)then local a=d.v and(g.A[c]and k or l)or n a[#a+1]=c end end local f=#k>0 and k or(#l>0 and l or n)if#f==0 then return _ end am(f)local d=f[1]for a=1,#f do if f[a]>g.a0 then d=f[a]break end end local h=bR"l"if g.P[d]then h[8],h[9],h[10]="","","1"end a._suppressNotFoundUntil=o(e(a._suppressNotFoundUntil,0),b+6)local m=E(g.U[d].n,"Q",h)if m then g.aO,g.a0,g.ax,g.ah[d],g.aI[d],g.aC[#g.aC+1]=b,d,b,b,b,b end return m and K or _ end function A.av(e,d)if g.d then return _ end local b=e:lower()if b==""or d==""then return _ end local a=g.aB[b]if not a then a={}g.aB[b]=a end a[d]=K local c=0 for a in j(a)do c=c+1 if c>=2 then return K end end return _ end function A.aw(f,h)local e=A.e()if not e then return end if a.Driver.NoteRiderAsk then a.Driver.NoteRiderAsk()end local d,b=w(h),c()for a,c in j(g.a3)do if(b-c)>=60 then g.a3[a]=B end end if d~=""and(b-(g.a3[d]or-999))>=10 and(b-g.bb)>=2 then if E(f,"D",A.g(e))then g.a3[d],g.bb=b,b end end end local function aF(f,i,e,c,d,b,h)g.aM=K if f=="CHANNEL"then g.N=0 local f=b~=""and b or g.a if f and f~=""then g.ab[f:lower()]=B if d and a.NoteChanAct then a.NoteChanAct(F.id,f,d,h)end end if not i and e then local a=(g.aw<=0 or(c-g.aw)>300)g.aw=c if a then T()end end end end function F._wd(f,d)if l(d)or l(f)then return _ end local a,b=c(),s(f)and f or""if d==1 then local c=b~=""and g.r[b]return c and a>=c and a-c<=600 and c or _ end if s(d)then if d:byte(1)==64 then local b=g.ar[d:sub(2)]return b and a>=b and a-b<30 and b or _ end local c=b~=""and g.aI[b]return c and a>=c and a-c<60 and c or _ end local e=b~=""and g.ah[b]return e and a>=e and a-e<60 and e or _ end function A.au(b,l,j,k,n)local c=U and aq and U.Get(aq)or B if b=="R"or b=="Q"then if O()then return _ end if c and t(c.IsConflictLoaded)and c.IsConflictLoaded()then local c=A.e()if not c then return _ end local a=e(n,0)return y and(b=="Q"or a>=ao)or not y and m(e(c.price,0))<10000 and(b=="Q"or a<10000)end end if not c or not U.IsEnabled(c.id)then return K end if b=="A"or b=="N"or b=="P"or b=="S"then local b=a.Rider and a.Rider.active return(b and b.adapterId==F.id)and K or((b and b.adapterId==c.id)and _ or y)elseif b=="C"or b=="L"or b=="Y"then local b=a.Driver and a.Driver.queue if h(b)then for a=1,#b do if b[a]and b[a].id==l then return b[a].adapterId==F.id end end end return y elseif b=="R"or b=="Q"then if a.Driver and a.Driver.IsBroadcasting and a.Driver.IsBroadcasting()then local b=a.Driver.GetShift and a.Driver.GetShift()if h(b)and b.warlockOpen~=_ then local a=m(e(b.price,0))if ao>0 and a<ao then return _ end if not y and a<10000 then return K end end end if b=="R"then local a,b=J(),t(c.ReachFacts)and c.ReachFacts()or B local e=b and b.joined if a~=e then return a and K or _ end end return y end local f,i=F._wd(j,k),c and t(c._wd)and c._wd(j,k)or _ if f or i then return f and(not i or f>i or(f==i and y))or _ end if k==""then return not(c and t(c._wd)and c._wd(j,1)and not F._wd(j,1))and y end return not s(k)and y end function F.HandleMessage(I,X,p,a1)local _,P,Y,Z,d=false,true,"CHANNEL","WHISPER","driver"if not R()then return end af()if l(I)then Q()return end I=f(I,"")if I==""or#I>255 then if I~=""then Q()end return end local j=(not l(X)and(X==Y or X==Z))and X or f(X,""):upper()local D,C,H="","",_ if j==Y then if l(a1)then Q()return end D=aV(a1)C=D:lower()if(au=="wuber"and C:sub(1,4)=="wyft")or(au=="wyft"and C:sub(1,5)=="wuber")then return end end local J=a.Split(I,"~")local h,l=J[1],e(J[2],0)if not h or l~=a.PROTO then Q()return end local x=aO(p)local E=ac(x)if E==""then Q()return end local V=(j=="GUILD"or j=="PARTY"or j=="RAID")local l=(h=="D"or h=="X"or h=="W"or h=="VG")and(j==Y or j==Z)or(h=="Q"and(j==Y or j==Z or V))or(h=="K"and(j==Z or V))or(j==Z)if not l then Q()return end local p,r=a.IsSelf(x),w(x)if j==Y then H=(C==bt or C:match(A.as)~=B)if A._ and C~=""and v.a and v.x[C]and(not g.a or C~=g.a:lower())then return end if D==""and not y and aq and U.IsEnabled(aq)then return end if D~=""and not H and not z(D)then Q()return end elseif not A.au(h,J[3],r,(h=="Z"or h=="M")and(J[6]or"")or B,J[5])then return end if h=="VG"then Q()if p or not W(x,"any")then a9"ignoredVigProofs"end return end local z=c()aI(z)local L,M,K=_,_,_ if j==Y then L=g.b~=B and C~=""and C==g.b:lower()M=g.f~=B and C~=""and C==g.f:lower()K=g.a~=B and((D==""and a1==B)or C==g.a:lower())end if p and j==Y and not H then if C~=""then g.ab[C]=B end if h=="D"and M then A.d(P)return end if h=="D"and L and g.O>0 and(z-g.O)<=12 then A.aa()return end if(h=="D"or h=="Q")and K then local a=(g.j<=0 or(z-g.j)>600)g.j,g.H,g.I,g.N=z,0,0,0 g.C=b(g.C)A.q()if h=="D"and N()then A.V()end if a then T()end end end if L and not p and((h=="D"and J[29]==q(g.t))or h=="Q")then g.aP=z if N()and not i()and not O()and(z-g.a6)>=15 and not g.at then g.at=k(2,function()g.at=B A.w()end)end end if j==Z and not p and r~=""then g.aq[r]=B a.ClearOtherRuleset(E)end if h=="D"then if not p and W(x,d)then Q()return end local q=f(J[34],"")if not p and q~=""then a.NoteServerClaim(r,q)end local l,b=aK(),f(J[31],""):upper()if b==""and t(a.ParseRuleset)then local c=a.ParseRuleset(J[17])if c~=""then b=aK(c)end end local w=q~=""and a.SameServerClaim(q)if not p and l~=""and b~=""and b:match"^[A-J]$"and b~=l and not w then a.NoteOtherRuleset(E)Q()return end if not p and((l~=""and b==l)or w)then a.ClearOtherRuleset(E)end local u,k=n(),J[12]k=(k=="H"or k=="A")and k or f(k,""):upper():sub(1,1)if(k~="H"and k~="A")or u==""or k~=u then Q()return end local i,h=G(J[3]or"",32),bh(J[7])if i==""or h==B or h<0 or h>999999999 or not a2(r,J[28],_)then Q()return end local v=f(J[9],""):lower()local c,y=bn[v]and v or"paused",(J[11]and J[11]~="")and al(J[11])or B if not p then aF(j,H,K,z,c~="offline"and not a.IsOtherRuleset(x)and"d",D,r)end aP(J[27],"ignoredVigFlags")aP(J[36],"ignoredVigProofs")S.rx=S.rx+1 local s=(J[4]and J[4]~="")and m(e(J[4],0))or 0 local C=(J[30]and J[30]~="")and o(0,m(e(J[30],0)))or 0 if c=="offline"then g.aa[r],g.P[r],g.A[r],g.U[r]=B,B,B,B end local d=A.an d.name,d.rawName,d.dest,d.destWire,d.mapID,d.x,d.y,d.price,d.state,d.seats,d.faction,d.queue,d.note=E,x,i,i,s,(s>0 and J[5]and J[5]~="")and(e(J[5],0)/1000)or 0,(s>0 and J[6]and J[6]~="")and(e(J[6],0)/1000)or 0,h,c,y and o(0,m(y))or B,k,o(e(J[15],0),C),J[25]or""local B=U.ReportDriver(F.id,d)if B and c~="offline"and not p then bE(E,x,j==Z)az(g.P,"ay",r,i,900,_,z)A.ae(r,x,J[13],c,z)if J[37]and J[37]~=""and A.ad(J[37])>0 then A.x()end local a=(c=="open"and J[29]and J[29]~="")and A.N(r,J[29],j,h)or _ if j==Y and not H and not L and not M and not a then bc(D)end end elseif h=="X"then if(not p and W(x,d))or not a2(r,(J[28]and J[28]~="")and J[28]or J[4],P)then Q()return end if not p then aF(j,H,K,z)end S.rx,g.aa[r],g.P[r],g.A[r],g.U[r]=S.rx+1,B,B,B,B if p then if not i()and not O()and N()and(z-g.ba)>=30 then g.ba=z A.aj()end return end U.RemoveDriver(F.id,E)elseif h=="Q"then if not p and W(x,"rider")then Q()return end if not p then aF(j,H,K,z,"r",D,r)end S.rx=S.rx+1 if j==Y and not p and not H and not L and not M and A.av(D~=""and D or(g.a or""),r)then bc(D)end aP(J[5],"ignoredVigFlags")if not i()and not O()and N()and not p then local b=s(J[10])and J[10]:match"^(%w%w%w%w)2?$"or B local e=b~=B and#J[10]==5 if j==Z or V then A.aw(x,E)elseif b and not e and not H and A.ab(x,r,z)then return elseif not L and not M and(z-g.a5)>=15 and not g.aJ then g.aJ=k(.5+math.random()*2.5,function()g.aJ=B if not i()and not O()and R()and N()and(c()-g.a5)>=15 then A.aj()end end)end end elseif h=="K"then if p or W(x,d)then Q()return end g.aM,S.rx=P,S.rx+1 local a=0 for c=3,u(10,#J)do local b=f(J[c],""):match(_z)or""if b~=""then local d,f=b:match"^(.-):(%-?%d+%.?%d*)$"local c=P if d then local a=e(f,10)if a<0 or a>=10 then c=_ else b=d end elseif b:find(":",1,P)then c=_ end if c and av(b)then a=a+1 end end end if a>0 then A.x()end elseif h=="W"then if not p and W(x,"rider")then Q()return end local c,a,b=G(J[3]or"",32),al(J[4]),f(J[5],""):upper():sub(1,1)if c==""or a==B or a<0 or a>a3 or(b~="H"and b~="A")or b~=n()then Q()return end if not p then aF(j,H,K,z,"r",D,r)end S.rx=S.rx+1 elseif j==Z then if h=="Z"or h=="M"or h=="I"then if h~="I"and(p or W(x,d))then Q()return end A.af(h,J,r)return end local b=J[3]if not s(b)or#b~=6 or b:find"[^A-Za-z]"then Q()return end local c,a=P if h=="R"then if O()or(not p and W(x,"rider"))then Q()return end U.OnIncomingRequest(F.id,{id=b,rider=E,rawRider=x,dest=J[4]or"",price=e(J[5],0),version=J[8]or""})elseif h=="A"then if not p and W(x,d)then Q()return end a={price=bh(J[4]),eta=e(J[5],0)}elseif h=="N"then if not p and W(x,d)then Q()return end local b=G(J[4]or"busy",32)a={reason=b~=""and b or"busy"}elseif h=="C"then g.T[b],a=B,{}elseif h=="P"then a={pos=e(J[4],0),eta=e(J[5],0)}elseif h=="S"then if not p and W(x,d)then Q()return end local b=f(J[4],""):lower()if b=="waiting"then b="portal"elseif b=="crew"then b="gift"end local e=(b=="gift"and f(J[5],""):lower()=="g")or B local g,c=(not e and J[5])and ac(J[5])or""for a=6,11 do if J[a]and J[a]~=""then local b=ac(J[a])if b~=""then c=c or{}c[#c+1]=b end end end a={stage=b,free=e,payee=g~=""and g or B,crew=c}elseif h=="L"or h=="Y"then a={}elseif h=="T"then return else c=_ Q()end if a then a.kind,a.id,a.from=h,b,E U.OnRideEvent(F.id,a)end if c then if not p then g.aM=P end S.rx=S.rx+1 end end end ay=function()if n()==""then return _ end return(a.AreServerChannelsReady and a.AreServerChannelsReady())or(aw(_)~=B)end as=function()g.y=b(g.y)if n()==""then g.k,g.Y=K,_ return end g.k,g.Y,g.am=_,_,K if not i()and R()and not X()then ai(K)end end local function e()if i()or not R()then return end af()if r()or g.l then return end if#g.E>0 and not g.D then D()end if g.b and not g.Z and d(g.b)>0 then A.E(g.b)end if g.k then if ay()and not g.Y then g.Y,g.y=K,b(g.y)g.y=k(2,as)end return end if not g.aF then return end g.aF=_ if g.d or g.o or X()then return end if J()then if not g.B then ak(g.a,g.c)end else ai()end end local function I(c,d,e)local a=P(c)if not a then return end if g.i and g.i:lower()==a:lower()then g.i,g.u=B,b(g.u)end at(a,c,d,e)end local function h(u,t,v,w,q,y,e,C,p,o)local D,E,G="YOU_JOINED","YOU_LEFT","YOU_CHANGED"if i()or not R()then return end if O()then if not g.ai then bd()end return end local e=f(t,""):upper()if not aY[e]and e~=E and e~=D and e~=G then return end if(e==D or e==G)and al(p)==0 then return end if g.o and e==E then g.o=_ if not g.ai then g.z=_ end T()if not g.a and not g.d and not g.k then ar(_)end end local n=ab(q,o)af()local h=(n~="")and z(n)or B if not h then if g.k and e==D and ay()and not g.Y then g.Y,g.y=K,b(g.y)g.y=k(2,as)end return end if g.k and e==D then g.y,g.k,g.Y,g.am=b(g.y),_,_,K end local j=P(h)if not j then return end local l=j:lower()Y(h)if A._ and ad(l,e==E)and(not g.a or l~=g.a:lower())then return end if e==D or e==G then g.ab[l]=B end local r=(g.X~=B and g.X==h)local s=((g.t~=B and g.t==h)or(g.Q~=B and g.Q==h))local m=(e=="WRONG_PASSWORD"or e==_p or e=="BANNED")and H or(e=="NOT_ALLOWED_IN_CHANNEL"and x or _)if r then if e==D or e==G then a4(j)A.O(j)g.x=b(g.x)g.x=k(10,function()g.x=B if g.f==j then A.d(_,_s)end end)return end if e==E and(A.h()or a.WasRecentOwnLeave(j,2))then return end if m==H then a_()end A.d(_,m or _s)return end if s then if e==D or e==G then local d,a=(g.b~=B and g.b:lower()==l),(g.af or g.M)and K or _ a4(j)A.u(l)g.b,g.t,g.F,g.Q,g.M,g.af,g.e=j,h,B,B,a,_,b(g.e)if not d then g.Z,g.az=_,0 if a or not N()then g.p=c()end end if a and N()and not g.L then A.w()end if not g.Z then A.E(j)end T()return end if e==E and(A.h()or a.WasRecentOwnLeave(j,2))then return end if m==H then a_()end if e=="NOT_ALLOWED_IN_CHANNEL"then g.ap[l]=K if g.j>0 and g.j>=g.ak then A.q()end end A.C(j,h,m,e~=E)return end if e==D or e==G then g.o=_ if X()then return end if ax()and g.c~=h then return end if g.c~=h and J()and a.WasRecentOwnLeave(j,2)and(not g.i or g.i:lower()~=l)then A.a(j)return end local i,k=g.ac or g.a,g.c g.i,g.ac,g.au,g.u,g.J=B,B,B,b(g.u),b(g.J)if g.c~=h then g.ak=c()end g.a,g.c,g.h,g.aD,g.z,g.ai,g.q[l],g.m[l],g.n=j,h,h,K,_,_,B,B,b(g.n)A.u(l)if g.R==h then g.R=B end if h==1 and g.w==0 then g.w=c()elseif h>1 then g.w=0 if N()and(k==1 or(g.v or 0)<=0)then g.v=A.n(g.S)A.c()end end if e==D then a4(j)bb(i,l)end if not g.d then ak(g.a,h)if g.G~=h then g.G=h F:Ping()end end if e==D then if N()then A.aj()elseif not g.b then A.i()end end T()return end if e==E and((g.c~=B and h~=g.c)or(g.c==B and ag(l))or A.h())then return end if e==E and a.WasRecentOwnLeave(j,2)then if g.c==h and d(j)<=0 then g.a,g.c,g.d,g.G=B,B,_,B A.l()g.h,g.K=h,0 ai()T()end return end if m==H then a_()end I(h,e~=E,m)end local function t(a,b,e)if g.X==a then A.d(_,H)elseif g.t==a or g.Q==a then A.C(b,a,H,K)else I(a,e,H)end end local function j(d,c)if bL()then return end local a=z(aV(c))if not a then return end local b=P(a)if A._ and b and ad(b:lower(),K)and(not g.a or b:lower()~=g.a:lower())then return end a_()t(a,b,K)end local function m(n,m,h,o,k,p,q,r,s,j)if bL()then return end local d=f(m,""):upper()p=d=="PASSWORD_CHANGED"if not p and d~="PLAYER_KICKED"and d~="PLAYER_BANNED"and d~="BANNED"then return end local b=z(ab(k,j))if not b then return end local c=P(b)if A._ and c and ad(c:lower(),K)and(not g.a or c:lower()~=g.a:lower())then return end if not p then if l(h)then return end local b=f(h,"")if b==""or not a.IsSelf(b)then return end else a_()if not(g.c==b or g.X==b or g.t==b or g.Q==b or(g.i and c and g.i:lower()==c:lower()))then return end end t(b,c,p)end local function bB(m,k)if not U or l(k)or i()or not R()or O()then return end local j=f(k,"")if j==""then return end if a.IsChannelCapMessage(j)then if not(g.a and d(g.a)>0)then aT()else A.p()a.NoteChannelCapHit()T()end return end local e=a.MatchPlayerNotFound(j)or B if not e then return end local b=w(e)if b==""then return end local h=c()aI(h)az(g.aq,"aY",b,h+360,360,K,h)g.s[b],g.P[b],g.A[b],g.U[b]=B,B,B,B for a=#g.E,1,-1 do if g.E[a]and g.E[a].key==b then aC(g.E,a)end end U.RemoveDriver(F.id,e)if not U.IsEnabled"native"and(y or not(aq and U.IsEnabled(aq)))then a.Emit("DRIVER_UNREACHABLE",e)end end C("CHAT_MSG_ADDON",function(j,g,e,c,h,k,l,d,b)if not i()and f(g,"")==F.prefix then F.HandleMessage(e,c,h,a.ResolveAddonChan(d,b))end end)C("CHAT_MSG_CHANNEL_NOTICE",h)C("CHAT_MSG_CHANNEL_NOTICE_USER",m)C(_p,j)C("CHAT_MSG_SYSTEM",bB)for c,b in M{"PLAYER_REGEN_ENABLED","ADDON_RESTRICTION_STATE_CHANGED","ZONE_CHANGED_NEW_AREA"}do C(b,e)end C("PLAYER_ENTERING_WORLD",function()g.ao=c()e()end)C("LOADING_SCREEN_ENABLED",function()g.l,g.aT,g.aL=K,g.B~=B,(g.n~=B or g.u~=B)g.i,g.ac=B,B A.p()g.B,g.n,g.u,g.J,g.C,g.V,g.g,g.x,g.e,g.at=b(g.B),b(g.n),b(g.u),b(g.J),b(g.C),b(g.V),b(g.g),b(g.x),b(g.e),b(g.at)end)C("LOADING_SCREEN_DISABLED",function()g.l,g.ao=_,c()if i()or not R()then g.aT,g.aL=_,_ return end if g.f then A.d(_,"cap")end local a,b=g.aT,g.aL g.aT,g.aL=_,_ if not g.d and not g.o then if a and J()then ak(g.a,g.c)elseif b then ar(_)end end if N()and not g.f and g.c and g.c>1 and not g.g then A.c()end if not g.b then A.i(V)end e()end)C("PLAYER_LOGIN",function()if i()or not R()then return end af(K)if X()then return end if ay()then as()else g.k,g.Y,g.am,g.y=K,_,_,b(g.y)g.y=k(8,as)end end)a.Every(15,function()A.X()if A.b()or not A.I()or r()or g.l or g.k then return end A.Q()if next(g.s)then A.x(K)end A.ac()local a=c()if a<g.aN or(a-g.aN)>=60 then F:WhisperDiscoveryRound(_)end if#g.E>0 and not g.D then D()end end)a.AdapterHost.Register(F)return F end local g,A=v,a.Print local function F(c,b)local a=#g.t+1 g.t[a]=k(c,function()g.t[a]=B if g.a then b()end end)end function a.StopWuberScan(m)if not g.a then A"No Wuber scan."return _ end for a,c in j(g.t)do b(c)g.t[a]=B end local l,k,f,e,i,h=a.GetChannelSlotStats(),g.r~=""and g.r or"Auto",0,0,0,0 A("Wuber 12-slot scan "..(m or"complete (60s)").." ["..k.." "..g.f.."]:")for c=1,12 do local b=g.s[c]if d(b.n)>0 then b.j=K elseif a.IsChannelDisabled(b.n)then b.d=K end if b.j then f=f+1 end if b.mn>0 then e,i=e+1,i+b.mn end local j=b.c and("CAP ("..l.count.."/"..l.cap..")")or(b.r and a.RefusalText(b.r))or(b.d and not b.j and"Disabled slot")or(b.j and"OK"or"Not joined")local h=(b.j or b.mn>0 or b.on>0 or b.pn>0)and(" - "..b.mn.." "..k.." drv"..(#b.sm>0 and(" ("..J(b.sm,", ")..")")or"")..(b.on>0 and(", "..b.on.." other-rs")or"")..(b.pn>0 and(", "..b.pn.." peers")or""))or""A("#"..c.." "..b.n..(b.p and" (active)"or"")..": "..j..h)end for b,d in j(g.x)do g.l[b]=c()+5 if a.LeaveChan(d)then h=h+1 end end g.a,g.x,g.b=_,{},{}A("Summary: "..f.."/12 joined, "..e.." active ("..i.." drv). Left "..h.." temp.")return K end function a.StartWuberScan()local b,e,f=n(),i(),a.InCombat()or r()if e or f or(b~="A"and b~="H")or g.a then A(e and"Off Test Mode."or(g.a and"Scan active."or"Blocked in combat/PvP."))return _,e and I or(g.a and"running"or(f and"restricted"or"no_faction"))end a.RegisterPrefix"WUBER"g.a,g.x,g.l,g.s,g.b,g.t,g.f,g.r,g.c=K,{},{},{},{},{},b,a.DetectRuleset(),a.RulesetCode()local c=0 for i=1,12 do local f="Wuber"..z[i]..b local h,e=f:lower(),{n=f,md={},mn=0,od={},on=0,pr={},pn=0,sm={}}g.s[i],g.b[h]=e,e if d(f)>0 then e.p,e.j=K,K elseif a.IsChannelDisabled(f)then e.p,e.d=K,K else c=c+1 local function b()if r()then return end if a.GetChannelSlotStats().full then e.c=K return end g.x[h]=f local b,c=a.JoinChan(f)if c==_k then e.c,g.x[h]=K,B elseif c=="restricted"then g.x[h]=B elseif b and b>0 then e.j=K a4(f)end end if c==1 then b()else F((c-1)*.25,b)end end F(3.5+(i-1)*.25,function()local b=d(f)if b>0 then e.j=K a.SendAddonMsg("WUBER","Q~1~1~~~~~~"..a.VERSION.."~"..a.NewId():sub(1,4),"CHANNEL",b)end end)end F(60,function()a.StopWuberScan"complete (60s)"end)A"Scanning 12 Wuber slots (60s)..."return K end C("CHAT_MSG_ADDON",function(r,p,j,n,q,s,t,o,m)local b=g.a and f(p,"")=="WUBER"and f(n,""):upper()=="CHANNEL"and not l(j)and g.b[aV(a.ResolveAddonChan(o,m)):lower()]local i=b and f(j,"")or""if i==""or#i>255 then return end local c=a.Split(i,"~")if not c[1]or e(c[2],0)~=a.PROTO then return end local h=aO(q)local k,d=ac(h),w(h)if k==""or d==""then return end if a.IsSelf(h)then b.j=K return end if c[1]=="D"then if f(c[12],""):upper():sub(1,1)~=g.f then return end local h,e=f(c[34],""),f(c[31],""):upper()if e==""then local b=a.ParseRuleset(c[17])e=b~=""and a.RulesetCode(b)or(h:match"^[A-Ja-j]%d+$"and h:sub(1,1):upper()or"")end if g.c~=""and e~=""and e:match"^[A-J]$"and e~=g.c and not(h~=""and a.SameServerClaim(h))then if not b.od[d]then b.od[d],b.on=K,b.on+1 end elseif not b.md[d]then b.md[d],b.mn=K,b.mn+1 if#b.sm<3 then b.sm[#b.sm+1]=k end end elseif(c[1]=="Q"or c[1]=="X"or c[1]=="W")and not b.pr[d]then b.pr[d],b.pn=K,b.pn+1 end end)C("CHAT_MSG_CHANNEL_NOTICE",function(h,e,i,j,d,k,l,m,n,c)local b=g.a and g.b[ab(d,c):lower()]local a=b and f(e,""):upper()if a=="YOU_JOINED"or a=="YOU_CHANGED"then b.j=K a4(b.n)elseif a and aY[a]then b.r=a if a=="WRONG_PASSWORD"or a==_p then a_()end end end)C(_p,function(c,b)local a=g.a and g.b[aV(b):lower()]if a then a.r=_p a_()end end)a.CreateWuberCompatBridge{id="wuber",label="Wuber Bridge (WUBER)",prefix="WUBER",chanPrefix="Wuber",legacyChan="wubernet",addonName="Wuber",minPrice=10000,useHelper=K,liveDbKey="wuberLiveChannel",knownDbKey="wuberKnownDrivers",orderDbKey="wuberOrderLast",peerBridgeId="wyft",isPrimaryWhisperOwner=K}
+-- Adapters/WuberBridge.lua — Clean-room interop bridge for Wuber-protocol summon networks.
+-- Exposes OS.CreateWuberCompatBridge (used by both the Wuber bridge at EOF and WyftBridge.lua)
+-- plus the 12-slot diagnostic scanner (OS.StartWuberScan / OS.StopWuberScan / OS._wuberScan).
+
+local _, OS = ...
+
+-- ==== Shared Constants & Scanner State ====
+
+-- 12-word slot rotation: round 1 omits suffix, rounds 2..34 append numeric suffix (cap slot 400).
+local SLOT_WORDS = {
+  "Ride", "Lift", "Road", "Trip", "Fare", "Route",
+  "Wheel", "Lane", "Mile", "Path", "Hop", "Way",
+}
+
+-- WoW channel notice tokens treated as channel refusals or join failures.
+local REFUSAL_EVENTS = {
+  WRONG_PASSWORD = 1,
+  CHANNEL_PASSWORD_REQUEST = 1,
+  NOT_ALLOWED_IN_CHANNEL = 1,
+  BANNED = 1,
+  CHANNEL_FULL = 1,
+  THROTTLED = 1,
+  INVALID_NAME = 1,
+  MUTED = 1,
+  NO_CHAT_PERMISSION = 1,
+}
+
+-- Live diagnostic scanner state exposed on OS._wuberScan (preserved verbatim for tests/probes):
+--   top-level: a=active, b=bucketsByLower, c=rulesetCode, f=faction, l=leavingUntil,
+--              r=rulesetName, s=slots[1..12], t=timers, x=tempJoinedByLower
+--   bucket:    n=name, md=matchedDrivers, mn=matchedCount, od=otherRulesetDrivers, on=otherCount,
+--              pr=peers, pn=peerCount, sm=sampleNames, p=preExisting, j=joined, d=disabled,
+--              c=capHit, r=refusalNotice
+local wuberScan = { a = false, x = {}, l = {}, s = {}, b = {}, t = {} }
+OS._wuberScan = wuberScan
+
+local function isScanSuppressingChannel(lowerChan, checkLeaving)
+  return (wuberScan.a and wuberScan.x[lowerChan] ~= nil)
+    or (checkLeaving and wuberScan.l[lowerChan] ~= nil and OS.Now() < wuberScan.l[lowerChan])
+end
+
+local function cancelTimer(handle)
+  if handle then
+    handle.Cancel()
+  end
+  return nil
+end
+
+local function stripChannelNum(rawChan)
+  return (rawChan ~= nil and not OS.IsSecret(rawChan))
+    and (OS.Str(rawChan, ""):gsub("^%d+%.%s*", ""):match("^%s*(.-)%s*$") or "")
+    or ""
+end
+
+local function resolveChannelToken(chanDisplay, chanName)
+  local name = OS.Str(chanName, "")
+  if name == "" then
+    name = stripChannelNum(chanDisplay)
+  end
+  return name:match("^%s*(.-)%s*$") or ""
+end
+
+-- ==== Bridge Factory ====
+
+function OS.CreateWuberCompatBridge(cfg)
+  -- Hot non-whitelisted OS helpers bound once per bridge (matches frozen load-time capture).
+  local isTestMode = OS.IsTestMode
+  local getChanId = OS.GetChannelIdByName
+  local hideChan = OS.HideAddonChannel
+  local isChanBlocked = OS.IsChanBlocked
+  local hidePwd = OS.HidePwd
+  local detectRuleset = OS.DetectRuleset
+  local rulesetCode = OS.RulesetCode
+  local cleanName = OS.CleanName
+  local toKey = OS.Key
+  local fullName = OS.FullName
+
+  local slotWordIndex = {}
+  for idx = 1, #SLOT_WORDS do
+    slotWordIndex[SLOT_WORDS[idx]:lower()] = idx
+  end
+
+  local VALID_STATES = { open = true, busy = true, paused = true, offline = true }
+  local minPrice = cfg.minPrice or 0
+  local useHelper = (cfg.useHelper == true)
+
+  -- Reusable scratch tables for slot-vote tallying and memoized channel names.
+  local voteCounts, voteViaCh, voteLatest, slotNameCache = {}, {}, {}, { A = {}, H = {} }
+
+  local chanPrefix = cfg.chanPrefix
+  local chanPrefixLower = chanPrefix:lower()
+  local legacyChan = cfg.legacyChan
+  local addonName = cfg.addonName
+  local slotChanPattern = "^" .. chanPrefixLower .. "([a-z]+)([ha])(%d*)$"
+  local liveDbKey = cfg.liveDbKey
+  local knownDbKey = cfg.knownDbKey
+  local orderDbKey = cfg.orderDbKey
+  local refusedDbKey = cfg.refusedDbKey or (cfg.id .. "RefusedChannels")
+  local peerBridgeId = cfg.peerBridgeId
+  local isPrimaryWhisperOwner = (cfg.isPrimaryWhisperOwner == true)
+
+  -- Public adapter object registered on OS.AdapterHost.
+  local adapter = {
+    id = cfg.id,
+    label = cfg.label,
+    prefix = cfg.prefix or "WUBER",
+    enabledDefault = true,
+    readOnly = false,
+    stats = { rx = 0, tx = 0, dropped = 0 },
+  }
+  local host = nil
+  local stats = adapter.stats
+
+  -- Internal helper dispatch table (2-char keys keep minified release size lean and uv51 low):
+  --   wb=isWuber, sb=sightingScratch, sp=stopChanPattern,
+  --   lv=leaveChanSafe, ab=shouldAbort, sd=schedLookDown, fd=finishLookDown, sh=eligibleShift,
+  --   ok=slotUsable, bf=buildBeaconFields, wg=inWorldGrace, se=schedNextEval, ev=evalNextSlot,
+  --   tx=sendChanPkt, rp=resetReachProofs, rc=nextRefusalCooldown, nl=nextLookDownAt,
+  --   rf=isRefused, cn=cancelPendingNext, fp=flushPendingRefusals, ds=isChanDisabled,
+  --   jc=joinCooldownRem, sf=syncRefusalsFromDb, cf=clearPersistRefusal, lx=leaveNextWithClose,
+  --   mr=mirrorToNext, fg=flushGossipToQueue, ss=getSlotStats, nf=isNotFound, ou=inOutageRest,
+  --   rb=getRefusedDb, fx=failNextSlot, fc=freeChanSlots, cq=sendColdNextQ, pb=startProbeStep,
+  --   fu=firstUsableSlot, td=tryLookDown, ui=isUiShown, l3=leaveUpToThree, u1=unblockSlot1,
+  --   pf=isPersistedRefused, pv=pickVotedSlot, ob=observeDriverSlot, pd=sendLookDownProbeD,
+  --   ed=schedEarlyLookDown, sq=sendTableQ, tn=teardownShift, bq=buildColdQFields,
+  --   dp=decodePackedPeer, uf=persistRefusal, db=touchLiveDb, nu=nextUsableAfter,
+  --   cx=checkPassiveNext, aw=armEchoWatch, om=onEchoMissed, po=promoteFailover,
+  --   rq=replyChanQWhisper, pk=promoteKeepAlive, ip=ingestRelayPeers, rv=recordDriverVer,
+  --   il=ingestPeerList, bc=rebroadcastShift, ow=ownsWhisper, np=noteChanPeer, rw=replyWhisperQ,
+  --   onD/onX/onQ/onK/onW/onWh=HandleMessage packet sub-handlers.
+  local A = {
+    wb = (cfg.id == "wuber"),
+    sb = { readOnly = false },
+    sp = "^" .. chanPrefixLower .. "stop[ha]%d+$",
+  }
+
+  -- Per-instance runtime state (2-char keys keep minified release size lean):
+  --   Live:   ch=liveChan, sl=liveSlot, lk=locked, mj=needsManualJoin, lc=lastTargetChan,
+  --           lp=lastPingedSlot, ph=pendingHopSlot, cd=conflictDisabled, ls=loginSettled,
+  --           ja=joinedAt, oe=lastOwnEchoAt, oh=lastOtherHeardAt, db=liveDbSavedAt,
+  --           fc=lastFaction, sp=sawPeerTraffic
+  --   Walk:   ws=walkSlot, li=slotScanLimit, wi=walkInit, ww=walkWrapped, aw=allRefusedWait,
+  --           jd=joinDeferred, ld=loginDeferred, ly=loginSettlePending, nj=nextJoinAt,
+  --           jc=joiningChan, rc=replacingChan, dp=delayedPingChan, ca=capHit,
+  --           hj=hadJoinDeferred, hl=hadLockTimer
+  --   Next:   nc=nextChan, ns=nextSlot, pn=pendingNextChan, pq=pendingNextSlot,
+  --           nv=nextVoice (explicit bool), pv=pendingNextVoice (explicit bool), nm=nextMirrored,
+  --           nq=nextColdQSent, np=nextPeerHeardAt, nu=nextVoiceClearAt, na=nextActiveAt,
+  --           lm=lastNextMirrorAt
+  --   Probe/Watch/WD:
+  --           pc=probeChan, px=probeSlot, pp=probePrevChan, pb=probeCleanupPending,
+  --           nl=nextLookDownAt, ds=lookDownStep, s1=slot1Since, et=earlyLookDownTries,
+  --           em=echoMissCount, ou=outageUntil, fo=failoverStartedAt, ea=echoArmedAt,
+  --           lf=lockPollFails, we=worldEnteredAt, lg=loading, is=initShiftSent,
+  --           sc=lastSelfCloseAt, wr=lastWhisperReplyAt, ba=lastBroadcastAt,
+  --           dr=lastWdRoundAt, tq=lastTableQAt, wd=lastWdSentAt, qk=lastTableQKey,
+  --           lr=lastPruneAt, sq=lastOrderSeq, hg=helperGossipSeeded
+  --   Timers: tw=walk, tl=lock, tj=joinFail, td=delayedPing, tr=allRefused, te=nextEval,
+  --           tm=mirrorDebounce, tk=lookDown, tp=probe, tx=echoWatch, tf=failover,
+  --           tc=chanQReply, tz=wdDrain, ts=loginSettle
+  --   Maps:   cu=cooldownUntil, ck=cooldownKind, cs=cooldownStrikes, pr=pendingRefusals,
+  --           ir=importedRefusals, qp=lastQueuePos, ps=peerSlots, cp=chanPeers, so=senderOrders,
+  --           dd=driverDest, dv=driverVersions, ha=heardAt, gd=gossipDrivers, nf=notFoundUntil,
+  --           wt=wdSentAt, qt=tableQSentAt, wl=wdSendTimes, wq=wdQueue, rt=whisperReplyAt,
+  --           sr=whisperSeenRaw, ct=coldQTags, pt=probeTriedAt, cl=chanQReplyTimes,
+  --           cr=chanQPerRider, ec=evictCooldown, jp=joinPendingAt
+  --   Counts: vc=versionCount, hc=heardCount, ny=notFoundCount, py=peerSlotCount,
+  --           dc=destCount, oc=senderOrderCount (vc/hc/ny/py/dc indexed dynamically by boundedInsert)
+  local s = {
+    ws = 1, li = 48, oc = 0, nj = 0, sq = 0, ja = 0, oe = 0, oh = 0,
+    wd = -1, dr = -15, tq = -45, ba = -15, sc = -999, wr = -999,
+    db = 0, lr = 0, ls = false, dc = 0, vc = 0, hc = 0, ny = 0, py = 0,
+    qk = "", na = 0, lm = -15, nm = false, nv = false, pv = false, nq = false,
+    np = 0, nu = 0, lf = 0, nl = 0, ds = 0, s1 = 0, et = 0, pb = false,
+    ea = 0, em = 0, fo = 0, we = -999, ou = 0,
+    cu = {}, ck = {}, cs = {}, pr = {}, ir = {}, qp = {}, ps = {}, cp = {},
+    so = {}, dd = {}, dv = {}, ha = {}, gd = {}, nf = {}, wt = {}, qt = {},
+    wl = {}, wq = {}, rt = {}, sr = {}, ct = {}, pt = {}, cl = {}, cr = {},
+    ec = {}, jp = {},
+  }
+
+  -- ==== Basic Predicates, Clock & Packet Codec ====
+
+  function A.sh()
+    if not (OS.Driver and OS.Driver.IsBroadcasting and OS.Driver.IsBroadcasting()) then
+      return nil
+    end
+    local shift = OS.Driver.GetShift and OS.Driver.GetShift()
+    return type(shift) == "table"
+      and shift.warlockOpen ~= false
+      and math.floor(OS.Num(shift.price, 0)) >= minPrice
+      and shift
+      or nil
+  end
+
+  local function isBlocked(name, role)
+    return OS.Block and OS.Block.IsBlocked(name, role)
+  end
+
+  local function isDriving()
+    return A.sh() ~= nil
+  end
+
+  local function emitNetworksChanged()
+    OS.Emit("NETWORKS_CHANGED")
+  end
+
+  local function sortNewestFirst(left, right)
+    return left.ts > right.ts
+  end
+
+  local function getDbStats()
+    OS.EnsureDB()
+    return OS.db.stats
+  end
+
+  local function incStat(statKey)
+    local dbStats = getDbStats()
+    dbStats[statKey] = (dbStats[statKey] or 0) + 1
+  end
+
+  local function countNonZeroStat(val, statKey)
+    if val and val ~= "" and val ~= "0" then
+      incStat(statKey)
+    end
+  end
+
+  local function getServerEpoch()
+    local ts = OS.Epoch()
+    if type(GetServerTime) == "function" then
+      local ok, srv = pcall(GetServerTime)
+      if ok and not OS.IsSecret(srv) and type(srv) == "number" and srv > 0 and srv == srv then
+        ts = srv
+      end
+    end
+    return math.floor(ts)
+  end
+
+  local function orderClock()
+    return math.max(1, getServerEpoch() - 1793491200)
+  end
+
+  local function lookupCaseInsensitive(tbl, key)
+    if type(tbl) ~= "table" or type(key) ~= "string" or key == "" then
+      return nil
+    end
+    if tbl[key] ~= nil then
+      return tbl[key]
+    end
+    local upperKey = key:upper()
+    if tbl[upperKey] ~= nil then
+      return tbl[upperKey]
+    end
+    local lowerKey = key:lower()
+    for k, v in pairs(tbl) do
+      if type(k) == "string" and k:lower() == lowerKey then
+        return v
+      end
+    end
+    return nil
+  end
+
+  -- Encodes wire payload capped at 250 bytes, trimming D note/realm/dest fields before hard-truncating.
+  local function encodePacket(kind, fields)
+    local parts = { kind, tostring(OS.PROTO) }
+    local maxLen = (kind == "S") and 64 or 48
+    for idx = 1, #fields do
+      parts[idx + 2] = OS.Sanitize(fields[idx], maxLen)
+    end
+    local wire = table.concat(parts, "~")
+    if #wire > 250 and kind == "D" then
+      for _, trimIdx in ipairs({ 25, 17, 3 }) do
+        if #wire <= 250 then
+          break
+        end
+        local val = parts[trimIdx]
+        if val and val ~= "" then
+          local excess = #wire - 250
+          parts[trimIdx] = (excess >= #val) and "" or OS.TruncUtf8(val, #val - excess)
+          wire = table.concat(parts, "~")
+        end
+      end
+    end
+    return (#wire > 250) and OS.TruncUtf8(wire, 250) or wire
+  end
+
+  local function parseStrictCopper(raw)
+    local trimmed = type(raw) == "string" and (raw:match("^%s*(.-)%s*$") or "") or ""
+    return (trimmed ~= "" and trimmed:find("^%d+$") ~= nil) and OS.OptNum(trimmed) or nil
+  end
+
+  local function isEnabled()
+    return host and host.IsEnabled(adapter.id)
+  end
+
+  local function isLiveJoined()
+    return s.ch ~= nil and getChanId(s.ch) > 0
+  end
+
+  local function hasSecondaryJoined()
+    return s.nc ~= nil
+      and (not s.ch or s.nc:lower() ~= s.ch:lower())
+      and getChanId(s.nc) > 0
+  end
+
+  function A.bc()
+    adapter:BroadcastShift(OS.Driver.GetShift())
+  end
+
+  -- Builds Q payload; leaves legacy priority slot 3 empty and advertises wire-compat version 2.6.5.
+  local function buildQueryFields(modeFlag, nonce)
+    return { s.sp and "1" or "", "", "", "", modeFlag or "", "", "2.6.5", nonce }
+  end
+
+  local function isLockedAndJoined()
+    return s.lk and isLiveJoined()
+  end
+
+  local function countDropped()
+    stats.dropped = stats.dropped + 1
+  end
+
+  -- Never cached permanently: tests and coexistence flows may toggle standalone addon state at runtime.
+  local function isConflictLoaded()
+    local ext = adapter.id == "wuber" and _G.Wuber or (adapter.id == "wyft" and _G.Wyft or nil)
+    if type(ext) == "table" and not OS.IsSecret(ext) then
+      return true
+    end
+    local fn = (type(C_AddOns) == "table" and not OS.IsSecret(C_AddOns)
+      and type(C_AddOns.IsAddOnLoaded) == "function" and C_AddOns.IsAddOnLoaded)
+      or (type(IsAddOnLoaded) == "function" and IsAddOnLoaded)
+    if not fn then
+      return false
+    end
+    local ok, loaded = pcall(fn, addonName)
+    return (ok and not OS.IsSecret(loaded) and loaded) and true or false
+  end
+  adapter.IsConflictLoaded = isConflictLoaded
+
+  local function shouldSuppressChannelOps()
+    return isTestMode() or not isEnabled() or isConflictLoaded()
+  end
+
+  local function leaveIfDifferent(chan, keepLower)
+    if chan and chan:lower() ~= keepLower then
+      A.lv(chan)
+    end
+  end
+
+  function adapter.ResetReachProofs()
+    s.oe, s.oh = 0, 0
+  end
+
+  function A.lv(chan)
+    if chan and not isConflictLoaded() then
+      return OS.LeaveChan(chan)
+    end
+  end
+
+  A.rp = adapter.ResetReachProofs
+  A.ds = OS.IsChannelDisabled
+
+  -- Dynamic lookup preserved so tests can mock OS.GetChannelSlotStats at runtime.
+  function A.ss()
+    return type(OS.GetChannelSlotStats) == "function" and OS.GetChannelSlotStats() or nil
+  end
+
+  function A.nf(key, now)
+    local untilTs = s.nf[key]
+    return untilTs and now < untilTs and untilTs <= now + 360
+  end
+
+  -- ==== Sender Ordering & Channel Slot Codec ====
+
+  local function nextOrderSeq()
+    local dbStats, clk = getDbStats(), orderClock()
+    local ceiling = clk + 120
+    s.sq = math.min(
+      ceiling,
+      math.max(math.min(ceiling, s.sq), math.min(ceiling, math.floor(OS.Num(dbStats[orderDbKey], 0))), clk - 1) + 1
+    )
+    dbStats[orderDbKey] = s.sq
+    return s.sq
+  end
+
+  local function acceptSenderOrder(senderKey, rawOrd, isClose)
+    local ord = OS.OptNum(rawOrd)
+    if ord == nil or ord <= 0 then
+      return true
+    end
+    ord = math.floor(ord)
+    local clk, now = orderClock(), OS.Now()
+    if ord > clk + 86400 then
+      return false
+    end
+    local entry = s.so[senderKey]
+    if entry and entry.ahead and (now - entry.ts) > 120 then
+      s.so[senderKey], entry, s.oc = nil, nil, math.max(0, s.oc - 1)
+    end
+    if entry then
+      if ord < entry.ord or (ord == entry.ord and entry.isX and not isClose) then
+        return false
+      end
+    else
+      if s.oc >= 200 then
+        local kept, oldestKey, oldestTs = 0, nil, nil
+        for k, item in pairs(s.so) do
+          if (now - item.ts) > (item.ahead and 120 or 900) then
+            s.so[k] = nil
+          else
+            kept = kept + 1
+            if not oldestTs or item.ts < oldestTs then
+              oldestTs, oldestKey = item.ts, k
+            end
+          end
+        end
+        if kept >= 200 and oldestKey then
+          s.so[oldestKey], kept = nil, kept - 1
+        end
+        s.oc = kept
+      end
+      entry = {}
+      s.so[senderKey], s.oc = entry, s.oc + 1
+    end
+    entry.ord = ord
+    entry.ts = now
+    entry.isX = isClose and true or false
+    entry.ahead = ord > (clk + 120)
+    return true
+  end
+
+  local function isInCooldown(lowerChan)
+    local untilTs = s.cu[lowerChan]
+    if not untilTs then
+      return false
+    end
+    if OS.Now() > untilTs then
+      s.cu[lowerChan], s.ck[lowerChan] = nil, nil
+      return false
+    end
+    return true
+  end
+
+  adapter.RulesetCode = rulesetCode
+
+  local function slotName(slot, faction)
+    if type(slot) ~= "number" or slot < 1 or slot > 400 then
+      return nil
+    end
+    local fac = faction or OS.PlayerFaction()
+    local cache = slotNameCache[fac]
+    if not cache then
+      return nil
+    end
+    local cached = cache[slot]
+    if cached then
+      return cached
+    end
+    local round = math.floor((slot - 1) / 12) + 1
+    cached = chanPrefix .. SLOT_WORDS[((slot - 1) % 12) + 1] .. fac .. (round == 1 and "" or tostring(round))
+    cache[slot] = cached
+    return cached
+  end
+
+  local function parseSlotChan(rawName)
+    local fac = OS.PlayerFaction()
+    if fac ~= "A" and fac ~= "H" then
+      return nil
+    end
+    local word, facChar, roundStr = OS.Str(rawName, ""):lower():match(slotChanPattern)
+    local wordIdx = (word and facChar == fac:lower()) and slotWordIndex[word] or nil
+    local round = wordIdx and ((roundStr == "") and 1 or tonumber(roundStr)) or nil
+    if not round or round < 1 or round > 34 or (roundStr ~= "" and round < 2) then
+      return nil
+    end
+    local slot = (round - 1) * 12 + wordIdx
+    return (slot >= 1 and slot <= 400) and slot or nil
+  end
+
+  local function expandScanLimit(slot)
+    if type(slot) == "number" and slot > s.li and slot <= 400 then
+      s.li = math.min(400, math.ceil(slot / 12) * 12)
+    end
+  end
+
+  local function findJoinedSlot(skipRefused)
+    local bestSlot, bestName = nil, nil
+    if skipRefused then
+      A.sf(isDriving())
+    end
+    OS.ScanChanList(function(chanId, chanName, disabled)
+      if not disabled and type(chanId) == "number" and chanId > 0 then
+        local slot = parseSlotChan(chanName)
+        if slot and (not bestSlot or slot < bestSlot) then
+          local lowerChan = skipRefused and chanName:lower()
+          if not skipRefused or (not isInCooldown(lowerChan) and not A.rf(lowerChan, true)) then
+            bestSlot, bestName = slot, slotName(slot)
+          end
+        end
+      end
+    end)
+    if bestSlot then
+      expandScanLimit(bestSlot)
+      return bestSlot, bestName
+    end
+    for slot = 1, s.li do
+      local name = slotName(slot)
+      if name then
+        local lowerChan = skipRefused and name:lower()
+        if (not skipRefused or (not isInCooldown(lowerChan) and not A.rf(lowerChan, true)))
+          and getChanId(name) > 0
+        then
+          return slot, name
+        end
+      end
+    end
+    return nil, nil
+  end
+
+  -- ==== Channel Lifecycle, State Reset & Bounded Caches ====
+
+  local function clearNextState()
+    s.te = cancelTimer(s.te)
+    s.tm = cancelTimer(s.tm)
+    s.tf = cancelTimer(s.tf)
+    s.nc, s.ns, s.pn, s.pq = nil, nil, nil, nil
+    s.na, s.nm, s.fo, s.nv, s.pv, s.nq, s.nu = 0, false, 0, false, false, false, 0
+  end
+
+  function A.cn(keepSlot)
+    if s.pn and s.pq ~= keepSlot then
+      A.lv(s.pn)
+    end
+    s.te = cancelTimer(s.te)
+    s.pn, s.pq, s.pv, s.fo = nil, nil, false, 0
+  end
+
+  function A.jc(now)
+    if s.nj > now + 4 then
+      s.nj = now
+    end
+    return s.nj - now
+  end
+
+  function A.ou(now)
+    return now < (s.ou or 0) and s.ou <= now + 120
+  end
+
+  function A.l3(c1, c2, c3)
+    if not isTestMode() then
+      A.lv(c1)
+      if c2 ~= c1 then
+        A.lv(c2)
+      end
+      if c3 ~= c1 and c3 ~= c2 then
+        A.lv(c3)
+      end
+    end
+  end
+
+  function A.ok(chan, skipSync)
+    local lowerChan = chan and chan:lower()
+    return lowerChan and not isInCooldown(lowerChan) and not A.rf(lowerChan, skipSync) and not A.ds(chan) or false
+  end
+
+  local function evictIdleBridgeChans(keepLower)
+    if isConflictLoaded() or not (type(OS.LeaveChan) == "function") then
+      return false
+    end
+    local evicted, now = false, OS.Now()
+    local function tryLeave(chan)
+      local lowerChan = chan:lower()
+      local lastEvict = s.ec[lowerChan]
+      if lowerChan ~= keepLower
+        and not A.ds(chan)
+        and not (lastEvict and now >= lastEvict and now - lastEvict < 120)
+        and OS.LeaveChan(chan)
+      then
+        s.ec[lowerChan], evicted = now, true
+      end
+    end
+    if isLiveJoined() then
+      tryLeave(s.ch)
+    end
+    if s.nc and s.nc:lower() ~= keepLower then
+      if getChanId(s.nc) > 0 then
+        tryLeave(s.nc)
+      end
+      clearNextState()
+    end
+    OS.ScanChanList(function(_, chanName, disabled)
+      if not disabled and parseSlotChan(chanName) and not (A.wb and wuberScan.a and wuberScan.x[chanName:lower()]) then
+        tryLeave(chanName)
+      end
+    end)
+    return evicted
+  end
+
+  local function cancelAllTimers(includeGlobal)
+    s.tw = cancelTimer(s.tw)
+    s.tl = cancelTimer(s.tl)
+    s.tj = cancelTimer(s.tj)
+    s.td = cancelTimer(s.td)
+    s.tr = cancelTimer(s.tr)
+    s.te = cancelTimer(s.te)
+    s.tm = cancelTimer(s.tm)
+    s.tk = cancelTimer(s.tk)
+    s.tp = cancelTimer(s.tp)
+    s.tx = cancelTimer(s.tx)
+    s.tf = cancelTimer(s.tf)
+    if includeGlobal then
+      s.tc = cancelTimer(s.tc)
+      s.tz = cancelTimer(s.tz)
+      s.ts = cancelTimer(s.ts)
+    end
+  end
+
+  local function markChannelCapHit()
+    s.ca = true
+    OS.NoteChannelCapHit()
+    cancelAllTimers(false)
+    A.cn()
+    s.jc, s.rc, s.dp, s.mj = nil, nil, nil, (s.ch == nil)
+    emitNetworksChanged()
+  end
+
+  -- Forward declarations for mutually recursive walk/lock/probe helpers.
+  local ensureWalkJoined
+  local armLockTimeout
+  local advanceWalkSlot
+  local ensureConnected
+
+  local function enterConflictSuppression()
+    cancelAllTimers(false)
+    s.ch, s.sl, s.lk, s.jc, s.rc, s.dp, s.mj, s.cd = nil, nil, false, nil, nil, nil, true, true
+    s.pc, s.px, s.pp, s.em = nil, nil, nil, 0
+    clearNextState()
+    A.rp()
+    emitNetworksChanged()
+  end
+
+  local function checkConflictReset()
+    if not isConflictLoaded() then
+      return false
+    end
+    if not s.cd then
+      enterConflictSuppression()
+    else
+      cancelAllTimers(false)
+    end
+    return true
+  end
+
+  function A.ab()
+    return isTestMode() or not isEnabled() or checkConflictReset()
+  end
+
+  function A.u1(slot, votes)
+    if slot == 1 and votes >= 3 then
+      local chan = slotName(1)
+      local lowerChan = chan and chan:lower()
+      if lowerChan and s.ck[lowerChan] ~= "lock" then
+        s.cu[lowerChan], s.ck[lowerChan] = nil, nil
+      end
+    end
+  end
+
+  -- Inserts into a 250-entry bounded map, evicting expired or oldest entries.
+  -- countKey MUST match a counter key on `s` ("vc", "hc", "ny", "py", or "dc").
+  local function boundedInsert(tbl, countKey, key, val, ttl, isExpiryMap, now)
+    if tbl[key] == nil then
+      local nextCount = (s[countKey] or 0) + 1
+      if nextCount >= 250 then
+        local kept, oldestKey, oldestTs = 0, nil, nil
+        for k, entry in pairs(tbl) do
+          local ts = (countKey == "dc") and s.ha[k]
+            or (isExpiryMap and entry or (type(entry) == "table" and entry.ts or entry))
+          if type(ts) ~= "number"
+            or (isExpiryMap and (now >= ts or ts > now + ttl))
+            or (not isExpiryMap and (now < ts or (now - ts) > ttl))
+          then
+            tbl[k] = nil
+            if countKey == "dc" then
+              s.sr[k] = nil
+            end
+          else
+            kept = kept + 1
+            if not oldestTs or ts < oldestTs then
+              oldestTs, oldestKey = ts, k
+            end
+          end
+        end
+        if kept >= 250 and oldestKey then
+          tbl[oldestKey], kept = nil, kept - 1
+          if countKey == "dc" then
+            s.sr[oldestKey] = nil
+          end
+        end
+        nextCount = kept + 1
+      end
+      s[countKey] = nextCount
+    end
+    tbl[key] = val
+  end
+
+  local function pruneStateTables(now)
+    if (now - s.lr) < 60 and now >= s.lr then
+      return
+    end
+    s.lr = now
+    local nfCount, heardCount, slotCount, destCount, verCount = 0, 0, 0, 0, 0
+    for k, exp in pairs(s.nf) do
+      if now >= exp or exp > now + 360 then
+        s.nf[k] = nil
+      else
+        nfCount = nfCount + 1
+      end
+    end
+    for k, ts in pairs(s.wt) do
+      if now < ts or now - ts >= 60 then
+        s.wt[k] = nil
+      end
+    end
+    for k, ts in pairs(s.qt) do
+      if now < ts or now - ts >= 60 then
+        s.qt[k] = nil
+      end
+    end
+    for k, ts in pairs(s.ct) do
+      if now < ts or now - ts >= 30 then
+        s.ct[k] = nil
+      end
+    end
+    for k, entry in pairs(s.gd) do
+      if now < entry.ts or now - entry.ts > 900 then
+        s.gd[k] = nil
+      end
+    end
+    for k, ts in pairs(s.ha) do
+      if now < ts or now - ts > 3600 then
+        s.ha[k] = nil
+      else
+        heardCount = heardCount + 1
+      end
+    end
+    for k, entry in pairs(s.so) do
+      if now < entry.ts or (now - entry.ts) > (entry.ahead and 120 or 900) then
+        s.so[k], s.oc = nil, math.max(0, s.oc - 1)
+      end
+    end
+    for k, entry in pairs(s.ps) do
+      if now < entry.ts or now - entry.ts > 600 then
+        s.ps[k] = nil
+      else
+        slotCount = slotCount + 1
+      end
+    end
+    for k in pairs(s.dd) do
+      local ts = s.ha[k]
+      if not ts or now < ts or now - ts > 900 then
+        s.dd[k], s.sr[k] = nil, nil
+      else
+        destCount = destCount + 1
+      end
+    end
+    for k in pairs(s.sr) do
+      local ts = s.ha[k]
+      if not ts or now < ts or now - ts > 660 or not s.dd[k] then
+        s.sr[k] = nil
+      end
+    end
+    for k, entry in pairs(s.dv) do
+      if now < entry.ts or now - entry.ts > 600 then
+        s.dv[k] = nil
+      else
+        verCount = verCount + 1
+      end
+    end
+    s.ny, s.hc, s.py, s.dc, s.vc = nfCount, heardCount, slotCount, destCount, verCount
+  end
+
+  local function resetBridgeState(clearDiscovery)
+    s.ws, s.li, s.wi, s.ww, s.ja, s.oc, s.py = 1, 48, false, false, 0, 0, 0
+    s.ch, s.sl, s.lc, s.lp, s.ph, s.jc, s.rc, s.dp = nil, nil, nil, nil, nil, nil, nil, nil
+    s.lk, s.mj, s.cd, s.aw, s.jd, s.hl, s.hj = false, false, isConflictLoaded(), false, false, false, false
+    s.lm, s.np, s.lf = -15, 0, 0
+    s.pc, s.px, s.pp = nil, nil, nil
+    s.nl, s.ds, s.s1, s.et, s.pb, s.ea, s.em, s.ou = 0, 0, 0, 0, false, 0, 0, 0
+    s.cu, s.ck, s.cs, s.pr, s.ir, s.ps, s.cp, s.so = {}, {}, {}, {}, {}, {}, {}, {}
+    s.pt, s.cl, s.cr, s.ec, s.jp = {}, {}, {}, {}, {}
+    clearNextState()
+    cancelAllTimers(false)
+    if clearDiscovery then
+      A.rp()
+      s.wq, s.sr, s.dv, s.ct, s.qt, s.wt, s.ha, s.gd, s.dd, s.nf = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+      s.vc, s.hc, s.dc, s.ny, s.qk, s.hg, s.is = 0, 0, 0, 0, "", false, false
+    end
+  end
+
+  local function syncFactionChange(skipConnect)
+    local fac = OS.PlayerFaction()
+    if s.fc ~= fac then
+      local changed = (s.fc ~= nil and s.fc ~= "")
+      s.fc = fac
+      if changed then
+        local oldLive, oldNext, oldProbe = s.ch, s.nc, s.pc
+        resetBridgeState(true)
+        s.ca, s.db, s.lr, s.tz = false, 0, 0, cancelTimer(s.tz)
+        A.l3(oldLive, oldNext, oldProbe)
+        if host and type(host.ClearAdapterSightings) == "function" then
+          host.ClearAdapterSightings(adapter.id)
+        end
+        emitNetworksChanged()
+        if not skipConnect and not A.ab() and fac ~= "" and not s.lg then
+          ensureConnected()
+        end
+      end
+    end
+  end
+
+  -- ==== Ruleset DB Keys, Optional Helper Seeding & Refusal Persistence ====
+
+  local function getBucketKey()
+    local fac = OS.PlayerFaction()
+    if fac ~= "A" and fac ~= "H" then
+      return nil
+    end
+    local ruleset = detectRuleset()
+    return (ruleset ~= "" and ruleset or "auto") .. "|" .. fac
+  end
+
+  local function readHelperSection()
+    if not useHelper then
+      return nil, nil
+    end
+    local data = _G.WuberHelperData
+    if OS.IsSecret(data) or type(data) ~= "table" then
+      return nil, nil
+    end
+    local fac, ruleset = OS.PlayerFaction(), detectRuleset()
+    if fac == "" or ruleset == "" then
+      return data, nil
+    end
+    local chans = not OS.IsSecret(data.channels) and type(data.channels) == "table" and data.channels or nil
+    local byRuleset = chans and lookupCaseInsensitive(chans, ruleset) or nil
+    local byFac = type(byRuleset) == "table"
+      and (byRuleset[fac] or byRuleset[fac == "A" and "Alliance" or "Horde"])
+      or nil
+    return data, type(byFac) == "table" and byFac or nil
+  end
+
+  local function readHelperLiveSlot()
+    local root, section = readHelperSection()
+    if not section or OS.IsSecret(section.live) then
+      return nil, 0
+    end
+    local live = section.live
+    local chanRef = type(live) == "table" and (live.channel or live.name)
+      or (type(live) == "string" and live)
+      or (type(live) == "number" and slotName(math.floor(OS.Num(live, 0))))
+      or nil
+    local rawTs = (type(live) == "table" and (live.made or live.ts or live.updatedAt))
+      or section.made or section.ts or section.updatedAt
+      or (root and (root.made or root.ts or root.updatedAt))
+    local epochNow = OS.Epoch()
+    local ts = rawTs ~= nil and OS.Num(rawTs, 0) or 0
+    if rawTs ~= nil and not (ts > 0 and ts <= (epochNow + 300) and (epochNow - ts) <= 21600) then
+      return nil, 0
+    end
+    local slot = parseSlotChan(chanRef)
+    local name = slot and slotName(slot) or nil
+    if slot and A.ok(name) then
+      expandScanLimit(slot)
+      return slot, ts
+    end
+    return nil, 0
+  end
+
+  function A.rb()
+    local bucketKey = getBucketKey()
+    if not bucketKey then
+      return nil
+    end
+    local dbStats, srvNow = getDbStats(), getServerEpoch()
+    if type(dbStats[refusedDbKey]) ~= "table" then
+      dbStats[refusedDbKey] = {}
+    end
+    if type(dbStats[refusedDbKey][bucketKey]) ~= "table" then
+      dbStats[refusedDbKey][bucketKey] = {}
+    end
+    local refused = dbStats[refusedDbKey][bucketKey]
+    for chanLower, ts in pairs(refused) do
+      if type(ts) ~= "number" or ts <= 0 or ts > (srvNow + 300) or (srvNow - ts) > 21600 then
+        refused[chanLower] = nil
+      end
+    end
+    return refused, srvNow
+  end
+
+  function A.sf(includeSlot1)
+    local refused, srvNow = A.rb()
+    if not refused then
+      return false
+    end
+    local now, importedAny = OS.Now(), false
+    for chanLower, ts in pairs(refused) do
+      local rem = 21600 - (srvNow - ts)
+      if rem > 0 and (includeSlot1 or parseSlotChan(chanLower) ~= 1) then
+        importedAny = true
+        if not s.ir[chanLower] then
+          s.ir[chanLower] = true
+          local untilTs = now + math.min(rem, 1800)
+          if not s.cu[chanLower] or s.cu[chanLower] < untilTs then
+            s.cu[chanLower], s.ck[chanLower] = untilTs, "refused"
+          end
+        end
+      end
+    end
+    return importedAny
+  end
+
+  function A.rf(lowerChan, skipSync)
+    if lowerChan == "" then
+      return false
+    end
+    if not skipSync then
+      A.sf(isDriving())
+    end
+    return isInCooldown(lowerChan) and s.ck[lowerChan] == "refused"
+  end
+
+  function A.pf(lowerChan)
+    if lowerChan == "" then
+      return false
+    end
+    local refused = A.rb()
+    return refused ~= nil and refused[lowerChan] ~= nil
+  end
+
+  function A.uf(lowerChan)
+    if lowerChan ~= "" then
+      local refused, srvNow = A.rb()
+      if refused then
+        refused[lowerChan] = srvNow
+      end
+    end
+  end
+
+  function A.cf(lowerChan)
+    if lowerChan ~= "" then
+      local refused = A.rb()
+      if refused then
+        refused[lowerChan] = nil
+      end
+      s.pr[lowerChan], s.ir[lowerChan] = nil, nil
+    end
+  end
+
+  function A.fp()
+    if not next(s.pr) then
+      return
+    end
+    local liveLower = s.ch and s.ch:lower() or ""
+    for chanLower in pairs(s.pr) do
+      if chanLower ~= liveLower then
+        A.uf(chanLower)
+      end
+    end
+    s.pr = {}
+  end
+
+  function A.wg()
+    return s.lg or (s.we > 0 and (OS.Now() - s.we) < 30)
+  end
+
+  function A.rc(lowerChan, slot)
+    local strikes = (s.cs[lowerChan] or 0) + 1
+    s.cs[lowerChan] = strikes
+    if slot == 1 or strikes == 1 then
+      return 1800
+    end
+    return strikes == 2 and 7200 or 28800
+  end
+
+  function A.fu()
+    A.sf(isDriving())
+    for slot = 1, 400 do
+      local chan = slotName(slot)
+      if A.ok(chan, true) then
+        return slot, chan
+      end
+    end
+    return 1, slotName(1)
+  end
+
+  -- ==== Primary Channel Walk, Lock & Adoption ====
+
+  local function pickInitialWalkSlot()
+    A.sf(isDriving())
+    if isDriving() then
+      return A.fu()
+    end
+    if isLockedAndJoined() and not isInCooldown(s.ch:lower()) and not A.rf(s.ch:lower(), true) then
+      local slot = parseSlotChan(s.ch)
+      if slot then
+        expandScanLimit(slot)
+        return slot
+      end
+    end
+    local epochNow, dbSlot, dbTs = OS.Epoch(), nil, 0
+    local liveDb = OS.db and OS.db.stats and OS.db.stats[liveDbKey]
+    local bucketKey = getBucketKey()
+    if type(liveDb) == "table" and bucketKey then
+      local saved = liveDb[bucketKey]
+      local slot = parseSlotChan(type(saved) == "table" and saved.name or (type(saved) == "string" and saved or nil))
+      local chan = slot and slotName(slot) or nil
+      if slot and A.ok(chan, true) then
+        local savedTs = type(saved) == "table" and OS.Num(saved.ts, 0) or 0
+        local validTs = (savedTs > 0 and savedTs <= (epochNow + 300)) and savedTs or 0
+        if validTs > 0 and (epochNow - validTs) <= 1800 then
+          dbSlot, dbTs = slot, validTs
+        end
+      end
+    end
+    local helperSlot, helperTs = readHelperLiveSlot()
+    if helperSlot and helperTs > dbTs then
+      expandScanLimit(helperSlot)
+      return helperSlot
+    end
+    if dbSlot then
+      expandScanLimit(dbSlot)
+      return dbSlot
+    end
+    local joinedSlot = findJoinedSlot(true)
+    if joinedSlot then
+      return joinedSlot
+    end
+    if helperSlot then
+      expandScanLimit(helperSlot)
+      return helperSlot
+    end
+    return A.fu()
+  end
+
+  ensureConnected = function(allowWdFallback)
+    if checkConflictReset() then
+      return
+    end
+    if isChanBlocked() or s.ld or s.lg or OS.PlayerFaction() == "" then
+      s.jd = true
+      return
+    end
+    local chanId, _, freshlyJoined = ensureWalkJoined()
+    if chanId > 0 and isDriving() and (not s.is or s.oe == 0) then
+      A.bc()
+    end
+    if chanId > 0 and not freshlyJoined and not s.lk and s.lp ~= s.sl then
+      s.lp = s.sl
+      adapter:Ping()
+    elseif allowWdFallback then
+      adapter:WhisperDiscoveryRound(false)
+    end
+  end
+
+  local function armJoinTimeout(chan, slot, prevChan)
+    if s.lg then
+      s.hj = true
+      return
+    end
+    if prevChan and prevChan:lower() ~= chan:lower() then
+      s.rc = prevChan
+    end
+    s.jc, s.mj, s.tj = chan, false, cancelTimer(s.tj)
+    s.tj = OS.After(4, function()
+      s.tj = nil
+      if s.jc ~= chan then
+        return
+      end
+      s.jc, s.rc = nil, nil
+      if isTestMode() or s.lk or not isEnabled() then
+        return
+      end
+      if isChanBlocked() or s.lg then
+        s.jd = true
+        return
+      end
+      if getChanId(chan) > 0 then
+        return
+      end
+      s.ph = nil
+      if A.ds(chan) then
+        A.lv(chan)
+      end
+      if s.ca then
+        s.mj = (s.ch == nil)
+        emitNetworksChanged()
+      elseif s.ch == nil then
+        advanceWalkSlot(chan, slot, false, false)
+      elseif not s.tl and s.sl then
+        armLockTimeout(s.ch, s.sl)
+      end
+    end)
+  end
+
+  local function findNextWalkableSlot()
+    if OS.PlayerFaction() == "" or s.ca then
+      return false
+    end
+    A.sf(isDriving())
+    for pass = 1, 2 do
+      while s.ws <= s.li do
+        if A.ok(slotName(s.ws), true) then
+          return true
+        end
+        s.ws = s.ws + 1
+      end
+      if pass == 1 and not s.ww then
+        s.ww, s.ws = true, 1
+      else
+        break
+      end
+    end
+    local anyHardRefusal = false
+    for slot = 1, s.li do
+      local chan = slotName(slot)
+      local lowerChan = chan and chan:lower() or ""
+      if chan and ((isInCooldown(lowerChan) and s.ck[lowerChan]) or A.rf(lowerChan, true)) then
+        anyHardRefusal = true
+        break
+      end
+    end
+    s.tr = cancelTimer(s.tr)
+    if not anyHardRefusal then
+      s.cu, s.ck, s.ww, s.ws, s.aw, s.mj = {}, {}, false, 1, true, false
+      s.tr = OS.After(180, function()
+        s.tr = nil
+        s.aw, s.ww = false, false
+      end)
+      return true
+    end
+    s.mj = (s.ch == nil)
+    emitNetworksChanged()
+    adapter:WhisperDiscoveryRound(false)
+    s.tr = OS.After(180, function()
+      s.tr = nil
+      if not isTestMode() and not s.lk and not s.ca and isEnabled() then
+        s.ww, s.ws = false, 1
+        ensureConnected(true)
+      end
+    end)
+    return false
+  end
+
+  local function scheduleNextWalkAttempt(keepExisting)
+    if s.lg then
+      s.hj = true
+      return false
+    end
+    if s.ca or s.ld or OS.PlayerFaction() == "" or isConflictLoaded() then
+      return false
+    end
+    if keepExisting and s.tw then
+      return true
+    end
+    s.tw = cancelTimer(s.tw)
+    if isTestMode() or not findNextWalkableSlot() then
+      return false
+    end
+    local now = OS.Now()
+    local rem = A.jc(now)
+    local delay = (rem > 0) and rem or 4
+    if (s.ou or 0) > now then
+      delay = math.max(delay, math.min(120, s.ou - now))
+    end
+    if s.nj <= now and delay <= 4 then
+      s.nj = now + delay
+    end
+    s.tw = OS.After(delay, function()
+      s.tw = nil
+      if not A.ab() and not s.lk and not s.ca and not s.lg then
+        ensureConnected()
+      end
+    end)
+    return true
+  end
+
+  advanceWalkSlot = function(chan, slot, shouldLeave, reason)
+    s.tl = cancelTimer(s.tl)
+    s.tj = cancelTimer(s.tj)
+    s.td = cancelTimer(s.td)
+    s.tx = cancelTimer(s.tx)
+    s.tf = cancelTimer(s.tf)
+    s.lp, s.jc, s.dp, s.aw, s.em, s.fo = nil, nil, nil, false, 0, 0
+    if isTestMode() then
+      s.tw = cancelTimer(s.tw)
+      return
+    end
+    local now, lowerChan, leftLive = OS.Now(), OS.Str(chan, ""):lower(), false
+    local kind = (reason == true) and "refused"
+      or ((reason == "lock" or reason == "refused") and reason or nil)
+    if kind then
+      s.lf = 0
+    end
+    if lowerChan ~= "" then
+      local ttl
+      if kind == "lock" then
+        ttl = A.rc(lowerChan, slot)
+      elseif kind == "refused" then
+        s.pr[lowerChan] = true
+        ttl = A.rc(lowerChan, slot)
+      else
+        ttl = isDriving() and A.rc(lowerChan, slot) or 180
+      end
+      s.cu[lowerChan], s.ck[lowerChan], s.cp[lowerChan] = now + ttl, kind, nil
+      if s.ch and s.ch:lower() == lowerChan then
+        s.ch, s.sl, s.lk, leftLive = nil, nil, false, true
+        A.rp()
+      end
+      if s.ph and slot == s.ph then
+        s.ph = nil
+      end
+      if shouldLeave then
+        A.lv(chan)
+      end
+    end
+    if slot and slot >= s.ws then
+      s.ws = slot + 1
+    elseif not slot then
+      s.ws = s.ws + 1
+    end
+    s.nj = math.max(s.nj, now + 4)
+    local scheduled = scheduleNextWalkAttempt(false)
+    if leftLive and scheduled then
+      emitNetworksChanged()
+    end
+  end
+
+  armLockTimeout = function(chan, slot)
+    if s.lk or isTestMode() or s.aw then
+      return
+    end
+    if s.lg then
+      s.hl = true
+      return
+    end
+    s.tl = cancelTimer(s.tl)
+    s.tl = OS.After(10, function()
+      s.tl = nil
+      if isTestMode() or s.lk or not isEnabled() then
+        return
+      end
+      if isChanBlocked() or s.lg then
+        s.jd = true
+        return
+      end
+      if A.wg() then
+        s.tl = OS.After(math.max(1, (s.we + 30) - OS.Now() + 0.5), function()
+          s.tl = nil
+          armLockTimeout(chan, slot)
+        end)
+        return
+      end
+      if s.ch and s.ch:lower() == chan:lower() then
+        if s.oe > 0 and s.oe >= s.ja then
+          return
+        end
+        if s.oe == 0 then
+          s.lf = (s.lf or 0) + 1
+          if s.lf >= 3 then
+            s.lf, s.ou, s.lp = 0, OS.Now() + 120, nil
+            scheduleNextWalkAttempt(false)
+            return
+          end
+        end
+        advanceWalkSlot(chan, slot, not isConflictLoaded(), false)
+      end
+    end)
+  end
+
+  local function saveLiveChannelDb(chan, slot)
+    local bucketKey = getBucketKey()
+    if not bucketKey then
+      return
+    end
+    local epochNow, dbStats = OS.Epoch(), getDbStats()
+    if type(dbStats[liveDbKey]) ~= "table" then
+      dbStats[liveDbKey] = {}
+    end
+    dbStats[liveDbKey][bucketKey], s.db = { name = chan, slot = slot or 1, ts = epochNow }, epochNow
+  end
+
+  function A.db()
+    local epochNow = OS.Epoch()
+    if s.ch and (epochNow < s.db or epochNow - s.db >= 60) then
+      saveLiveChannelDb(s.ch, s.sl)
+    end
+  end
+
+  local function adoptJoinedChan(rawChan)
+    if isConflictLoaded() then
+      return
+    end
+    if s.lk and s.ch and not s.mj and s.fc == OS.PlayerFaction() then
+      local epochNow = OS.Epoch()
+      if epochNow >= s.db and (epochNow - s.db) < 60 then
+        return
+      end
+    end
+    syncFactionChange(true)
+    local stripped = stripChannelNum(rawChan)
+    local slot = (stripped ~= "") and parseSlotChan(stripped) or nil
+    if stripped ~= "" and not slot then
+      return
+    end
+    local chan = slot and slotName(slot) or nil
+    if not chan and isLiveJoined() then
+      slot = s.sl or parseSlotChan(s.ch)
+      if slot then
+        chan = s.ch
+      end
+    end
+    if not chan then
+      slot, chan = findJoinedSlot(false)
+    end
+    if not chan or getChanId(chan) <= 0 then
+      return
+    end
+    local lowerChan = chan:lower()
+    if isLockedAndJoined() and s.ch:lower() ~= lowerChan then
+      return
+    end
+    expandScanLimit(slot)
+    local epochNow = OS.Epoch()
+    local changed = (not s.lk) or (not s.ch) or (s.ch:lower() ~= lowerChan) or (s.sl ~= slot) or s.mj
+    if not changed and (epochNow - s.db) < 60 and epochNow >= s.db then
+      return
+    end
+    saveLiveChannelDb(chan, slot)
+    if not changed then
+      return
+    end
+    if s.nc and s.nc:lower() == lowerChan then
+      clearNextState()
+    end
+    s.ch, s.sl, s.lk, s.mj, s.ph, s.aw = chan, slot, true, false, nil, false
+    s.dp, s.jc, s.rc, s.lf, s.cp = nil, nil, nil, 0, {}
+    if slot then
+      s.ws = slot
+    end
+    s.cu[lowerChan], s.ck[lowerChan], s.cs[lowerChan] = nil, nil, nil
+    A.cf(lowerChan)
+    A.fp()
+    s.tw = cancelTimer(s.tw)
+    s.tl = cancelTimer(s.tl)
+    s.tj = cancelTimer(s.tj)
+    s.td = cancelTimer(s.td)
+    s.tr = cancelTimer(s.tr)
+    if not s.nc then
+      A.se()
+    end
+    emitNetworksChanged()
+  end
+
+  local function joinSlot(slot, isHop)
+    if checkConflictReset() or s.ld or OS.PlayerFaction() == "" then
+      return 0, nil, false
+    end
+    local chan, prevChan = slotName(slot), s.ch
+    if not chan then
+      return 0, nil, false
+    end
+    local lowerChan = chan:lower()
+    OS.CancelPendingLeave(chan)
+    expandScanLimit(slot)
+    s.lc = chan
+    local chanId, freshlyJoined, joinErr = getChanId(chan), false, nil
+    if chanId <= 0 then
+      local now = OS.Now()
+      if A.jc(now) > 0.05 then
+        if isHop and prevChan and prevChan:lower() ~= lowerChan then
+          s.rc = prevChan
+        end
+        if isHop or not s.tw then
+          scheduleNextWalkAttempt(true)
+        end
+        return 0, nil, false
+      end
+      local cap, slotStats = OS.Num(OS.channelCap, 20), A.ss()
+      if slotStats then
+        if OS.Num(slotStats.count, 0) >= cap then
+          local evicted = evictIdleBridgeChans(lowerChan)
+          local afterStats = evicted and A.ss() or slotStats
+          if not afterStats or OS.Num(afterStats.count, 0) >= cap then
+            if evicted then
+              s.ch, s.sl = nil, nil
+              scheduleNextWalkAttempt(false)
+              emitNetworksChanged()
+            else
+              markChannelCapHit()
+            end
+            return 0, nil, false
+          end
+        end
+      elseif not (type(OS.GetChannelSlotStats) == "function") and s.ca then
+        return 0, nil, false
+      end
+      s.tw, s.nj, s.jp[lowerChan], freshlyJoined = cancelTimer(s.tw), now + 4, now, true
+      chanId, joinErr = OS.JoinChan(chan)
+      if joinErr == "channel_cap" then
+        markChannelCapHit()
+        return 0, nil, false
+      end
+    end
+    if chanId > 0 then
+      s.jc, s.rc, s.tj, s.ls = nil, nil, cancelTimer(s.tj), true
+      if s.nc and s.nc:lower() == lowerChan then
+        clearNextState()
+      end
+      local prevSlot = s.sl
+      if s.sl ~= slot then
+        s.ja = OS.Now()
+      end
+      s.ch, s.sl, s.mj = chan, slot, false
+      if isHop then
+        s.ph = nil
+      end
+      if slot == 1 and s.s1 == 0 then
+        s.s1 = OS.Now()
+      elseif slot > 1 then
+        s.s1 = 0
+        if isDriving() and (prevSlot == 1 or s.nl <= 0) then
+          s.nl = A.nl(s.ds)
+          A.sd()
+        end
+      end
+      hideChan(chan)
+      leaveIfDifferent(prevChan, lowerChan)
+      armLockTimeout(chan, slot)
+      s.dp, s.td = freshlyJoined and chan or nil, cancelTimer(s.td)
+      if freshlyJoined then
+        s.td = OS.After(3, function()
+          s.td = nil
+          if isTestMode() or s.lk or not isEnabled() or s.dp ~= chan then
+            return
+          end
+          s.dp = nil
+          if s.sl == slot and getChanId(chan) > 0 and s.lp ~= slot then
+            s.lp = slot
+            adapter:Ping()
+          end
+        end)
+      elseif isHop and s.lp ~= slot then
+        s.lp = slot
+        adapter:Ping()
+      end
+      emitNetworksChanged()
+      return chanId, chan, freshlyJoined
+    end
+    armJoinTimeout(chan, slot, isHop and prevChan or nil)
+    return 0, nil, false
+  end
+
+  local function hopToSlot(slot)
+    if A.ab() or type(slot) ~= "number" or slot < 1 or slot > 400 then
+      return false
+    end
+    if isChanBlocked() or s.ld or s.ca or OS.PlayerFaction() == "" then
+      s.jd = true
+      return false
+    end
+    syncFactionChange(true)
+    local chan = slotName(slot)
+    if not A.ok(chan) or isLockedAndJoined() then
+      return false
+    end
+    expandScanLimit(slot)
+    s.lk, s.aw = false, false
+    s.ws, s.wi, s.lp, s.ph = slot, true, nil, slot
+    A.rp()
+    cancelAllTimers(false)
+    A.cn(slot)
+    joinSlot(slot, true)
+    return true
+  end
+
+  -- ==== Slot-Vote Election & Public Reachability Hooks ====
+
+  function A.pv(excludeSlot, forNext, locked)
+    local now = OS.Now()
+    local counts, viaCh, latest = voteCounts, voteViaCh, voteLatest
+    for k in pairs(counts) do
+      counts[k], viaCh[k], latest[k] = nil, nil, nil
+    end
+    A.sf(isDriving())
+    for key, entry in pairs(s.ps) do
+      local chan = slotName(entry.slot)
+      if now < entry.ts or (now - entry.ts) > 600 or isBlocked(key, "driver") then
+        s.ps[key] = nil
+      elseif A.ok(chan, true)
+        or (not forNext and entry.slot == 1 and chan
+          and not (isInCooldown(chan:lower()) and s.ck[chan:lower()] == "lock")
+          and not A.ds(chan))
+      then
+        counts[entry.slot] = (counts[entry.slot] or 0) + 1
+        if entry.viaCh then
+          viaCh[entry.slot] = true
+        end
+        if not latest[entry.slot] or entry.ts > latest[entry.slot] then
+          latest[entry.slot] = entry.ts
+        end
+      end
+    end
+    local bestSlot, bestCount, bestTs = nil, 0, -1
+    for slot, count in pairs(counts) do
+      local eligible = (slot ~= 1 or A.ok(slotName(1), true) or count >= 3)
+        and (forNext and (slot ~= excludeSlot and ((viaCh[slot] and count >= 2) or count >= 3))
+          or (not forNext and ((locked and count >= 3) or (not locked and (viaCh[slot] or count >= 3)))))
+      if eligible then
+        expandScanLimit(slot)
+        local ts = latest[slot] or 0
+        if count > bestCount or (count == bestCount and ts > bestTs) then
+          bestSlot, bestCount, bestTs = slot, count, ts
+        end
+      end
+    end
+    return bestSlot, bestCount, counts
+  end
+
+  function A.ob(key, slotVal, chatType, price)
+    if not key or key == "" or isBlocked(key, "driver") then
+      return false
+    end
+    if chatType ~= "CHANNEL" and price ~= nil and price < minPrice then
+      return false
+    end
+    local slot = OS.OptNum(slotVal)
+    if slot == nil then
+      return false
+    end
+    slot = math.floor(slot)
+    if slot < 1 or slot > 400 then
+      return false
+    end
+    local now, viaCh, existing = OS.Now(), (chatType == "CHANNEL"), s.ps[key]
+    if viaCh then
+      expandScanLimit(slot)
+    end
+    if existing then
+      existing.viaCh = (existing.slot == slot) and (existing.viaCh or viaCh) or viaCh
+      existing.slot, existing.ts = slot, now
+    else
+      boundedInsert(s.ps, "py", key, { slot = slot, ts = now, viaCh = viaCh }, 600, false, now)
+    end
+    s.nu = 0
+    if isDriving() then
+      if s.sl and isLiveJoined() and not s.pc and not s.jc and s.fo == 0 then
+        A.ev()
+      end
+      return false
+    end
+    local locked = isLockedAndJoined()
+    local bestSlot, bestCount, counts = A.pv(nil, false, locked)
+    if locked then
+      if bestSlot and bestSlot ~= s.sl and bestCount >= 3
+        and bestCount > (counts[s.sl] or 0) * 2 and not isChanBlocked() and not s.ca
+      then
+        A.u1(bestSlot, bestCount)
+        s.lk = false
+        return hopToSlot(bestSlot)
+      end
+      if slot ~= s.sl and s.fo == 0 and (not s.nc or not s.nv or now < s.np or (now - s.np) >= 60) then
+        A.se()
+      end
+      return false
+    end
+    if not bestSlot or (bestSlot == s.sl and isLiveJoined()) then
+      return false
+    end
+    if isLiveJoined() and bestCount <= (counts[s.sl] or 0) + 1 then
+      return false
+    end
+    local bestChan = slotName(bestSlot)
+    if bestSlot == s.ph and (s.tw or (s.jc and bestChan and s.jc:lower() == bestChan:lower())) then
+      return false
+    end
+    A.u1(bestSlot, bestCount)
+    return hopToSlot(bestSlot)
+  end
+
+  ensureWalkJoined = function()
+    syncFactionChange(true)
+    if isTestMode() or OS.PlayerFaction() == "" or checkConflictReset() then
+      return 0, s.ch, false
+    end
+    if isChanBlocked() or s.ld then
+      s.jd = true
+      return 0, s.ch, false
+    end
+    if not s.wi then
+      s.ws = pickInitialWalkSlot()
+      s.wi = true
+    end
+    if not findNextWalkableSlot() then
+      return 0, nil, false
+    end
+    return joinSlot(s.ws, s.ph == s.ws)
+  end
+
+  local function ensureSendChannel()
+    syncFactionChange(true)
+    if isTestMode() or OS.PlayerFaction() == "" or checkConflictReset() then
+      return 0, s.ch
+    end
+    if s.ch and not isInCooldown(s.ch:lower()) and not A.rf(s.ch:lower()) then
+      local chanId = getChanId(s.ch)
+      if chanId > 0 then
+        return chanId, s.ch
+      end
+    end
+    if not s.wi then
+      local chanId, chan = ensureWalkJoined()
+      return chanId, chan
+    end
+    local slot, chan = findJoinedSlot(true)
+    if slot and chan and getChanId(chan) > 0 then
+      if s.nc and s.nc:lower() == chan:lower() then
+        clearNextState()
+      end
+      s.ch, s.sl, s.ws, s.mj, s.lk, s.ja = chan, slot, slot, false, false, OS.Now()
+      armLockTimeout(chan, slot)
+      return getChanId(chan), chan
+    end
+    local chanId, joinedChan = ensureWalkJoined()
+    return chanId, joinedChan
+  end
+
+  function adapter.ResetWalk(startWalk)
+    if isConflictLoaded() then
+      s.cd = true
+      return
+    end
+    if isTestMode() then
+      return
+    end
+    local driving = isDriving()
+    if not driving and s.lk then
+      return
+    end
+    s.ca, s.cd = false, false
+    for chanLower in pairs(s.cu) do
+      if not s.ck[chanLower] then
+        s.cu[chanLower] = nil
+      end
+    end
+    s.ww, s.aw, s.tr = false, false, cancelTimer(s.tr)
+    if driving then
+      A.sf(true)
+      s.ds, s.nl, s.et, s.ou, s.np, s.lf, s.pb = 0, 0, 0, 0, 0, 0, false
+      s.s1 = (s.sl == 1) and OS.Now() or 0
+      local targetSlot = A.fu()
+      local slot1Fresh = (s.sl == 1 and s.oe > 0 and (OS.Now() - s.oe) <= 600 and isLiveJoined())
+      if not slot1Fresh and (s.sl ~= targetSlot or not isLiveJoined()) then
+        s.lk, s.ws, s.wi, s.ph, s.lp = false, targetSlot, true, nil, nil
+        A.rp()
+        cancelAllTimers(false)
+        A.cn(targetSlot)
+        if startWalk ~= false and isEnabled() and not s.ld and not isChanBlocked()
+          and not s.lg and OS.PlayerFaction() ~= ""
+        then
+          local oldChan, nextChan = s.ch, slotName(targetSlot)
+          s.ch, s.sl = nil, nil
+          if oldChan and nextChan and oldChan:lower() ~= nextChan:lower() then
+            A.lv(oldChan)
+          end
+          joinSlot(targetSlot, false)
+        end
+      end
+      return
+    end
+    if startWalk ~= false and not isLiveJoined() and isEnabled() and not s.ld then
+      s.ws = 1
+      ensureConnected()
+    end
+  end
+
+  function adapter.ActiveChannelName()
+    syncFactionChange(true)
+    if s.ch and s.ch ~= "" then
+      return s.ch
+    end
+    local conflict = isConflictLoaded()
+    if conflict then
+      local ext = OS.ReadExternalAddonChannel and OS.ReadExternalAddonChannel(adapter.id)
+      if type(ext) == "table" and ext.loaded and ext.channel and getChanId(ext.channel) > 0 then
+        return ext.channel
+      end
+    end
+    if conflict or not s.wi then
+      local _, chan = findJoinedSlot(true)
+      if chan then
+        return chan
+      end
+    end
+    return s.lc or slotName(1) or ""
+  end
+
+  function adapter.NeedsManualJoin()
+    if not s.mj or s.cd or isConflictLoaded() then
+      return false
+    end
+    local chan = adapter.ActiveChannelName()
+    return not (chan ~= "" and getChanId(chan) > 0)
+  end
+
+  function adapter.ReachFacts()
+    local enabled = isEnabled() and true or false
+    local chan = enabled and adapter.ActiveChannelName() or (s.ch or "")
+    local joined = (enabled and chan ~= "" and getChanId(chan) > 0) and true or false
+    local conflict = enabled and (s.cd or isConflictLoaded()) and true or false
+    local facts = {
+      enabled = enabled,
+      channel = chan,
+      nextChannel = (enabled and s.nc) or "",
+      nextVoice = (enabled and s.nc ~= nil and s.nv) and true or false,
+      joined = joined,
+      locked = enabled and s.lk and true or false,
+      needsManualJoin = enabled and s.mj and not joined and not conflict and true or false,
+      addonConflict = conflict,
+      channelCapHit = enabled and s.ca and true or false,
+      loginDeferred = enabled and s.ld and true or false,
+      loginSettled = s.ls and true or false,
+      lastOwnEchoAt = s.oe,
+      lastOtherHeardAt = s.oh,
+    }
+    if A.wb then
+      facts.wuberConflict = conflict
+    elseif adapter.id == "wyft" then
+      facts.wyftConflict = conflict
+    end
+    return facts
+  end
+
+  -- ==== Known Drivers, Gossip Pool & Helper Seeding ====
+
+  local function getKnownDriversDb()
+    local dbStats = getDbStats()
+    if type(dbStats[knownDbKey]) ~= "table" then
+      dbStats[knownDbKey] = {}
+    end
+    return dbStats[knownDbKey]
+  end
+
+  local function pruneKnownDriversDb()
+    local known, epochNow, now, count = getKnownDriversDb(), OS.Epoch(), OS.Now(), 0
+    pruneStateTables(now)
+    for k, entry in pairs(known) do
+      if type(entry) ~= "table"
+        or OS.Str(entry.rawName or entry.name, "") == ""
+        or (epochNow - OS.Num(entry.ts, 0)) > 1209600
+      then
+        known[k] = nil
+      else
+        count = count + 1
+      end
+    end
+    if count > 120 then
+      local list = {}
+      for k, entry in pairs(known) do
+        list[#list + 1] = { key = k, ts = OS.Num(entry.ts, 0) }
+      end
+      table.sort(list, sortNewestFirst)
+      for idx = 121, #list do
+        known[list[idx].key] = nil
+      end
+    end
+    return known
+  end
+
+  local function recordKnownDriver(driverName, rawName, viaWhisper)
+    local full = fullName(rawName or driverName)
+    local clean, key = cleanName(full), toKey(full)
+    if clean == "" or key == "" or OS.IsSelf(full) then
+      return
+    end
+    local now = OS.Now()
+    boundedInsert(s.ha, "hc", key, now, 3600, false, now)
+    s.gd[key], s.nf[key], s.sr[key] = nil, nil, viaWhisper and full or nil
+    local known, epochNow = getKnownDriversDb(), OS.Epoch()
+    local ruleset, fac, realm = detectRuleset(), OS.PlayerFaction(), OS.PlayerRealm()
+    local existing = known[key]
+    if type(existing) == "table" then
+      existing.name, existing.rawName, existing.realm = clean, full, realm
+      existing.ts, existing.ruleset, existing.faction = epochNow, ruleset, fac
+    else
+      known[key] = {
+        name = clean,
+        rawName = full,
+        realm = realm,
+        ts = epochNow,
+        ruleset = ruleset,
+        faction = fac,
+      }
+      pruneKnownDriversDb()
+    end
+  end
+
+  local function addGossipName(rawName, customTs)
+    if type(rawName) ~= "string" or OS.IsSecret(rawName)
+      or #rawName < 2 or #rawName > 60
+      or rawName:find("[^%a%d %-'\128-\254]")
+      or rawName:find("^'") or rawName:find("'$")
+      or rawName:find("%-%-") or rawName:find(" .* ")
+      or not rawName:find("[%a\128-\255]")
+    then
+      return false
+    end
+    local clean, key = cleanName(rawName), toKey(rawName)
+    if clean == "" or key == "" or OS.IsSelf(rawName) or isBlocked(clean, "driver") then
+      return false
+    end
+    local now, heardTs = OS.Now(), s.ha[key]
+    if (heardTs and now >= heardTs and now - heardTs < 90) or A.nf(key, now) then
+      return false
+    end
+    local ts = customTs or now
+    if s.gd[key] then
+      s.gd[key].name, s.gd[key].ts = clean, ts
+      return true
+    end
+    local count, oldestKey, oldestTs = 0, nil, nil
+    for k, entry in pairs(s.gd) do
+      count = count + 1
+      if not oldestTs or entry.ts < oldestTs then
+        oldestTs, oldestKey = entry.ts, k
+      end
+    end
+    if count >= 200 and oldestKey then
+      s.gd[oldestKey] = nil
+    end
+    s.gd[key] = { name = clean, ts = ts }
+    return true
+  end
+
+  local function ingestPipeGossipTable(tbl)
+    if OS.IsSecret(tbl) or type(tbl) ~= "table" then
+      return 0
+    end
+    local parsed, now = {}, OS.Now()
+    for _, raw in pairs(tbl) do
+      if type(raw) == "string" and not OS.IsSecret(raw) and raw:find("|", 1, true) then
+        local parts = OS.Split(raw, "|")
+        if parts[1] and parts[1] ~= "" and OS.Str(parts[2], ""):lower() == "d" then
+          parsed[#parsed + 1] = { name = parts[1], heard = OS.Num(parts[3], 0) }
+        end
+      end
+    end
+    if #parsed == 0 then
+      return 0
+    end
+    table.sort(parsed, function(a, b)
+      return a.heard > b.heard
+    end)
+    local added = 0
+    for idx = 1, math.min(120, #parsed) do
+      if addGossipName(parsed[idx].name, now - idx * 0.001) then
+        added = added + 1
+      end
+    end
+    return added
+  end
+
+  local function ingestHelperDriverList(tbl)
+    if OS.IsSecret(tbl) or type(tbl) ~= "table" then
+      return
+    end
+    local fac, ruleset = OS.PlayerFaction(), detectRuleset()
+    local longFac = (fac == "A") and "Alliance" or "Horde"
+    local byRuleset = (ruleset ~= "") and lookupCaseInsensitive(tbl, ruleset) or nil
+    if type(byRuleset) == "table" then
+      tbl = type(byRuleset[fac] or byRuleset[longFac]) == "table"
+        and (byRuleset[fac] or byRuleset[longFac])
+        or byRuleset
+    elseif type(tbl[fac] or tbl[longFac]) == "table" then
+      tbl = tbl[fac] or tbl[longFac]
+    end
+    if ingestPipeGossipTable(tbl) > 0 then
+      return
+    end
+    for k, v in pairs(tbl) do
+      if not OS.IsSecret(v) then
+        local candidate = (type(v) == "string" and not v:find("|", 1, true) and v)
+          or (type(v) == "table" and (v.name or v.driver or (type(k) == "string" and k or nil)))
+          or ((type(v) == "number" or type(v) == "boolean") and type(k) == "string" and k)
+          or nil
+        if candidate and not OS.IsSecret(candidate) then
+          addGossipName(candidate)
+        end
+      end
+    end
+  end
+
+  local function seedGossipFromHelperOnce()
+    if not useHelper or s.hg then
+      return
+    end
+    local root, section = readHelperSection()
+    if not root then
+      return
+    end
+    local ruleset, fac = detectRuleset(), OS.PlayerFaction()
+    if ruleset ~= "" and fac ~= "" then
+      s.hg = true
+      local byRuleset = lookupCaseInsensitive(root, ruleset)
+      local byFac = type(byRuleset) == "table"
+        and (byRuleset[fac] or byRuleset[fac == "A" and "Alliance" or "Horde"])
+        or nil
+      if type(byFac) == "table" then
+        ingestPipeGossipTable(byFac)
+      end
+    end
+    if section and type(section.drivers) == "table" then
+      ingestHelperDriverList(section.drivers)
+    end
+    if type(root.drivers) == "table" then
+      ingestHelperDriverList(root.drivers)
+    end
+  end
+
+  -- ==== Secondary Slot (#2), Channel Outbox & Look-Down / Failover ====
+
+  function A.fx(chan, slot, kind, shouldLeave)
+    if shouldLeave then
+      A.lv(chan)
+    end
+    local lowerChan = chan:lower()
+    s.cu[lowerChan], s.ck[lowerChan], s.np = OS.Now() + A.rc(lowerChan, slot), kind or nil, 0
+    clearNextState()
+    A.se(4)
+    emitNetworksChanged()
+  end
+
+  local function onInvalidChan(rawChan)
+    if shouldSuppressChannelOps() or A.wg() then
+      return
+    end
+    local lowerChan, now = OS.Str(rawChan, ""):lower(), OS.Now()
+    if lowerChan ~= "" and s.jp[lowerChan] and now >= s.jp[lowerChan] and now - s.jp[lowerChan] < 4 then
+      if s.nc and lowerChan == s.nc:lower() then
+        s.nq, s.nm = false, false
+      elseif s.ch and lowerChan == s.ch:lower() then
+        s.lp = nil
+      end
+      return
+    end
+    if s.pc and lowerChan == s.pc:lower() then
+      A.fd(false, "silent")
+      return
+    end
+    if s.nc and lowerChan == s.nc:lower() then
+      A.fx(s.nc, s.ns, "refused", true)
+      return
+    end
+    if not s.ch or (s.lk and getChanId(s.ch) > 0) then
+      return
+    end
+    if lowerChan ~= "" and lowerChan ~= s.ch:lower() then
+      return
+    end
+    s.lk = false
+    advanceWalkSlot(s.ch, s.sl, not isConflictLoaded(), false)
+  end
+
+  function A.nu(fromSlot)
+    if type(fromSlot) ~= "number" then
+      return nil, nil
+    end
+    A.sf(isDriving())
+    for slot = fromSlot + 1, 400 do
+      local chan = slotName(slot)
+      if A.ok(chan, true) then
+        return slot, chan
+      end
+    end
+    for slot = 1, fromSlot - 1 do
+      local chan = slotName(slot)
+      if A.ok(chan, true) then
+        return slot, chan
+      end
+    end
+    return nil, nil
+  end
+
+  function A.tx(chan, kind, fields, onSent)
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    if not isEnabled() then
+      return false
+    end
+    if checkConflictReset() then
+      return false, adapter.id .. "_conflict"
+    end
+    local chanId
+    if chan then
+      chanId = getChanId(chan)
+    else
+      chanId, chan = ensureSendChannel()
+    end
+    if chanId <= 0 then
+      return false
+    end
+    local ownerOrOpts = onSent
+      and { adapterId = adapter.id, onInvalidChan = onInvalidChan, onSent = onSent }
+      or adapter.id
+    local ok, res = OS.ChannelOutbox.Enqueue(
+      adapter.prefix, kind, encodePacket(kind, fields), "CHANNEL", chanId, chan, ownerOrOpts, onInvalidChan
+    )
+    if ok then
+      stats.tx = stats.tx + 1
+    end
+    return ok, res
+  end
+
+  local function buildCloseFields(dest)
+    local fields = {}
+    for idx = 1, 25 do
+      fields[idx] = ""
+    end
+    fields[1], fields[26] = OS.Sanitize(dest or "", 32), tostring(nextOrderSeq())
+    return fields
+  end
+
+  -- Leaves secondary slot after sending X (if requested) via outbox onSent callback with 8s fallback.
+  -- syncWindow guards against leaving if the same channel is re-adopted asynchronously as s.nc.
+  function A.lx(nextChan, sendClose, dest)
+    if not nextChan or nextChan == "" then
+      return false
+    end
+    local syncWindow, leftDone, sent, reason = true, false, false, nil
+    if sendClose and not isConflictLoaded() then
+      local function leaveOnce()
+        if leftDone then
+          return
+        end
+        leftDone = true
+        if not isConflictLoaded()
+          and (not s.ch or nextChan:lower() ~= s.ch:lower())
+          and (syncWindow or not s.nc or nextChan:lower() ~= s.nc:lower())
+        then
+          OS.LeaveChan(nextChan)
+        end
+      end
+      sent, reason = A.tx(nextChan, "X", buildCloseFields(dest), leaveOnce)
+      if not sent or reason == "test_mode" then
+        leaveOnce()
+      elseif not leftDone then
+        OS.After(8, leaveOnce)
+      end
+    else
+      if not isConflictLoaded() and (not s.ch or nextChan:lower() ~= s.ch:lower()) then
+        OS.LeaveChan(nextChan)
+      end
+    end
+    syncWindow = false
+    return sent
+  end
+
+  function A.fc()
+    local slotStats = A.ss()
+    if type(slotStats) ~= "table" then
+      return 20
+    end
+    local free = OS.OptNum(slotStats.free)
+    return math.max(0, free ~= nil and free or OS.Num(slotStats.cap, OS.Num(OS.channelCap, 20)) - OS.Num(slotStats.count, 0))
+  end
+
+  function A.se(delay)
+    if s.te or s.pc or s.jc or s.pn or not s.ch or not s.sl then
+      return
+    end
+    if not isDriving() and (not s.lk or (not s.nc and A.fc() < 5)) then
+      return
+    end
+    s.te = OS.After(math.max(delay or 0.1, A.jc(OS.Now())), function()
+      s.te = nil
+      A.ev()
+    end)
+  end
+
+  function A.cx()
+    if isTestMode() or not isEnabled() then
+      return
+    end
+    if s.nc and not s.nq and getChanId(s.nc) > 0 then
+      A.cq(s.nc)
+    end
+    if isDriving() or s.te or (not s.nc and not s.lk) then
+      return
+    end
+    local freeSlots, now = A.fc(), OS.Now()
+    if s.nc then
+      if freeSlots < 3
+        or (not A.wg() and getChanId(s.nc) <= 0)
+        or (s.lk and freeSlots >= 5 and (now >= s.nu or s.nu > now + 60)
+          and (now < s.np or now - s.np >= 60) and next(s.ps) ~= nil)
+      then
+        A.ev()
+      end
+    elseif freeSlots >= 5 then
+      A.ev()
+    end
+  end
+
+  function A.ev()
+    if A.ab() or isChanBlocked() or s.lg or s.ld or s.jc or s.pc or s.fo > 0
+      or s.pn or (A.wb and wuberScan.a)
+    then
+      return false
+    end
+    local driving, freeSlots = isDriving(), A.fc()
+    if not driving and s.nc and freeSlots < 3 then
+      A.lx(s.nc, false)
+      clearNextState()
+      emitNetworksChanged()
+      return false
+    end
+    if s.ca or (not driving and not s.lk) or not s.sl or not isLiveJoined() then
+      return false
+    end
+    local now, curNext = OS.Now(), s.nc
+    local curNextValid = curNext and getChanId(curNext) > 0 and s.ns and s.ns ~= s.sl and A.ok(curNext)
+    if not driving and not curNextValid and freeSlots < 5 then
+      if curNext then
+        A.lx(curNext, false)
+        clearNextState()
+        emitNetworksChanged()
+      end
+      return false
+    end
+    local votedSlot, votedCount, counts = A.pv(s.sl, true)
+    local targetSlot = votedSlot
+    local targetChan = votedSlot and slotName(votedSlot) or nil
+    local targetVoice = (votedSlot ~= nil)
+    if curNextValid then
+      local recentPeer = (now >= s.np and now - s.np < 60)
+      local tieCurrent = votedSlot and votedSlot ~= s.ns
+        and (counts[s.ns] or 0) > 0 and votedCount <= (counts[s.ns] or 0)
+      if (driving and s.nv and (recentPeer or tieCurrent))
+        or (not driving and (not votedSlot or (votedSlot ~= s.ns and (freeSlots < 5 or recentPeer or (s.nv and tieCurrent)))))
+      then
+        targetSlot = s.ns
+        targetChan = curNext
+        targetVoice = s.nv and (votedSlot ~= nil or driving) and true or false
+      end
+    end
+    if not targetSlot or not targetChan then
+      targetSlot, targetChan = A.nu(s.sl)
+      targetVoice = false
+    end
+    if not targetSlot or not targetChan then
+      return false
+    end
+    local targetLower = targetChan:lower()
+    if curNext and curNext:lower() == targetLower and getChanId(targetChan) > 0 then
+      local prevVoice = s.nv
+      s.ns, s.nv, s.nu = targetSlot, targetVoice, now + 60
+      if targetVoice and (not prevVoice or s.np == 0) then
+        s.np = now
+      end
+      if driving and targetVoice and not prevVoice and not s.nm then
+        A.mr()
+      end
+      if prevVoice ~= targetVoice then
+        emitNetworksChanged()
+      end
+      return true
+    end
+    local chanId = getChanId(targetChan)
+    if chanId <= 0 and A.jc(now) > 0.05 then
+      s.te = cancelTimer(s.te)
+      A.se()
+      return false
+    end
+    if curNext and curNext:lower() ~= targetLower then
+      if driving then
+        local shift = A.sh()
+        local sentClose = A.lx(curNext, s.nm, shift and shift.dest or "")
+        clearNextState()
+        if sentClose and shift then
+          A.tx(s.ch, "D", A.bf(shift))
+        end
+      else
+        A.lx(curNext, false)
+        clearNextState()
+      end
+    elseif curNext then
+      clearNextState()
+    end
+    if chanId <= 0 then
+      if A.fc() < (driving and 3 or 5) then
+        return false
+      end
+      s.nj, s.jp[targetLower] = now + 4, now
+      local joinedId, joinErr = OS.JoinChan(targetChan)
+      if joinErr == "channel_cap" then
+        return false
+      end
+      chanId = joinedId or getChanId(targetChan)
+    end
+    local function finalizeNextJoin(voiceFlag)
+      s.nc, s.ns, s.pn, s.pq = targetChan, targetSlot, nil, nil
+      s.na, s.nm, s.nv, s.pv, s.nq, s.nu = 0, false, voiceFlag, false, false, 0
+      s.te = cancelTimer(s.te)
+      hideChan(targetChan)
+      if voiceFlag or not isDriving() then
+        s.np = OS.Now()
+      end
+      if isDriving() and voiceFlag then
+        A.mr()
+      end
+      A.cq(targetChan)
+      emitNetworksChanged()
+    end
+    if chanId > 0 then
+      finalizeNextJoin(targetVoice)
+      return true
+    end
+    s.pn, s.pq, s.pv, s.te = targetChan, targetSlot, targetVoice, cancelTimer(s.te)
+    s.te = OS.After(4, function()
+      s.te = nil
+      if s.pn == targetChan then
+        if getChanId(targetChan) > 0 then
+          finalizeNextJoin(s.pv)
+        elseif isChanBlocked() or s.lg then
+          s.pn, s.pq, s.pv = nil, nil, false
+          A.se(4)
+        else
+          s.cu[targetLower], s.ck[targetLower] = OS.Now() + A.rc(targetLower, targetSlot), "refused"
+          A.lv(targetChan)
+          s.pn, s.pq, s.pv, s.np = nil, nil, false, 0
+          A.se(4)
+        end
+      end
+    end)
+    return false
+  end
+
+  function A.mr(fields)
+    if A.ab() or not isDriving() or not hasSecondaryJoined() then
+      return false
+    end
+    if not fields then
+      local shift = A.sh()
+      if not shift then
+        return false
+      end
+      fields = A.bf(shift)
+    end
+    local prevSlotField, prevMirrored = fields[27], s.nm
+    fields[27] = tostring(s.sl or "")
+    s.nm = true
+    local ok, res = A.tx(s.nc, "D", fields)
+    fields[27] = prevSlotField
+    if ok then
+      s.lm = OS.Now()
+    else
+      s.nm = prevMirrored
+    end
+    return ok, res
+  end
+
+  function A.pd(chan)
+    local shift = A.sh()
+    if not shift then
+      A.fd(false, "silent")
+      return false
+    end
+    local fields = A.bf(shift)
+    fields[27] = ""
+    return A.tx(chan, "D", fields)
+  end
+
+  function A.nl(step)
+    local base = (step == 0 and 90) or (step == 1 and 180 or 300)
+    return OS.Now() + base * (0.9 + math.random() * 0.2)
+  end
+
+  function A.sd(minDelay)
+    if A.ab() or not isDriving() or not s.sl or s.sl <= 1 or s.pc or s.tk then
+      return
+    end
+    local now = OS.Now()
+    if (s.nl or 0) <= 0 then
+      s.nl = A.nl(s.ds)
+    end
+    local delay = math.max(minDelay or 1, s.nl - now)
+    if s.we > 0 and (now + delay) < (s.we + 30) then
+      delay = (s.we + 30) - now + 0.5
+    end
+    s.tk = OS.After(delay, function()
+      s.tk = nil
+      if not A.td(false) then
+        A.sd(15)
+      end
+    end)
+  end
+
+  function A.ed()
+    s.tk = cancelTimer(s.tk)
+    if A.ab() or not isDriving() or not s.sl or s.sl <= 1 or s.pc then
+      return
+    end
+    local hasLowerRefused = false
+    for slot = 1, s.sl - 1 do
+      local chan = slotName(slot)
+      if chan and A.pf(chan:lower()) then
+        hasLowerRefused = true
+        break
+      end
+    end
+    if not hasLowerRefused then
+      A.sd()
+      return
+    end
+    s.tk = OS.After(3, function()
+      s.tk = nil
+      if A.ab() or not isDriving() or not s.sl or s.sl <= 1 or s.pc then
+        return
+      end
+      if s.oe > 0 and s.oe >= s.ja then
+        if not A.td(true) then
+          A.sd()
+        end
+      elseif (s.et or 0) < 4 then
+        s.et = (s.et or 0) + 1
+        A.ed()
+      else
+        A.sd()
+      end
+    end)
+  end
+
+  function A.fd(ok, reason)
+    local probeChan, probeSlot, prevChan = s.pc, s.px, s.pp
+    if not probeChan then
+      return false
+    end
+    s.tk = cancelTimer(s.tk)
+    s.tp = cancelTimer(s.tp)
+    s.pc, s.px, s.pp, s.pb, s.np = nil, nil, nil, false, 0
+    local now, lowerChan = OS.Now(), probeChan:lower()
+    if ok and probeSlot and getChanId(probeChan) > 0 then
+      if probeSlot == 1 then
+        s.s1 = now
+      else
+        s.s1 = 0
+      end
+      s.cu[lowerChan], s.ck[lowerChan], s.cs[lowerChan], s.cp[lowerChan] = nil, nil, nil, nil
+      A.cf(lowerChan)
+      A.fp()
+      s.ch, s.sl, s.lk, s.mj, s.ws, s.oe = probeChan, probeSlot, true, false, probeSlot, now
+      s.em, s.ou, s.lf = 0, 0, 0
+      saveLiveChannelDb(probeChan, probeSlot)
+      if prevChan and prevChan:lower() ~= lowerChan then
+        A.lv(prevChan)
+      end
+      if isDriving() then
+        local shift = A.sh()
+        if shift then
+          local fields = A.bf(shift)
+          fields[27] = tostring(probeSlot)
+          A.tx(probeChan, "D", fields)
+        end
+      end
+      s.te = cancelTimer(s.te)
+      s.te = OS.After(4, function()
+        s.te = nil
+        A.ev()
+      end)
+      if probeSlot > 1 then
+        A.sd()
+      end
+      emitNetworksChanged()
+      return true
+    end
+    if reason ~= "cap" then
+      if reason == "refused" then
+        s.pr[lowerChan] = true
+        if s.oe > 0 and s.oe >= s.ja then
+          A.fp()
+        end
+      end
+      s.cu[lowerChan] = now + A.rc(lowerChan, probeSlot)
+      s.ck[lowerChan] = (reason == "lock" or reason == "refused") and reason or nil
+    end
+    if not s.ch or lowerChan ~= s.ch:lower() then
+      A.lv(probeChan)
+    end
+    s.te = cancelTimer(s.te)
+    s.te = OS.After(4, function()
+      s.te = nil
+      A.ev()
+    end)
+    if s.sl and s.sl > 1 then
+      A.sd()
+    end
+    emitNetworksChanged()
+    return false
+  end
+
+  function A.pb()
+    if not s.pc or not s.px then
+      return false
+    end
+    if A.ab() or not isDriving() or isChanBlocked() or s.lg then
+      A.fd(false, "cap")
+      return false
+    end
+    local chan = s.pc
+    local chanId = getChanId(chan)
+    if chanId <= 0 and A.ds(chan) and not s.pb then
+      s.pb = true
+      A.lv(chan)
+      s.tk = cancelTimer(s.tk)
+      s.tk = OS.After(1, function()
+        s.tk = nil
+        A.pb()
+      end)
+      return false
+    end
+    s.pb = false
+    if chanId <= 0 then
+      local now = OS.Now()
+      local rem = A.jc(now)
+      if rem > 0.05 then
+        s.tk = cancelTimer(s.tk)
+        s.tk = OS.After(rem, function()
+          s.tk = nil
+          A.pb()
+        end)
+        return false
+      end
+      s.nj, s.jp[chan:lower()] = now + 4, now
+      local joinedId, joinErr = OS.JoinChan(chan)
+      if joinErr == "channel_cap" then
+        A.fd(false, "cap")
+        return false
+      end
+      chanId = joinedId or getChanId(chan)
+    end
+    s.tp = cancelTimer(s.tp)
+    if chanId > 0 then
+      hideChan(chan)
+      A.pd(chan)
+      s.tp = OS.After(10, function()
+        s.tp = nil
+        if s.pc == chan then
+          A.fd(false, "silent")
+        end
+      end)
+      return true
+    end
+    s.tp = OS.After(4, function()
+      s.tp = nil
+      if s.pc == chan and getChanId(chan) <= 0 then
+        A.fd(false, "silent")
+      end
+    end)
+    return false
+  end
+
+  function A.td(refusedOnly)
+    if A.ab() or not isDriving() or isChanBlocked() or s.lg or s.ld or s.ca
+      or s.jc or s.pc or (A.wb and wuberScan.a)
+    then
+      return false
+    end
+    if not refusedOnly and A.wg() then
+      return false
+    end
+    if not s.sl or s.sl <= 1 or not isLiveJoined() then
+      return false
+    end
+    local bestChan, bestSlot, oldestTried = nil, nil, nil
+    for slot = 1, s.sl - 1 do
+      local chan = slotName(slot)
+      if chan then
+        local lowerChan = chan:lower()
+        if not (isInCooldown(lowerChan) and s.ck[lowerChan] == "lock")
+          and (not refusedOnly or A.pf(lowerChan))
+        then
+          local triedAt = s.pt[lowerChan] or -1e9
+          if not oldestTried or triedAt < oldestTried then
+            bestChan, bestSlot, oldestTried = chan, slot, triedAt
+          end
+        end
+      end
+    end
+    if not bestChan then
+      return false
+    end
+    local hasNext = hasSecondaryJoined()
+    local slotStats = A.ss()
+    if slotStats and (OS.Num(OS.channelCap, 20) - 2 - OS.Num(slotStats.count, 0) + (hasNext and 1 or 0)) < 1 then
+      return false
+    end
+    local now = OS.Now()
+    if not refusedOnly then
+      s.ds = s.ds + 1
+      s.nl = A.nl(s.ds)
+    end
+    s.pt[bestChan:lower()], s.pc, s.px, s.pp, s.pb, s.np = now, bestChan, bestSlot, s.ch, false, 0
+    if hasNext or s.pn then
+      if s.nc and (not s.ch or s.nc:lower() ~= s.ch:lower()) then
+        A.lv(s.nc)
+      end
+      clearNextState()
+      s.tk = cancelTimer(s.tk)
+      s.tk = OS.After(1, function()
+        s.tk = nil
+        A.pb()
+      end)
+    else
+      A.pb()
+    end
+    return true
+  end
+
+  function A.aw()
+    if A.ab() or not isDriving() or not s.ch or A.wg() or A.ou(OS.Now()) then
+      return
+    end
+    s.ea = OS.Now()
+    s.tx = cancelTimer(s.tx)
+    s.tx = OS.After(10, function()
+      s.tx = nil
+      A.om()
+    end)
+  end
+
+  function A.om()
+    if A.ab() or not isDriving() or not s.ch or isChanBlocked() or A.wg() or A.ou(OS.Now()) then
+      return
+    end
+    if s.oe >= s.ea and s.ea > 0 then
+      s.em = 0
+      return
+    end
+    s.em = (s.em or 0) + 1
+    if s.em < 2 then
+      return
+    end
+    if not hasSecondaryJoined() then
+      A.ev()
+    end
+    if hasSecondaryJoined() then
+      local now, nextChan = OS.Now(), s.nc
+      s.fo = now
+      local shift = A.sh()
+      if shift then
+        local fields = A.bf(shift)
+        fields[27] = tostring(s.sl or "")
+        A.tx(nextChan, "D", fields)
+      end
+      s.tf = cancelTimer(s.tf)
+      s.tf = OS.After(10, function()
+        s.tf = nil
+        if s.fo == now then
+          s.fo, s.em, s.ou = 0, 0, OS.Now() + 120
+        end
+      end)
+    else
+      s.em, s.ou = 0, OS.Now() + 120
+    end
+  end
+
+  function A.po()
+    if not isDriving() then
+      return
+    end
+    local prevChan = s.ch
+    local prevLower = prevChan and prevChan:lower() or ""
+    local prevSlot, nextChan, nextSlot = s.sl, s.nc, s.ns
+    s.tx = cancelTimer(s.tx)
+    clearNextState()
+    s.em, s.ou, s.np, s.lf = 0, 0, 0, 0
+    s.ch, s.sl, s.lk, s.mj, s.ws, s.oe = nextChan, nextSlot, true, false, nextSlot or s.ws, OS.Now()
+    local nextLower = nextChan:lower()
+    A.cf(nextLower)
+    A.fp()
+    s.cs[nextLower] = nil
+    saveLiveChannelDb(nextChan, nextSlot)
+    if prevLower ~= "" and prevLower ~= nextLower then
+      s.cu[prevLower], s.ck[prevLower], s.cp[prevLower] = OS.Now() + A.rc(prevLower, prevSlot), nil, nil
+      A.lv(prevChan)
+    end
+    if isDriving() then
+      local shift = A.sh()
+      if shift then
+        local fields = A.bf(shift)
+        fields[27] = tostring(nextSlot or "")
+        A.tx(nextChan, "D", fields)
+      end
+    end
+    if nextSlot and nextSlot == 1 then
+      s.s1 = OS.Now()
+    elseif nextSlot and nextSlot > 1 then
+      s.s1 = 0
+      if prevSlot == 1 or (s.nl or 0) <= 0 then
+        s.nl = A.nl(s.ds)
+      end
+      A.sd()
+    end
+    s.te = OS.After(4, function()
+      s.te = nil
+      A.ev()
+    end)
+    emitNetworksChanged()
+  end
+
+  function A.rq(senderFull, senderKey, now)
+    local shift = A.sh()
+    if not shift then
+      return false
+    end
+    local times, kept = s.cl, 0
+    for idx = 1, #times do
+      if (now - times[idx]) < 60 then
+        kept = kept + 1
+        times[kept] = times[idx]
+      end
+    end
+    for idx = kept + 1, #times do
+      times[idx] = nil
+    end
+    for k, ts in pairs(s.cr) do
+      if (now - ts) >= 30 then
+        s.cr[k] = nil
+      end
+    end
+    if #s.cl >= 6 or senderKey == "" or (now - (s.cr[senderKey] or -999)) < 30 then
+      return false
+    end
+    local ok = adapter._sw(senderFull, "D", A.bf(shift))
+    if ok then
+      s.cr[senderKey], s.cl[#s.cl + 1] = now, now
+      if OS.Driver.NoteRiderAsk then
+        OS.Driver.NoteRiderAsk()
+      end
+      return true
+    end
+    return false
+  end
+
+  -- ==== Whisper Transport & 16/min Whisper Discovery (WD) ====
+
+  local function sendWhisper(target, kind, fields)
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    if not isEnabled() then
+      return false, "disabled"
+    end
+    if checkConflictReset() then
+      return false, adapter.id .. "_conflict"
+    end
+    local cleanTarget = cleanName(target)
+    if cleanTarget == "" then
+      return false, "target"
+    end
+    if cleanTarget:find("-", 1, true) and type(OS.CompactTarget) == "function" then
+      local compact = OS.CompactTarget(cleanTarget)
+      if compact ~= "" then
+        cleanTarget = compact
+      end
+    end
+    local ok, err = OS.SendAddonMsg(adapter.prefix, encodePacket(kind, fields), "WHISPER", cleanTarget)
+    if ok then
+      stats.tx = stats.tx + 1
+    end
+    return ok, err
+  end
+  adapter._sw = sendWhisper
+
+  -- Sliding 60s window for whisper discovery (hard cap 16/min, resilient to backward clock jumps).
+  local function countRecentWdSends(now)
+    local times, maxTs = s.wl, now
+    for idx = 1, #times do
+      if times[idx] > maxTs then
+        maxTs = times[idx]
+      end
+    end
+    local shiftDelta, kept, unsorted = maxTs - now, 0, nil
+    for idx = 1, #times do
+      local adjusted = times[idx] - shiftDelta
+      if adjusted <= now and (now - adjusted) < 60 then
+        if kept > 0 and adjusted < times[kept] then
+          unsorted = 1
+        end
+        kept = kept + 1
+        times[kept] = adjusted
+      end
+    end
+    for idx = kept + 1, #times do
+      times[idx] = nil
+    end
+    if unsorted then
+      table.sort(times)
+    end
+    return kept
+  end
+
+  local function canProbeWhisperDriver(key, name, now)
+    local heardTs, sentTs = s.ha[key], s.wt[key]
+    return key ~= ""
+      and not OS.IsSelf(name)
+      and not isBlocked(name, "driver")
+      and not A.nf(key, now)
+      and not (heardTs and now >= heardTs and now - heardTs < 90)
+      and not (sentTs and now >= sentTs and now - sentTs < 60)
+  end
+
+  local function pumpWdQueue()
+    s.tz = nil
+    local queue = s.wq
+    if A.ab() then
+      s.wq = {}
+      return
+    end
+    if #queue == 0 then
+      return
+    end
+    if isChanBlocked() or s.lg then
+      s.tz = OS.After(2, pumpWdQueue)
+      return
+    end
+    local now = OS.Now()
+    pruneStateTables(now)
+    local function reschedule()
+      local delay = countRecentWdSends(now) < 16 and 1 or math.max(1, (s.wl[1] or now) + 60.5 - now)
+      s.tz = OS.After(delay, pumpWdQueue)
+    end
+    if countRecentWdSends(now) >= 16 then
+      reschedule()
+      return
+    end
+    if now >= s.wd and now - s.wd < 1 then
+      s.tz = OS.After(1 - (now - s.wd), pumpWdQueue)
+      return
+    end
+    if A.ui() and (now < s.tq or now - s.tq >= 45) and next(s.dv) ~= nil and A.sq() then
+      reschedule()
+      return
+    end
+    while #queue > 0 do
+      local item = table.remove(queue, 1)
+      local key = item and item.key or ""
+      if item and item.ka and (not s.sr[key] or not s.ha[key] or now < s.ha[key] or now - s.ha[key] > 660) then
+        -- Drop stale keep-alive entry no longer eligible for whisper refresh.
+      elseif item and canProbeWhisperDriver(key, item.name, now) then
+        OS._suppressNotFoundUntil = math.max(OS.Num(OS._suppressNotFoundUntil, 0), now + 6)
+        local ok, err = sendWhisper(item.name, "Q", buildQueryFields())
+        if ok then
+          if item.isG then
+            s.gd[key] = nil
+          end
+          s.wd, s.wt[key], s.wl[#s.wl + 1] = now, now, now
+          if #queue > 0 then
+            reschedule()
+          end
+          return
+        elseif err == "restricted" or err == "throttle" then
+          table.insert(queue, 1, item)
+          s.tz = OS.After(2, pumpWdQueue)
+          return
+        elseif item.isG then
+          s.gd[key] = nil
+        end
+      elseif item and item.isG and isBlocked(item.name, "driver") then
+        s.gd[key] = nil
+      end
+    end
+  end
+
+  local function resolveKnownDriverCandidate(entry, myRulesetUpper, myFac, myRealm)
+    local raw = OS.Str(entry.rawName, "") ~= "" and entry.rawName or OS.Str(entry.name, "")
+    if raw == "" then
+      return nil, nil
+    end
+    local entryRs = OS.Str(entry.ruleset, ""):upper()
+    local entryRealm = OS.Str(entry.realm, "")
+    if (myRulesetUpper ~= "" and entryRs ~= "" and entryRs ~= myRulesetUpper) or OS.Str(entry.faction, "") ~= myFac then
+      return nil, nil
+    end
+    if not raw:find("-", 1, true) and entryRealm ~= "" and myRealm ~= "" and entryRealm:lower() ~= myRealm:lower() then
+      return nil, nil
+    end
+    local key = toKey(raw)
+    return (key ~= "" and not OS.IsSelf(raw)) and raw or nil, key
+  end
+
+  function A.fg(noDrain)
+    if A.ab() then
+      return 0
+    end
+    local queue = s.wq
+    if not noDrain and not next(s.gd) then
+      if #queue > 0 and not s.tz then
+        pumpWdQueue()
+      end
+      return 0
+    end
+    local now, queuedKeys, incoming = OS.Now(), {}, {}
+    for idx = 1, #queue do
+      local item = queue[idx]
+      if item and item.key then
+        queuedKeys[item.key] = true
+      end
+    end
+    for k, entry in pairs(s.gd) do
+      if not queuedKeys[k] and canProbeWhisperDriver(k, entry.name, now) then
+        incoming[#incoming + 1] = { name = entry.name, key = k, ts = OS.Num(entry.ts, 0), isG = true }
+      end
+    end
+    local added = 0
+    if #incoming > 0 then
+      table.sort(incoming, sortNewestFirst)
+      for idx = 1, math.min(#incoming, 120) do
+        if #queue >= 120 then
+          local evictIdx = nil
+          for qIdx = #queue, 1, -1 do
+            if not (queue[qIdx].ka or queue[qIdx].isG) then
+              evictIdx = qIdx
+              break
+            end
+          end
+          if not evictIdx then
+            for qIdx = 1, #queue do
+              local qItem = queue[qIdx]
+              if not qItem.ka and (not evictIdx or qItem.ts < queue[evictIdx].ts) then
+                evictIdx = qIdx
+              end
+            end
+          end
+          if not evictIdx or (queue[evictIdx].isG and incoming[idx].ts <= queue[evictIdx].ts) then
+            break
+          end
+          local removed = table.remove(queue, evictIdx)
+          if removed.key then
+            queuedKeys[removed.key] = nil
+          end
+        end
+        local insertPos = #queue + 1
+        for qIdx = 1, #queue do
+          if not (queue[qIdx].ka or queue[qIdx].isG) then
+            insertPos = qIdx
+            break
+          end
+        end
+        table.insert(queue, insertPos, incoming[idx])
+        queuedKeys[incoming[idx].key], added = true, added + 1
+      end
+    end
+    if not noDrain and #queue > 0 and not s.tz then
+      pumpWdQueue()
+    end
+    return added, queuedKeys
+  end
+
+  function A.ui()
+    for idx = 1, 2 do
+      local mod = idx == 1 and OS.MainWindow or OS.QuickBookMenu
+      local frame = mod and mod.frame
+      if frame and type(frame.IsShown) == "function" then
+        local ok, shown = pcall(frame.IsShown, frame)
+        if ok and not OS.IsSecret(shown) and shown then
+          return true
+        end
+      end
+    end
+    return false
+  end
+
+  function A.pk()
+    if not next(s.sr) then
+      return 0
+    end
+    local now, queue, indexByKey, candidates = OS.Now(), s.wq, nil, nil
+    for k, rawName in pairs(s.sr) do
+      local heardTs = s.ha[k]
+      local age = (heardTs and now >= heardTs) and (now - heardTs) or 999
+      if not heardTs or now < heardTs or age > 660 or not s.dd[k] then
+        s.sr[k] = nil
+      elseif age >= 540 and age <= 660 and canProbeWhisperDriver(k, rawName, now) then
+        if not indexByKey then
+          indexByKey = {}
+          for idx = 1, #queue do
+            local item = queue[idx]
+            if item and item.key then
+              indexByKey[item.key] = idx
+            end
+          end
+        end
+        if not indexByKey[k] or not queue[indexByKey[k]].ka then
+          candidates = candidates or {}
+          candidates[#candidates + 1] = { name = rawName, key = k, ts = heardTs, ka = true }
+        end
+      end
+    end
+    if not candidates then
+      return 0
+    end
+    if #candidates > 1 then
+      table.sort(candidates, sortNewestFirst)
+    end
+    local total = #candidates
+    for idx = math.max(1, total - 1), total do
+      local item = candidates[idx]
+      if indexByKey[item.key] then
+        for qIdx = #queue, 1, -1 do
+          if queue[qIdx] and queue[qIdx].key == item.key then
+            table.remove(queue, qIdx)
+            break
+          end
+        end
+      end
+      table.insert(queue, 1, item)
+      if #queue > 120 then
+        table.remove(queue)
+      end
+    end
+    return math.min(2, total)
+  end
+
+  function adapter:WhisperDiscoveryRound(force)
+    if isTestMode() then
+      s.tz, s.wq = cancelTimer(s.tz), {}
+      return 0, "test_mode"
+    end
+    if not isEnabled() then
+      return 0, "disabled"
+    end
+    if checkConflictReset() then
+      return 0, adapter.id .. "_conflict"
+    end
+    local now, queue = OS.Now(), s.wq
+    if not force and now >= s.dr and now - s.dr < 15 then
+      return 0, "cooldown"
+    end
+    if countRecentWdSends(now) >= 16 then
+      return 0, "rate_limit"
+    end
+    seedGossipFromHelperOnce()
+    local added, queuedKeys = A.fg(true)
+    if #queue < 120 then
+      local myRsUpper, myFac, myRealm, extra = detectRuleset():upper(), OS.PlayerFaction(), OS.PlayerRealm(), {}
+      for _, entry in pairs(pruneKnownDriversDb()) do
+        local name, key = resolveKnownDriverCandidate(entry, myRsUpper, myFac, myRealm)
+        local heardTs = key and s.ha[key]
+        if name and not queuedKeys[key]
+          and not (heardTs and now >= heardTs and now - heardTs < (force and 90 or 480))
+          and canProbeWhisperDriver(key, name, now)
+        then
+          extra[#extra + 1] = { name = name, key = key, ts = OS.Num(entry.ts, 0), isG = false }
+        end
+      end
+      table.sort(extra, sortNewestFirst)
+      for idx = 1, #extra do
+        if #queue >= 120 then
+          break
+        end
+        local key = extra[idx].key
+        if not queuedKeys[key] then
+          queuedKeys[key], queue[#queue + 1], added = true, extra[idx], added + 1
+        end
+      end
+    end
+    if #queue == 0 then
+      return 0
+    end
+    s.dr = now
+    if not s.tz then
+      pumpWdQueue()
+    end
+    return added
+  end
+
+  -- ==== Adapter Lifecycle & Public Outbound API ====
+
+  local isServerReady
+  local finishLoginSettle
+
+  function adapter:Init(adapterHost)
+    host = adapterHost
+    OS.RegisterPrefix(adapter.prefix)
+  end
+
+  function adapter:SetEnabled(on)
+    if on then
+      OS.RegisterPrefix(adapter.prefix)
+      s.ts = cancelTimer(s.ts)
+      OS.CancelPendingLeave(chanPrefixLower .. "*")
+      local prevChan = s.ch
+      resetBridgeState()
+      syncFactionChange(true)
+      s.nj, s.is, s.ca = 0, false, false
+      if not isTestMode() then
+        if checkConflictReset() then
+          s.ld, s.ly = false, false
+        else
+          if prevChan and getChanId(prevChan) > 0 then
+            s.ch = prevChan
+          end
+          if OS.PlayerFaction() ~= "" and isServerReady() then
+            s.ld, s.ly, s.ls = false, false, true
+            ensureConnected(true)
+          else
+            s.ld, s.ly, s.ls, s.ts = true, false, false, OS.After(8, finishLoginSettle)
+          end
+        end
+      end
+    else
+      local oldLive, oldNext, oldProbe = s.ch, s.nc, s.pc
+      cancelAllTimers(true)
+      resetBridgeState(true)
+      s.ld, s.ly, s.ls = false, false, false
+      A.l3(oldLive, oldNext, oldProbe)
+    end
+  end
+
+  local function countOnlineCrew(shift)
+    local crew = shift.onlineCrew
+    if type(crew) == "number" then
+      return math.floor(crew)
+    end
+    if type(crew) == "table" then
+      return #crew
+    end
+    local roster = OS.Driver and OS.Driver.rosterKeys
+    local savedCrew = OS.db and OS.db.driver and OS.db.driver.crew
+    local altKeyFn = OS.AltRealmlessKey
+    if type(roster) ~= "table" or type(savedCrew) ~= "table" then
+      return 0
+    end
+    local count, seen = 0, {}
+    for idx = 1, #savedCrew do
+      local key = toKey(savedCrew[idx])
+      if key ~= "" then
+        local altKey = type(altKeyFn) == "function" and altKeyFn(key)
+        local member = not (OS.IsSelf(key) or (altKey and OS.IsSelf(altKey)))
+          and (roster[key] or (altKey and roster[altKey]))
+        if member and member.online and not (seen[member] or seen[key]) then
+          seen[member], seen[key], seen[altKey or key], count = 1, 1, 1, count + 1
+        end
+      end
+    end
+    return count
+  end
+
+  -- Builds 35-field D beacon; leaves third-party priority/proof slots 25, 33, 34 empty.
+  function adapter.BuildBeaconFields(shift)
+    shift = type(shift) == "table" and shift or {}
+    local fields = {}
+    for idx = 1, 35 do
+      fields[idx] = ""
+    end
+    local mapId = math.floor(OS.Num(shift.mapID, 0))
+    local rsCode = rulesetCode(shift.ruleset)
+    local srvId = OS.ServerId() or nil
+    local rawState = OS.Str(shift.state, "open"):lower()
+    fields[1] = OS.Sanitize(shift.dest or "", 32)
+    if mapId > 0 then
+      fields[2] = tostring(mapId)
+      fields[3] = tostring(math.floor(OS.Num(shift.x, 0) * 1000 + 0.5))
+      fields[4] = tostring(math.floor(OS.Num(shift.y, 0) * 1000 + 0.5))
+    end
+    fields[5] = tostring(math.max(0, math.floor(OS.Num(shift.price, 0))))
+    fields[7] = VALID_STATES[rawState] and rawState or "paused"
+    fields[8] = tostring(math.min(3, math.max(1, 1 + countOnlineCrew(shift))))
+    local seats = OS.OptNum(shift.seats)
+    if seats ~= nil then
+      fields[9] = tostring(math.max(0, math.floor(seats)))
+    end
+    fields[10] = OS.Str(shift.faction, OS.PlayerFaction())
+    fields[11] = OS.VERSION
+    fields[13] = tostring(math.max(0, math.floor(OS.Num(shift.queue, 0))))
+    fields[14] = (s.oh > 0 and (OS.Now() - s.oh) <= 180) and "1" or ""
+    fields[15] = OS.Sanitize(shift.realm or OS.PlayerRealm(), 32)
+    fields[16] = "1"
+    fields[23] = OS.Sanitize(shift.note or "", 48)
+    fields[26] = tostring(nextOrderSeq())
+    local showSlot = s.sl and rawState ~= "paused" and not A.ou(OS.Now())
+      and (s.lk or (s.oe > 0 and (OS.Now() - s.oe) <= 600))
+    fields[27] = showSlot and tostring(s.sl) or ""
+    fields[29] = rsCode
+    fields[32] = (rsCode ~= "" and type(srvId) == "number") and (rsCode .. tostring(srvId)) or ""
+    return fields
+  end
+  A.bf = adapter.BuildBeaconFields
+
+  function A.tn(dest, clearQueuePos)
+    s.tc = cancelTimer(s.tc)
+    s.tk = cancelTimer(s.tk)
+    s.tp = cancelTimer(s.tp)
+    s.tx = cancelTimer(s.tx)
+    if clearQueuePos then
+      s.qp = {}
+    end
+    local wasSent, oldNext, oldMirrored, oldProbe = s.is, s.nc, s.nm, s.pc
+    s.is, s.em, s.np, s.ds, s.nl, s.et, s.s1, s.pb, s.ou = false, 0, 0, 0, 0, 0, 0, false, 0
+    s.pc, s.px, s.pp = nil, nil, nil
+    A.cn()
+    clearNextState()
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    if checkConflictReset() then
+      return false, adapter.id .. "_conflict"
+    end
+    A.lv(oldProbe)
+    A.lx(oldNext, oldMirrored, dest)
+    if not wasSent or not isLiveJoined() then
+      return false, "not_broadcasting"
+    end
+    return A.tx(s.ch, "X", buildCloseFields(dest))
+  end
+
+  function adapter:BroadcastShift(shift)
+    if type(shift) ~= "table" then
+      return false, "invalid"
+    end
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    if checkConflictReset() then
+      return false, adapter.id .. "_conflict"
+    end
+    if shift.warlockOpen == false then
+      if s.is then
+        self:CloseShift(shift)
+      end
+      return false, "warlock_disabled"
+    end
+    if math.floor(OS.Num(shift.price, 0)) < minPrice then
+      if s.is then
+        A.tn(shift.dest, false)
+      end
+      return false, "price_below_" .. adapter.id .. "_min"
+    end
+    if A.ou(OS.Now()) then
+      return false, "outage_rest"
+    end
+    local wasSent, fields = s.is, A.bf(shift)
+    local ok, res = A.tx(nil, "D", fields)
+    if ok then
+      s.is = true
+      if res == "test_mode" or (type(res) == "number" and res > 0) then
+        s.ba = OS.Now()
+      end
+      if type(res) == "number" and not isConflictLoaded() then
+        A.aw()
+      end
+      local prevNext, prevMirrored = s.nc, s.nm
+      if not s.nc and not s.pn and not s.te and not s.pc then
+        A.se(4)
+      elseif s.nc and not s.pn and not s.te and not s.pc and s.fo == 0 then
+        A.ev()
+      end
+      if hasSecondaryJoined()
+        and (not s.nm or (s.nc == prevNext and prevMirrored))
+        and (s.nv or (s.na > 0 and (OS.Now() - s.na) <= 660))
+      then
+        A.mr(fields)
+      end
+      if s.sl and s.sl > 1 then
+        s.s1 = 0
+        if not wasSent then
+          s.et = 0
+          s.nl = A.nl(0)
+          A.ed()
+        elseif not s.pc then
+          if (s.nl or 0) <= 0 then
+            s.nl = A.nl(0)
+            A.sd()
+          elseif OS.Now() >= s.nl then
+            if not A.td(false) then
+              A.sd()
+            end
+          elseif not s.tk then
+            A.sd()
+          end
+        end
+      elseif s.sl == 1 then
+        local now = OS.Now()
+        if s.s1 == 0 then
+          s.s1 = now
+        elseif (now - s.s1) >= 1800 then
+          s.ds = 0
+        end
+      end
+    end
+    return ok, res
+  end
+
+  function adapter:CloseShift(shift)
+    if not s.is and type(shift) == "table" and shift.price ~= nil and math.floor(OS.Num(shift.price, 0)) < minPrice then
+      s.qp = {}
+      return false, "price_below_" .. adapter.id .. "_min"
+    end
+    return A.tn(shift and shift.dest or "", true)
+  end
+
+  function adapter:Ping()
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    local chanOk, chanRes = A.tx(nil, "Q", A.bq())
+    local wdCount = self:WhisperDiscoveryRound(false)
+    return (chanOk or (type(wdCount) == "number" and wdCount > 0)) and true or false, chanRes
+  end
+
+  function adapter:BroadcastBounty(place, copper, minsLeft)
+    if isTestMode() then
+      return true, "test_mode"
+    end
+    if not isEnabled() then
+      return false, "disabled"
+    end
+    local amount = math.min(500000, math.max(0, math.floor(OS.Num(copper, 0))))
+    local fac = OS.PlayerFaction()
+    local dest = OS.Sanitize(place, 32)
+    if dest == "" then
+      return false, "place"
+    end
+    if fac == "" then
+      return false, "faction"
+    end
+    local mins = math.max(1, math.min(60, math.floor(OS.Num(minsLeft, amount == 0 and 1 or 30))))
+    local fields = { dest, tostring(amount), fac, tostring(mins) }
+    local chanOk, chanRes = A.tx(nil, "W", fields)
+    local now, myRsUpper, myRealm, targets = OS.Now(), detectRuleset():upper(), OS.PlayerRealm(), {}
+    for _, entry in pairs(pruneKnownDriversDb()) do
+      local name, key = resolveKnownDriverCandidate(entry, myRsUpper, fac, myRealm)
+      local heardTs = key and s.ha[key] or nil
+      if name and heardTs and now >= heardTs and (now - heardTs) <= 330
+        and not isBlocked(name, "driver") and not A.nf(key, now)
+      then
+        targets[#targets + 1] = { name = name, rec = heardTs, ts = OS.Num(entry.ts, 0) }
+      end
+    end
+    table.sort(targets, function(a, b)
+      return a.rec ~= b.rec and a.rec > b.rec or a.ts > b.ts
+    end)
+    local whisperSent = 0
+    for idx = 1, math.min(6, #targets) do
+      if sendWhisper(targets[idx].name, "W", fields) then
+        whisperSent = whisperSent + 1
+      end
+    end
+    local totalSent = ((chanOk and type(chanRes) == "number") and chanRes or 0) + whisperSent
+    local sentAny = (chanOk or whisperSent > 0)
+    return sentAny and true or false, sentAny and totalSent or (chanRes or "no_channel")
+  end
+
+  function adapter:SendRequest(target, req)
+    local wireDest = (req.destWire and req.destWire ~= "") and req.destWire or nil
+    if not wireDest then
+      local seenDest = s.dd[toKey(target)]
+      if seenDest and seenDest ~= "" and req.dest and OS.Places and OS.Places.Normalize then
+        local _, normSeen = OS.Places.Normalize(seenDest)
+        local _, normReq = OS.Places.Normalize(req.dest)
+        if normSeen ~= "" and normSeen == normReq then
+          wireDest = seenDest
+        end
+      end
+    end
+    return sendWhisper(target, "R", { req.id, OS.Sanitize(wireDest or req.dest or "", 32), req.price or 0, "0", "0", OS.VERSION })
+  end
+
+  function adapter:SendAccept(target, reqId, price, eta)
+    return sendWhisper(target, "A", { reqId, price or 0, eta or 0 })
+  end
+
+  function adapter:SendDecline(target, reqId, reason)
+    if reqId then
+      s.qp[OS.Str(reqId, "")] = nil
+    end
+    local raw = OS.Str(reason, ""):lower()
+    local needle = raw ~= "" and ("," .. raw .. ",")
+    local mapped = needle
+      and ((",busy,full,closed,blocked,price,helper,crew,hold,group,invite,"):find(needle, 1, true) and raw
+        or ((",shards,manual,afk,dead,taxi,instance,combat,encounter,challenge,pvp,map,lockdown,paused,"):find(needle, 1, true) and "closed"))
+      or "busy"
+    return sendWhisper(target, "N", { reqId, mapped })
+  end
+
+  function adapter:SendCancel(target, reqId)
+    if reqId then
+      s.qp[OS.Str(reqId, "")] = nil
+    end
+    return sendWhisper(target, "C", { reqId })
+  end
+
+  function adapter:SendQueuePos(target, reqId, pos, eta, force)
+    local key, posInt = OS.Str(reqId, ""), math.floor(OS.Num(pos, 0))
+    if not force and key ~= "" and s.qp[key] == posInt then
+      return true
+    end
+    local ok, err = sendWhisper(target, "P", { reqId, posInt, math.floor(OS.Num(eta, 0)) })
+    if ok and key ~= "" then
+      if s.qp[key] == nil then
+        local count = 0
+        for _ in pairs(s.qp) do
+          count = count + 1
+        end
+        if count >= 50 then
+          s.qp = {}
+        end
+      end
+      s.qp[key] = posInt
+    end
+    return ok, err
+  end
+
+  function adapter:SendStage(target, reqId, stage, payee, crew)
+    stage = OS.Str(stage, "invited"):lower()
+    if stage == "ingroup" then
+      return true, "skipped"
+    end
+    if stage == "done" and reqId then
+      s.qp[OS.Str(reqId, "")] = nil
+    end
+    if stage == "portal" then
+      stage = "waiting"
+    end
+    local fields = { reqId, stage }
+    if payee or (type(crew) == "table" and #crew > 0) then
+      fields[3] = OS.Sanitize(payee or "", 64)
+      if type(crew) == "table" then
+        for idx = 1, math.min(6, #crew) do
+          fields[3 + idx] = OS.Sanitize(crew[idx], 64)
+        end
+      end
+    end
+    return sendWhisper(target, "S", fields)
+  end
+
+  function adapter:SendLanded(target, reqId)
+    return sendWhisper(target, "L", { reqId })
+  end
+
+  function adapter:SendSummonAccepted(target, reqId)
+    return sendWhisper(target, "Y", { reqId })
+  end
+
+  function adapter:Stats()
+    return {
+      rx = stats.rx,
+      tx = stats.tx,
+      dropped = stats.dropped,
+      seen = host and host.GetSightingCount(adapter.id) or 0,
+      channel = adapter.ActiveChannelName(),
+    }
+  end
+
+  -- ==== Peer Discovery, Packed Relay & Shared Whisper Arbitration ====
+
+  function A.bq()
+    local nonce, now = OS.NewId():sub(1, 4), OS.Now()
+    for tag, ts in pairs(s.ct) do
+      if now < ts or now - ts >= 30 then
+        s.ct[tag] = nil
+      end
+    end
+    s.ct[nonce] = now
+    return buildQueryFields(nil, nonce)
+  end
+
+  function A.cq(chan)
+    chan = chan or s.nc
+    if s.nq or shouldSuppressChannelOps() or isChanBlocked() or s.lg
+      or (A.wb and wuberScan.a) or not chan or not s.nc
+    then
+      return false
+    end
+    local lowerChan = chan:lower()
+    if lowerChan ~= s.nc:lower() or (s.ch and lowerChan == s.ch:lower()) or getChanId(chan) <= 0 then
+      return false
+    end
+    s.nq = true
+    local ok = A.tx(chan, "Q", A.bq())
+    if not ok or not s.nc or s.nc:lower() ~= lowerChan then
+      s.nq = false
+    end
+    return ok
+  end
+
+  -- Decodes a length-prefixed packed peer token (rejects secrets and flag == 3 entries).
+  function A.dp(token)
+    if OS.IsSecret(token) or type(token) ~= "string" or #token < 5 or #token > 60 then
+      return ""
+    end
+    local b1 = token:byte(1)
+    local code = (b1 >= 48 and b1 <= 57 and b1 - 48)
+      or (b1 >= 65 and b1 <= 90 and b1 - 55)
+      or (b1 >= 97 and b1 <= 122 and b1 - 61)
+    if not code or code > 55 then
+      return ""
+    end
+    local extraLen = math.floor(code / 8)
+    local flag = math.floor((code % 8) / 2)
+    return flag ~= 3
+      and #token >= 5 + extraLen
+      and token:byte(2) ~= 48
+      and not token:sub(2, 4 + extraLen):find("[^0-9A-Za-z]")
+      and (token:sub(5 + extraLen):match("^%s*(.-)%s*$") or "")
+      or ""
+  end
+
+  function A.ip(relayField)
+    local added, parsed = 0, 0
+    for token in OS.Str(relayField, ""):gmatch("[^,;]+") do
+      if parsed >= 8 then
+        break
+      end
+      local name = token:find("@", 1, true)
+        and A.dp(token:match("^([^@]+)@"))
+        or (token:match("^([^|:]+)") or ""):match("^%s*(.-)%s*$")
+        or ""
+      if #name >= 2 and name:find("[%a\128-\255]") then
+        parsed = parsed + 1
+        if addGossipName(name) then
+          added = added + 1
+        end
+      end
+    end
+    return added
+  end
+
+  function A.rv(key, rawName, verStr, st, now)
+    local entry, cleanVer = s.dv[key], OS.Str(verStr, "")
+    if not entry then
+      entry = {}
+      boundedInsert(s.dv, "vc", key, entry, 600, false, now)
+    end
+    if entry.s ~= cleanVer then
+      local maj, min, pat = cleanVer:gsub("%-.*$", ""):match("^(%d+)%.(%d+)%.?(%d*)$")
+      maj, min, pat = tonumber(maj), tonumber(min), tonumber(pat) or 0
+      entry.v = maj and (maj > 2 or (maj == 2 and (min > 6 or (min == 6 and pat >= 5)))) or false
+      entry.s = cleanVer
+    end
+    entry.n, entry.o, entry.ts = rawName, (st == "open"), now
+  end
+
+  function A.il(kind, parts, senderKey)
+    if kind == "I" then
+      return true
+    end
+    if (kind ~= "Z" and kind ~= "M") or OS.IsSecret(parts) or type(parts) ~= "table"
+      or OS.IsSecret(parts[3]) or OS.IsSecret(parts[5])
+    then
+      countDropped()
+      return false
+    end
+    local scope = OS.Str(parts[4], "")
+    local maxEntries = (kind == "Z") and 12 or 6
+    if (scope ~= "f" and scope ~= "c" and scope ~= "s") or (#parts - 6) > maxEntries or #OS.Str(parts[5], "") > 60 then
+      countDropped()
+      return false
+    end
+    if kind == "Z" then
+      local rawSlot = OS.Str(parts[3], "")
+      local slot = rawSlot:match("^[1-9]%d*$") and tonumber(rawSlot)
+      if slot and slot <= 400 then
+        A.ob(senderKey, slot, "WHISPER")
+      end
+    end
+    s.sp, stats.rx = true, stats.rx + 1
+    local added = 0
+    for idx = 7, #parts do
+      local entry, name = parts[idx], ""
+      if kind == "Z" then
+        name = A.dp(entry)
+      elseif not OS.IsSecret(entry) and type(entry) == "string" and #entry <= 100 then
+        local peerName, role, tail = entry:match("^([^:]+):([obpg]):%d+:%d+:[01](.*)$")
+        if peerName and role ~= "g" and (tail == "" or tail:match("^:%d%d?$")) then
+          name = peerName:match("^%s*(.-)%s*$") or ""
+        end
+      end
+      if #name >= 2 and name:find("[%a\128-\255]") and not OS.IsSelf(name) and addGossipName(name) then
+        added = added + 1
+      end
+    end
+    if added > 0 then
+      A.fg()
+    end
+    return true
+  end
+
+  function A.sq()
+    if shouldSuppressChannelOps() or isChanBlocked() or s.lg or not A.ui() then
+      return false
+    end
+    local now = OS.Now()
+    if (now >= s.tq and now - s.tq < 45) or (now >= s.wd and now - s.wd < 1) or countRecentWdSends(now) >= 16 then
+      return false
+    end
+    local tier1, tier2, tier3 = {}, {}, {}
+    for k, entry in pairs(s.dv) do
+      local heardTs, sentTs = s.ha[k], s.wt[k]
+      if entry.o and heardTs and now >= heardTs and now - heardTs <= 600
+        and not OS.IsSelf(entry.n) and not isBlocked(entry.n, "driver")
+        and not A.nf(k, now) and not (sentTs and now >= sentTs and now - sentTs < 60)
+      then
+        local bucket = entry.v and (s.sr[k] and tier1 or tier2) or tier3
+        bucket[#bucket + 1] = k
+      end
+    end
+    local pool = #tier1 > 0 and tier1 or (#tier2 > 0 and tier2 or tier3)
+    if #pool == 0 then
+      return false
+    end
+    table.sort(pool)
+    local targetKey = pool[1]
+    for idx = 1, #pool do
+      if pool[idx] > s.qk then
+        targetKey = pool[idx]
+        break
+      end
+    end
+    local fields = buildQueryFields("l")
+    if s.dd[targetKey] then
+      fields[8], fields[9], fields[10] = "", "", "1"
+    end
+    OS._suppressNotFoundUntil = math.max(OS.Num(OS._suppressNotFoundUntil, 0), now + 6)
+    local ok = sendWhisper(s.dv[targetKey].n, "Q", fields)
+    if ok then
+      s.tq, s.qk, s.wd, s.wt[targetKey], s.qt[targetKey], s.wl[#s.wl + 1] = now, targetKey, now, now, now, now
+    end
+    return ok and true or false
+  end
+
+  function A.np(chan, senderKey)
+    if s.lk then
+      return false
+    end
+    local lowerChan = chan:lower()
+    if lowerChan == "" or senderKey == "" then
+      return false
+    end
+    local peers = s.cp[lowerChan]
+    if not peers then
+      peers = {}
+      s.cp[lowerChan] = peers
+    end
+    peers[senderKey] = true
+    local count = 0
+    for _ in pairs(peers) do
+      count = count + 1
+      if count >= 2 then
+        return true
+      end
+    end
+    return false
+  end
+
+  function A.rw(senderFull, senderClean)
+    local shift = A.sh()
+    if not shift then
+      return
+    end
+    if OS.Driver.NoteRiderAsk then
+      OS.Driver.NoteRiderAsk()
+    end
+    local key, now = toKey(senderClean), OS.Now()
+    for k, ts in pairs(s.rt) do
+      if (now - ts) >= 60 then
+        s.rt[k] = nil
+      end
+    end
+    if key ~= "" and (now - (s.rt[key] or -999)) >= 10 and (now - s.wr) >= 2 then
+      if sendWhisper(senderFull, "D", A.bf(shift)) then
+        s.rt[key], s.wr = now, now
+      end
+    end
+  end
+
+  local function noteInboundTraffic(chatType, isSpecialChan, isLiveChan, now, roleFlag, chanDisplay, senderKey)
+    s.sp = true
+    if chatType == "CHANNEL" then
+      s.lf = 0
+      local activeChan = chanDisplay ~= "" and chanDisplay or s.ch
+      if activeChan and activeChan ~= "" then
+        s.jp[activeChan:lower()] = nil
+        if roleFlag and OS.NoteChanAct then
+          OS.NoteChanAct(adapter.id, activeChan, roleFlag, senderKey)
+        end
+      end
+      if not isSpecialChan and isLiveChan then
+        local recovered = (s.oh <= 0 or (now - s.oh) > 300)
+        s.oh = now
+        if recovered then
+          emitNetworksChanged()
+        end
+      end
+    end
+  end
+
+  -- Internal whisper-discovery correlation probe (preserved verbatim for peer bridge & test suites).
+  function adapter._wd(senderKey, tagOrKind)
+    if OS.IsSecret(tagOrKind) or OS.IsSecret(senderKey) then
+      return false
+    end
+    local now, key = OS.Now(), type(senderKey) == "string" and senderKey or ""
+    if tagOrKind == 1 then
+      local ts = key ~= "" and s.ha[key]
+      return ts and now >= ts and now - ts <= 600 and ts or false
+    end
+    if type(tagOrKind) == "string" then
+      if tagOrKind:byte(1) == 64 then
+        local ts = s.ct[tagOrKind:sub(2)]
+        return ts and now >= ts and now - ts < 30 and ts or false
+      end
+      local ts = key ~= "" and s.qt[key]
+      return ts and now >= ts and now - ts < 60 and ts or false
+    end
+    local ts = key ~= "" and s.wt[key]
+    return ts and now >= ts and now - ts < 60 and ts or false
+  end
+
+  -- Arbitrates shared WUBER whisper ownership between co-resident wuber and wyft bridges.
+  function A.ow(kind, reqId, senderKey, tagOrMode, rawPrice)
+    local peer = host and peerBridgeId and host.Get(peerBridgeId) or nil
+    if kind == "R" or kind == "Q" then
+      if isConflictLoaded() then
+        return false
+      end
+      if peer and type(peer.IsConflictLoaded) == "function" and peer.IsConflictLoaded() then
+        local shift = A.sh()
+        if not shift then
+          return false
+        end
+        local price = OS.Num(rawPrice, 0)
+        return isPrimaryWhisperOwner and (kind == "Q" or price >= minPrice)
+          or (not isPrimaryWhisperOwner and math.floor(OS.Num(shift.price, 0)) < 10000 and (kind == "Q" or price < 10000))
+      end
+    end
+    if not peer or not host.IsEnabled(peer.id) then
+      return true
+    end
+    if kind == "A" or kind == "N" or kind == "P" or kind == "S" then
+      local active = OS.Rider and OS.Rider.active
+      return (active and active.adapterId == adapter.id) and true
+        or ((active and active.adapterId == peer.id) and false or isPrimaryWhisperOwner)
+    elseif kind == "C" or kind == "L" or kind == "Y" then
+      local queue = OS.Driver and OS.Driver.queue
+      if type(queue) == "table" then
+        for idx = 1, #queue do
+          if queue[idx] and queue[idx].id == reqId then
+            return queue[idx].adapterId == adapter.id
+          end
+        end
+      end
+      return isPrimaryWhisperOwner
+    elseif kind == "R" or kind == "Q" then
+      if OS.Driver and OS.Driver.IsBroadcasting and OS.Driver.IsBroadcasting() then
+        local shift = OS.Driver.GetShift and OS.Driver.GetShift()
+        if type(shift) == "table" and shift.warlockOpen ~= false then
+          local shiftPrice = math.floor(OS.Num(shift.price, 0))
+          if minPrice > 0 and shiftPrice < minPrice then
+            return false
+          end
+          if not isPrimaryWhisperOwner and shiftPrice < 10000 then
+            return true
+          end
+        end
+      end
+      if kind == "R" then
+        local joined = isLiveJoined()
+        local peerFacts = type(peer.ReachFacts) == "function" and peer.ReachFacts() or nil
+        local peerJoined = peerFacts and peerFacts.joined
+        if joined ~= peerJoined then
+          return joined and true or false
+        end
+      end
+      return isPrimaryWhisperOwner
+    end
+    local selfTs = adapter._wd(senderKey, tagOrMode)
+    local peerTs = peer and type(peer._wd) == "function" and peer._wd(senderKey, tagOrMode) or false
+    if selfTs or peerTs then
+      return selfTs and (not peerTs or selfTs > peerTs or (selfTs == peerTs and isPrimaryWhisperOwner)) or false
+    end
+    if tagOrMode == "" then
+      return not (peer and type(peer._wd) == "function" and peer._wd(senderKey, 1) and not adapter._wd(senderKey, 1))
+        and isPrimaryWhisperOwner
+    end
+    return type(tagOrMode) ~= "string" and isPrimaryWhisperOwner
+  end
+
+  -- ==== Inbound Packet Sub-Handlers & Message Dispatcher ====
+
+  function A.onD(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, isNextChan, isProbeChan, now)
+    if not isSelf and isBlocked(senderFull, "driver") then
+      countDropped()
+      return
+    end
+    local srvClaim = OS.Str(parts[34], "")
+    if not isSelf and srvClaim ~= "" then
+      OS.NoteServerClaim(senderKey, srvClaim)
+    end
+    local myRs, peerRs = rulesetCode(), OS.Str(parts[31], ""):upper()
+    if peerRs == "" and type(OS.ParseRuleset) == "function" then
+      local parsed = OS.ParseRuleset(parts[17])
+      if parsed ~= "" then
+        peerRs = rulesetCode(parsed)
+      end
+    end
+    local sameSrv = srvClaim ~= "" and OS.SameServerClaim(srvClaim)
+    if not isSelf and myRs ~= "" and peerRs ~= "" and peerRs:match("^[A-J]$") and peerRs ~= myRs and not sameSrv then
+      OS.NoteOtherRuleset(senderClean)
+      countDropped()
+      return
+    end
+    if not isSelf and ((myRs ~= "" and peerRs == myRs) or sameSrv) then
+      OS.ClearOtherRuleset(senderClean)
+    end
+    local myFac, peerFac = OS.PlayerFaction(), parts[12]
+    peerFac = (peerFac == "H" or peerFac == "A") and peerFac or OS.Str(peerFac, ""):upper():sub(1, 1)
+    if (peerFac ~= "H" and peerFac ~= "A") or myFac == "" or peerFac ~= myFac then
+      countDropped()
+      return
+    end
+    local dest, price = OS.Sanitize(parts[3] or "", 32), parseStrictCopper(parts[7])
+    if dest == "" or price == nil or price < 0 or price > 999999999 or not acceptSenderOrder(senderKey, parts[28], false) then
+      countDropped()
+      return
+    end
+    local rawState = OS.Str(parts[9], ""):lower()
+    local st = VALID_STATES[rawState] and rawState or "paused"
+    local seats = (parts[11] and parts[11] ~= "") and OS.OptNum(parts[11]) or nil
+    if not isSelf then
+      noteInboundTraffic(
+        chatType, isSpecialChan, isLiveChan, now,
+        st ~= "offline" and not OS.IsOtherRuleset(senderFull) and "d",
+        chanDisplay, senderKey
+      )
+    end
+    -- Discard unsupported third-party priority and proof flags; only count telemetry stats.
+    countNonZeroStat(parts[27], "ignoredVigFlags")
+    countNonZeroStat(parts[36], "ignoredVigProofs")
+    stats.rx = stats.rx + 1
+    local mapId = (parts[4] and parts[4] ~= "") and math.floor(OS.Num(parts[4], 0)) or 0
+    local aheadQ = (parts[30] and parts[30] ~= "") and math.max(0, math.floor(OS.Num(parts[30], 0))) or 0
+    if st == "offline" then
+      s.ps[senderKey], s.dd[senderKey], s.sr[senderKey], s.dv[senderKey] = nil, nil, nil, nil
+    end
+    local buf = A.sb
+    buf.name, buf.rawName, buf.dest, buf.destWire, buf.mapID = senderClean, senderFull, dest, dest, mapId
+    buf.x = (mapId > 0 and parts[5] and parts[5] ~= "") and (OS.Num(parts[5], 0) / 1000) or 0
+    buf.y = (mapId > 0 and parts[6] and parts[6] ~= "") and (OS.Num(parts[6], 0) / 1000) or 0
+    buf.price, buf.state = price, st
+    buf.seats = seats and math.max(0, math.floor(seats)) or nil
+    buf.faction = peerFac
+    buf.queue = math.max(OS.Num(parts[15], 0), aheadQ)
+    buf.note = parts[25] or ""
+    local accepted = host.ReportDriver(adapter.id, buf)
+    if accepted and st ~= "offline" and not isSelf then
+      recordKnownDriver(senderClean, senderFull, chatType == "WHISPER")
+      boundedInsert(s.dd, "dc", senderKey, dest, 900, false, now)
+      A.rv(senderKey, senderFull, parts[13], st, now)
+      if parts[37] and parts[37] ~= "" and A.ip(parts[37]) > 0 then
+        A.fg()
+      end
+      local hopped = (st == "open" and parts[29] and parts[29] ~= "")
+        and A.ob(senderKey, parts[29], chatType, price)
+        or false
+      if chatType == "CHANNEL" and not isSpecialChan and not isNextChan and not isProbeChan and not hopped then
+        adoptJoinedChan(chanDisplay)
+      end
+    end
+  end
+
+  function A.onX(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, now)
+    local rawOrd = (parts[28] and parts[28] ~= "") and parts[28] or parts[4]
+    if (not isSelf and isBlocked(senderFull, "driver")) or not acceptSenderOrder(senderKey, rawOrd, true) then
+      countDropped()
+      return
+    end
+    if not isSelf then
+      noteInboundTraffic(chatType, isSpecialChan, isLiveChan, now)
+    end
+    stats.rx = stats.rx + 1
+    s.ps[senderKey], s.dd[senderKey], s.sr[senderKey], s.dv[senderKey] = nil, nil, nil, nil
+    if isSelf then
+      if not isTestMode() and not isConflictLoaded() and isDriving() and (now - s.sc) >= 30 then
+        s.sc = now
+        A.bc()
+      end
+      return
+    end
+    host.RemoveDriver(adapter.id, senderClean)
+  end
+
+  function A.onQ(parts, chatType, isSpecialChan, isGroupChat, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, isNextChan, isProbeChan, now)
+    if not isSelf and isBlocked(senderFull, "rider") then
+      countDropped()
+      return
+    end
+    if not isSelf then
+      noteInboundTraffic(chatType, isSpecialChan, isLiveChan, now, "r", chanDisplay, senderKey)
+    end
+    stats.rx = stats.rx + 1
+    if chatType == "CHANNEL" and not isSelf and not isSpecialChan and not isNextChan and not isProbeChan
+      and A.np(chanDisplay ~= "" and chanDisplay or (s.ch or ""), senderKey)
+    then
+      adoptJoinedChan(chanDisplay)
+    end
+    -- Discard unsupported third-party priority flag on Q; only count telemetry stat.
+    countNonZeroStat(parts[5], "ignoredVigFlags")
+    if not isTestMode() and not isConflictLoaded() and isDriving() and not isSelf then
+      local nonce = type(parts[10]) == "string" and parts[10]:match("^(%w%w%w%w)2?$") or nil
+      local isRelayNonce = (nonce ~= nil and #parts[10] == 5)
+      if chatType == "WHISPER" or isGroupChat then
+        A.rw(senderFull, senderClean)
+      elseif nonce and not isRelayNonce and not isSpecialChan and A.rq(senderFull, senderKey, now) then
+        return
+      elseif not isNextChan and not isProbeChan and (now - s.ba) >= 15 and not s.tc then
+        s.tc = OS.After(0.5 + math.random() * 2.5, function()
+          s.tc = nil
+          if not isTestMode() and not isConflictLoaded() and isEnabled() and isDriving() and (OS.Now() - s.ba) >= 15 then
+            A.bc()
+          end
+        end)
+      end
+    end
+  end
+
+  function A.onK(parts, senderFull, isSelf)
+    if isSelf or isBlocked(senderFull, "driver") then
+      countDropped()
+      return
+    end
+    s.sp, stats.rx = true, stats.rx + 1
+    local added = 0
+    for idx = 3, math.min(10, #parts) do
+      local entry = OS.Str(parts[idx], ""):match("^%s*(.-)%s*$") or ""
+      if entry ~= "" then
+        local peerName, scoreStr = entry:match("^(.-):(%-?%d+%.?%d*)$")
+        local ok = true
+        if peerName then
+          local score = OS.Num(scoreStr, 10)
+          if score < 0 or score >= 10 then
+            ok = false
+          else
+            entry = peerName
+          end
+        elseif entry:find(":", 1, true) then
+          ok = false
+        end
+        if ok and addGossipName(entry) then
+          added = added + 1
+        end
+      end
+    end
+    if added > 0 then
+      A.fg()
+    end
+  end
+
+  function A.onW(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderKey, isSelf, isLiveChan, now)
+    if not isSelf and isBlocked(senderFull, "rider") then
+      countDropped()
+      return
+    end
+    local dest = OS.Sanitize(parts[3] or "", 32)
+    local copper = OS.OptNum(parts[4])
+    local fac = OS.Str(parts[5], ""):upper():sub(1, 1)
+    if dest == "" or copper == nil or copper < 0 or copper > 500000
+      or (fac ~= "H" and fac ~= "A") or fac ~= OS.PlayerFaction()
+    then
+      countDropped()
+      return
+    end
+    if not isSelf then
+      noteInboundTraffic(chatType, isSpecialChan, isLiveChan, now, "r", chanDisplay, senderKey)
+    end
+    stats.rx = stats.rx + 1
+  end
+
+  function A.onWh(kind, parts, senderFull, senderClean, senderKey, isSelf)
+    if kind == "Z" or kind == "M" or kind == "I" then
+      if kind ~= "I" and (isSelf or isBlocked(senderFull, "driver")) then
+        countDropped()
+        return
+      end
+      A.il(kind, parts, senderKey)
+      return
+    end
+    local reqId = parts[3]
+    if type(reqId) ~= "string" or #reqId ~= 6 or reqId:find("[^A-Za-z]") then
+      countDropped()
+      return
+    end
+    local countRx, rideEv = true, nil
+    if kind == "R" then
+      if isConflictLoaded() or (not isSelf and isBlocked(senderFull, "rider")) then
+        countDropped()
+        return
+      end
+      host.OnIncomingRequest(adapter.id, {
+        id = reqId,
+        rider = senderClean,
+        rawRider = senderFull,
+        dest = parts[4] or "",
+        price = OS.Num(parts[5], 0),
+        version = parts[8] or "",
+      })
+    elseif kind == "A" then
+      if not isSelf and isBlocked(senderFull, "driver") then
+        countDropped()
+        return
+      end
+      rideEv = { price = parseStrictCopper(parts[4]), eta = OS.Num(parts[5], 0) }
+    elseif kind == "N" then
+      if not isSelf and isBlocked(senderFull, "driver") then
+        countDropped()
+        return
+      end
+      local reason = OS.Sanitize(parts[4] or "busy", 32)
+      rideEv = { reason = reason ~= "" and reason or "busy" }
+    elseif kind == "C" then
+      s.qp[reqId], rideEv = nil, {}
+    elseif kind == "P" then
+      rideEv = { pos = OS.Num(parts[4], 0), eta = OS.Num(parts[5], 0) }
+    elseif kind == "S" then
+      if not isSelf and isBlocked(senderFull, "driver") then
+        countDropped()
+        return
+      end
+      local stage = OS.Str(parts[4], ""):lower()
+      if stage == "waiting" then
+        stage = "portal"
+      elseif stage == "crew" then
+        stage = "gift"
+      end
+      local isFree = (stage == "gift" and OS.Str(parts[5], ""):lower() == "g") or nil
+      local payee = (not isFree and parts[5]) and cleanName(parts[5]) or ""
+      local crew = nil
+      for idx = 6, 11 do
+        if parts[idx] and parts[idx] ~= "" then
+          local member = cleanName(parts[idx])
+          if member ~= "" then
+            crew = crew or {}
+            crew[#crew + 1] = member
+          end
+        end
+      end
+      rideEv = { stage = stage, free = isFree, payee = payee ~= "" and payee or nil, crew = crew }
+    elseif kind == "L" or kind == "Y" then
+      rideEv = {}
+    elseif kind == "T" then
+      return
+    else
+      countRx = false
+      countDropped()
+    end
+    if rideEv then
+      rideEv.kind, rideEv.id, rideEv.from = kind, reqId, senderClean
+      host.OnRideEvent(adapter.id, rideEv)
+    end
+    if countRx then
+      if not isSelf then
+        s.sp = true
+      end
+      stats.rx = stats.rx + 1
+    end
+  end
+
+  function adapter.HandleMessage(rawMsg, rawChatType, rawSender, rawChanName)
+    if not isEnabled() then
+      return
+    end
+    syncFactionChange()
+    if OS.IsSecret(rawMsg) then
+      countDropped()
+      return
+    end
+    local msg = OS.Str(rawMsg, "")
+    if msg == "" or #msg > 255 then
+      if msg ~= "" then
+        countDropped()
+      end
+      return
+    end
+    local chatType = (not OS.IsSecret(rawChatType) and (rawChatType == "CHANNEL" or rawChatType == "WHISPER"))
+      and rawChatType
+      or OS.Str(rawChatType, ""):upper()
+    local chanDisplay, chanLower, isSpecialChan = "", "", false
+    if chatType == "CHANNEL" then
+      if OS.IsSecret(rawChanName) then
+        countDropped()
+        return
+      end
+      chanDisplay = stripChannelNum(rawChanName)
+      chanLower = chanDisplay:lower()
+      if (chanPrefixLower == "wuber" and chanLower:sub(1, 4) == "wyft")
+        or (chanPrefixLower == "wyft" and chanLower:sub(1, 5) == "wuber")
+      then
+        return
+      end
+    end
+    local parts = OS.Split(msg, "~")
+    local kind, proto = parts[1], OS.Num(parts[2], 0)
+    if not kind or proto ~= OS.PROTO then
+      countDropped()
+      return
+    end
+    local senderFull = fullName(rawSender)
+    local senderClean = cleanName(senderFull)
+    if senderClean == "" then
+      countDropped()
+      return
+    end
+    local isGroupChat = (chatType == "GUILD" or chatType == "PARTY" or chatType == "RAID")
+    local validTransport = ((kind == "D" or kind == "X" or kind == "W" or kind == "VG")
+      and (chatType == "CHANNEL" or chatType == "WHISPER"))
+      or (kind == "Q" and (chatType == "CHANNEL" or chatType == "WHISPER" or isGroupChat))
+      or (kind == "K" and (chatType == "WHISPER" or isGroupChat))
+      or (chatType == "WHISPER")
+    if not validTransport then
+      countDropped()
+      return
+    end
+    local isSelf, senderKey = OS.IsSelf(senderFull), toKey(senderFull)
+    if chatType == "CHANNEL" then
+      isSpecialChan = (chanLower == legacyChan or chanLower:match(A.sp) ~= nil)
+      if A.wb and chanLower ~= "" and wuberScan.a and wuberScan.x[chanLower]
+        and (not s.ch or chanLower ~= s.ch:lower())
+      then
+        return
+      end
+      if chanDisplay == "" and not isPrimaryWhisperOwner and peerBridgeId and host.IsEnabled(peerBridgeId) then
+        return
+      end
+      if chanDisplay ~= "" and not isSpecialChan and not parseSlotChan(chanDisplay) then
+        countDropped()
+        return
+      end
+    elseif not A.ow(kind, parts[3], senderKey, (kind == "Z" or kind == "M") and (parts[6] or "") or nil, parts[5]) then
+      return
+    end
+    -- Discard third-party proof packets unconditionally without decoding.
+    if kind == "VG" then
+      countDropped()
+      if isSelf or not isBlocked(senderFull, "any") then
+        incStat("ignoredVigProofs")
+      end
+      return
+    end
+    local now = OS.Now()
+    pruneStateTables(now)
+    local isNextChan, isProbeChan, isLiveChan = false, false, false
+    if chatType == "CHANNEL" then
+      isNextChan = s.nc ~= nil and chanLower ~= "" and chanLower == s.nc:lower()
+      isProbeChan = s.pc ~= nil and chanLower ~= "" and chanLower == s.pc:lower()
+      isLiveChan = s.ch ~= nil and ((chanDisplay == "" and rawChanName == nil) or chanLower == s.ch:lower())
+    end
+    if isSelf and chatType == "CHANNEL" and not isSpecialChan then
+      if chanLower ~= "" then
+        s.jp[chanLower] = nil
+      end
+      if kind == "D" and isProbeChan then
+        A.fd(true)
+        return
+      end
+      if kind == "D" and isNextChan and s.fo > 0 and (now - s.fo) <= 12 then
+        A.po()
+        return
+      end
+      if (kind == "D" or kind == "Q") and isLiveChan then
+        local echoRecovered = (s.oe <= 0 or (now - s.oe) > 600)
+        s.oe, s.em, s.ou, s.lf = now, 0, 0, 0
+        s.tx = cancelTimer(s.tx)
+        A.fp()
+        if kind == "D" and isDriving() then
+          A.db()
+        end
+        if echoRecovered then
+          emitNetworksChanged()
+        end
+      end
+    end
+    if isNextChan and not isSelf and ((kind == "D" and parts[29] == tostring(s.ns)) or kind == "Q") then
+      s.na = now
+      if isDriving() and not isTestMode() and not isConflictLoaded() and (now - s.lm) >= 15 and not s.tm then
+        s.tm = OS.After(2, function()
+          s.tm = nil
+          A.mr()
+        end)
+      end
+    end
+    if chatType == "WHISPER" and not isSelf and senderKey ~= "" then
+      s.nf[senderKey] = nil
+      OS.ClearOtherRuleset(senderClean)
+    end
+    if kind == "D" then
+      A.onD(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, isNextChan, isProbeChan, now)
+    elseif kind == "X" then
+      A.onX(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, now)
+    elseif kind == "Q" then
+      A.onQ(parts, chatType, isSpecialChan, isGroupChat, chanDisplay, senderFull, senderClean, senderKey, isSelf, isLiveChan, isNextChan, isProbeChan, now)
+    elseif kind == "K" then
+      A.onK(parts, senderFull, isSelf)
+    elseif kind == "W" then
+      A.onW(parts, chatType, isSpecialChan, chanDisplay, senderFull, senderKey, isSelf, isLiveChan, now)
+    elseif chatType == "WHISPER" then
+      A.onWh(kind, parts, senderFull, senderClean, senderKey, isSelf)
+    end
+  end
+
+  -- ==== WoW Event Handlers & Periodic Maintenance ====
+
+  isServerReady = function()
+    if OS.PlayerFaction() == "" then
+      return false
+    end
+    return (OS.AreServerChannelsReady and OS.AreServerChannelsReady()) or (findJoinedSlot(false) ~= nil)
+  end
+
+  finishLoginSettle = function()
+    s.ts = cancelTimer(s.ts)
+    if OS.PlayerFaction() == "" then
+      s.ld, s.ly = true, false
+      return
+    end
+    s.ld, s.ly, s.ls = false, false, true
+    if not isTestMode() and isEnabled() and not checkConflictReset() then
+      ensureConnected(true)
+    end
+  end
+
+  local function resumeDeferredWork()
+    if isTestMode() or not isEnabled() then
+      return
+    end
+    syncFactionChange()
+    if isChanBlocked() or s.lg then
+      return
+    end
+    if #s.wq > 0 and not s.tz then
+      pumpWdQueue()
+    end
+    if s.nc and not s.nq and getChanId(s.nc) > 0 then
+      A.cq(s.nc)
+    end
+    if s.ld then
+      if isServerReady() and not s.ly then
+        s.ly, s.ts = true, cancelTimer(s.ts)
+        s.ts = OS.After(2, finishLoginSettle)
+      end
+      return
+    end
+    if not s.jd then
+      return
+    end
+    s.jd = false
+    if s.lk or s.ca or checkConflictReset() then
+      return
+    end
+    if isLiveJoined() then
+      if not s.tl then
+        armLockTimeout(s.ch, s.sl)
+      end
+    else
+      ensureConnected()
+    end
+  end
+
+  local function failWalkSlot(slot, shouldLeave, reason)
+    local chan = slotName(slot)
+    if not chan then
+      return
+    end
+    if s.jc and s.jc:lower() == chan:lower() then
+      s.jc, s.tj = nil, cancelTimer(s.tj)
+    end
+    advanceWalkSlot(chan, slot, shouldLeave, reason)
+  end
+
+  local function onChannelNotice(_, notice, _, _, chanDisplay, _, _, _, chanIdx, chanName)
+    if isTestMode() or not isEnabled() then
+      return
+    end
+    if isConflictLoaded() then
+      if not s.cd then
+        enterConflictSuppression()
+      end
+      return
+    end
+    local ev = OS.Str(notice, ""):upper()
+    if not REFUSAL_EVENTS[ev] and ev ~= "YOU_LEFT" and ev ~= "YOU_JOINED" and ev ~= "YOU_CHANGED" then
+      return
+    end
+    if (ev == "YOU_JOINED" or ev == "YOU_CHANGED") and OS.OptNum(chanIdx) == 0 then
+      return
+    end
+    if s.ca and ev == "YOU_LEFT" then
+      s.ca = false
+      if not s.cd then
+        s.mj = false
+      end
+      emitNetworksChanged()
+      if not s.ch and not s.lk and not s.ld then
+        scheduleNextWalkAttempt(false)
+      end
+    end
+    local token = resolveChannelToken(chanDisplay, chanName)
+    syncFactionChange()
+    local slot = (token ~= "") and parseSlotChan(token) or nil
+    if not slot then
+      if s.ld and ev == "YOU_JOINED" and isServerReady() and not s.ly then
+        s.ly, s.ts = true, cancelTimer(s.ts)
+        s.ts = OS.After(2, finishLoginSettle)
+      end
+      return
+    end
+    if s.ld and ev == "YOU_JOINED" then
+      s.ts, s.ld, s.ly, s.ls = cancelTimer(s.ts), false, false, true
+    end
+    local chan = slotName(slot)
+    if not chan then
+      return
+    end
+    local lowerChan = chan:lower()
+    expandScanLimit(slot)
+    if A.wb and isScanSuppressingChannel(lowerChan, ev == "YOU_LEFT") and (not s.ch or lowerChan ~= s.ch:lower()) then
+      return
+    end
+    if ev == "YOU_JOINED" or ev == "YOU_CHANGED" then
+      s.jp[lowerChan] = nil
+    end
+    local isProbe = (s.px ~= nil and s.px == slot)
+    local isNext = ((s.ns ~= nil and s.ns == slot) or (s.pq ~= nil and s.pq == slot))
+    local refusalKind = (ev == "WRONG_PASSWORD" or ev == "CHANNEL_PASSWORD_REQUEST" or ev == "BANNED") and "lock"
+      or (ev == "NOT_ALLOWED_IN_CHANNEL" and "refused" or false)
+    if isProbe then
+      if ev == "YOU_JOINED" or ev == "YOU_CHANGED" then
+        hideChan(chan)
+        A.pd(chan)
+        s.tp = cancelTimer(s.tp)
+        s.tp = OS.After(10, function()
+          s.tp = nil
+          if s.pc == chan then
+            A.fd(false, "silent")
+          end
+        end)
+        return
+      end
+      if ev == "YOU_LEFT" and (A.wg() or OS.WasRecentOwnLeave(chan, 2)) then
+        return
+      end
+      if refusalKind == "lock" then
+        hidePwd()
+      end
+      A.fd(false, refusalKind or "silent")
+      return
+    end
+    if isNext then
+      if ev == "YOU_JOINED" or ev == "YOU_CHANGED" then
+        local wasSame = (s.nc ~= nil and s.nc:lower() == lowerChan)
+        local voice = (s.pv or s.nv) and true or false
+        hideChan(chan)
+        A.cf(lowerChan)
+        s.nc, s.ns, s.pn, s.pq, s.nv, s.pv, s.te = chan, slot, nil, nil, voice, false, cancelTimer(s.te)
+        if not wasSame then
+          s.nq, s.nu = false, 0
+          if voice or not isDriving() then
+            s.np = OS.Now()
+          end
+        end
+        if voice and isDriving() and not s.nm then
+          A.mr()
+        end
+        if not s.nq then
+          A.cq(chan)
+        end
+        emitNetworksChanged()
+        return
+      end
+      if ev == "YOU_LEFT" and (A.wg() or OS.WasRecentOwnLeave(chan, 2)) then
+        return
+      end
+      if refusalKind == "lock" then
+        hidePwd()
+      end
+      if ev == "NOT_ALLOWED_IN_CHANNEL" then
+        s.pr[lowerChan] = true
+        if s.oe > 0 and s.oe >= s.ja then
+          A.fp()
+        end
+      end
+      A.fx(chan, slot, refusalKind, ev ~= "YOU_LEFT")
+      return
+    end
+    if ev == "YOU_JOINED" or ev == "YOU_CHANGED" then
+      s.ca = false
+      if checkConflictReset() then
+        return
+      end
+      if isLockedAndJoined() and s.sl ~= slot then
+        return
+      end
+      if s.sl ~= slot and isLiveJoined() and OS.WasRecentOwnLeave(chan, 2)
+        and (not s.jc or s.jc:lower() ~= lowerChan)
+      then
+        A.lv(chan)
+        return
+      end
+      local prevChan, prevSlot = s.rc or s.ch, s.sl
+      s.jc, s.rc, s.dp, s.tj, s.td = nil, nil, nil, cancelTimer(s.tj), cancelTimer(s.td)
+      if s.sl ~= slot then
+        s.ja = OS.Now()
+      end
+      s.ch, s.sl, s.ws, s.wi, s.mj, s.cd = chan, slot, slot, true, false, false
+      s.cu[lowerChan], s.ck[lowerChan], s.tw = nil, nil, cancelTimer(s.tw)
+      A.cf(lowerChan)
+      if s.ph == slot then
+        s.ph = nil
+      end
+      if slot == 1 and s.s1 == 0 then
+        s.s1 = OS.Now()
+      elseif slot > 1 then
+        s.s1 = 0
+        if isDriving() and (prevSlot == 1 or (s.nl or 0) <= 0) then
+          s.nl = A.nl(s.ds)
+          A.sd()
+        end
+      end
+      if ev == "YOU_JOINED" then
+        hideChan(chan)
+        leaveIfDifferent(prevChan, lowerChan)
+      end
+      if not s.lk then
+        armLockTimeout(s.ch, slot)
+        if s.lp ~= slot then
+          s.lp = slot
+          adapter:Ping()
+        end
+      end
+      if ev == "YOU_JOINED" then
+        if isDriving() then
+          A.bc()
+        elseif not s.nc then
+          A.se()
+        end
+      end
+      emitNetworksChanged()
+      return
+    end
+    if ev == "YOU_LEFT" and ((s.sl ~= nil and slot ~= s.sl) or (s.sl == nil and isInCooldown(lowerChan)) or A.wg()) then
+      return
+    end
+    if ev == "YOU_LEFT" and OS.WasRecentOwnLeave(chan, 2) then
+      if s.sl == slot and getChanId(chan) <= 0 then
+        s.ch, s.sl, s.lk, s.lp = nil, nil, false, nil
+        A.rp()
+        s.ws, s.nj = slot, 0
+        ensureConnected()
+        emitNetworksChanged()
+      end
+      return
+    end
+    if refusalKind == "lock" then
+      hidePwd()
+    end
+    failWalkSlot(slot, ev ~= "YOU_LEFT", refusalKind)
+  end
+
+  local function lockOutSlot(slot, chan, shouldLeave)
+    if s.px == slot then
+      A.fd(false, "lock")
+    elseif s.ns == slot or s.pq == slot then
+      A.fx(chan, slot, "lock", true)
+    else
+      failWalkSlot(slot, shouldLeave, "lock")
+    end
+  end
+
+  local function onChannelPasswordRequest(_, rawChan)
+    if shouldSuppressChannelOps() then
+      return
+    end
+    local slot = parseSlotChan(stripChannelNum(rawChan))
+    if not slot then
+      return
+    end
+    local chan = slotName(slot)
+    if A.wb and chan and isScanSuppressingChannel(chan:lower(), true)
+      and (not s.ch or chan:lower() ~= s.ch:lower())
+    then
+      return
+    end
+    hidePwd()
+    lockOutSlot(slot, chan, true)
+  end
+
+  local function onChannelNoticeUser(_, notice, targetPlayer, _, chanDisplay, _, _, _, _, chanName)
+    if shouldSuppressChannelOps() then
+      return
+    end
+    local ev = OS.Str(notice, ""):upper()
+    local isPwdChanged = (ev == "PASSWORD_CHANGED")
+    if not isPwdChanged and ev ~= "PLAYER_KICKED" and ev ~= "PLAYER_BANNED" and ev ~= "BANNED" then
+      return
+    end
+    local slot = parseSlotChan(resolveChannelToken(chanDisplay, chanName))
+    if not slot then
+      return
+    end
+    local chan = slotName(slot)
+    if A.wb and chan and isScanSuppressingChannel(chan:lower(), true)
+      and (not s.ch or chan:lower() ~= s.ch:lower())
+    then
+      return
+    end
+    if not isPwdChanged then
+      if OS.IsSecret(targetPlayer) then
+        return
+      end
+      local target = OS.Str(targetPlayer, "")
+      if target == "" or not OS.IsSelf(target) then
+        return
+      end
+    else
+      hidePwd()
+      if not (s.sl == slot or s.px == slot or s.ns == slot or s.pq == slot
+        or (s.jc and chan and s.jc:lower() == chan:lower()))
+      then
+        return
+      end
+    end
+    lockOutSlot(slot, chan, isPwdChanged)
+  end
+
+  -- Guarded by `not isConflictLoaded()` so standalone addon probes never evict drivers or flag cap hits.
+  local function onSystemMessage(_, rawMsg)
+    if not host or OS.IsSecret(rawMsg) or isTestMode() or not isEnabled() or isConflictLoaded() then
+      return
+    end
+    local msg = OS.Str(rawMsg, "")
+    if msg == "" then
+      return
+    end
+    if OS.IsChannelCapMessage(msg) then
+      if not (s.ch and getChanId(s.ch) > 0) then
+        markChannelCapHit()
+      else
+        A.cn()
+        OS.NoteChannelCapHit()
+        emitNetworksChanged()
+      end
+      return
+    end
+    local missingPlayer = OS.MatchPlayerNotFound(msg) or nil
+    if not missingPlayer then
+      return
+    end
+    local key = toKey(missingPlayer)
+    if key == "" then
+      return
+    end
+    local now = OS.Now()
+    pruneStateTables(now)
+    boundedInsert(s.nf, "ny", key, now + 360, 360, true, now)
+    s.gd[key], s.dd[key], s.sr[key], s.dv[key] = nil, nil, nil, nil
+    for idx = #s.wq, 1, -1 do
+      if s.wq[idx] and s.wq[idx].key == key then
+        table.remove(s.wq, idx)
+      end
+    end
+    host.RemoveDriver(adapter.id, missingPlayer)
+    if not host.IsEnabled("native") and (isPrimaryWhisperOwner or not (peerBridgeId and host.IsEnabled(peerBridgeId))) then
+      OS.Emit("DRIVER_UNREACHABLE", missingPlayer)
+    end
+  end
+
+  -- Register 12 per-instance WoW events + 15s periodic maintenance ticker.
+  OS.RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, msg, chatType, sender, _, _, chanIdx, chanName)
+    if not isTestMode() and OS.Str(prefix, "") == adapter.prefix then
+      adapter.HandleMessage(msg, chatType, sender, OS.ResolveAddonChan(chanIdx, chanName))
+    end
+  end)
+  OS.RegisterEvent("CHAT_MSG_CHANNEL_NOTICE", onChannelNotice)
+  OS.RegisterEvent("CHAT_MSG_CHANNEL_NOTICE_USER", onChannelNoticeUser)
+  OS.RegisterEvent("CHANNEL_PASSWORD_REQUEST", onChannelPasswordRequest)
+  OS.RegisterEvent("CHAT_MSG_SYSTEM", onSystemMessage)
+  for _, evName in ipairs({ "PLAYER_REGEN_ENABLED", "ADDON_RESTRICTION_STATE_CHANGED", "ZONE_CHANGED_NEW_AREA" }) do
+    OS.RegisterEvent(evName, resumeDeferredWork)
+  end
+  OS.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+    s.we = OS.Now()
+    resumeDeferredWork()
+  end)
+  -- Intentionally keeps s.tr (allRefusedTimer) alive across loading screens.
+  OS.RegisterEvent("LOADING_SCREEN_ENABLED", function()
+    s.lg = true
+    s.hl = (s.tl ~= nil)
+    s.hj = (s.tw ~= nil or s.tj ~= nil)
+    s.jc, s.rc = nil, nil
+    A.cn()
+    s.tl = cancelTimer(s.tl)
+    s.tw = cancelTimer(s.tw)
+    s.tj = cancelTimer(s.tj)
+    s.td = cancelTimer(s.td)
+    s.tx = cancelTimer(s.tx)
+    s.tf = cancelTimer(s.tf)
+    s.tk = cancelTimer(s.tk)
+    s.tp = cancelTimer(s.tp)
+    s.te = cancelTimer(s.te)
+    s.tm = cancelTimer(s.tm)
+  end)
+  OS.RegisterEvent("LOADING_SCREEN_DISABLED", function()
+    s.lg, s.we = false, OS.Now()
+    if isTestMode() or not isEnabled() then
+      s.hl, s.hj = false, false
+      return
+    end
+    if s.pc then
+      A.fd(false, "cap")
+    end
+    local hadLock, hadJoin = s.hl, s.hj
+    s.hl, s.hj = false, false
+    if not s.lk and not s.ca then
+      if hadLock and isLiveJoined() then
+        armLockTimeout(s.ch, s.sl)
+      elseif hadJoin then
+        scheduleNextWalkAttempt(false)
+      end
+    end
+    if isDriving() and not s.pc and s.sl and s.sl > 1 and not s.tk then
+      A.sd()
+    end
+    if not s.nc then
+      A.se(4)
+    end
+    resumeDeferredWork()
+  end)
+  OS.RegisterEvent("PLAYER_LOGIN", function()
+    if isTestMode() or not isEnabled() then
+      return
+    end
+    syncFactionChange(true)
+    if checkConflictReset() then
+      return
+    end
+    if isServerReady() then
+      finishLoginSettle()
+    else
+      s.ld, s.ly, s.ls, s.ts = true, false, false, cancelTimer(s.ts)
+      s.ts = OS.After(8, finishLoginSettle)
+    end
+  end)
+
+  OS.Every(15, function()
+    A.cx()
+    if A.ab() or not A.ui() or isChanBlocked() or s.lg or s.ld then
+      return
+    end
+    A.sq()
+    if next(s.gd) then
+      A.fg(true)
+    end
+    A.pk()
+    local now = OS.Now()
+    if now < s.dr or (now - s.dr) >= 60 then
+      adapter:WhisperDiscoveryRound(false)
+    end
+    if #s.wq > 0 and not s.tz then
+      pumpWdQueue()
+    end
+  end)
+
+  OS.AdapterHost.Register(adapter)
+  return adapter
+end
+
+-- ==== 12-Slot Wuber Diagnostic Scanner ====
+
+local function scheduleScanTimer(delay, fn)
+  local idx = #wuberScan.t + 1
+  wuberScan.t[idx] = OS.After(delay, function()
+    wuberScan.t[idx] = nil
+    if wuberScan.a then
+      fn()
+    end
+  end)
+end
+
+function OS.StopWuberScan(reason)
+  if not wuberScan.a then
+    OS.Print("No Wuber scan.")
+    return false
+  end
+  for idx, timer in pairs(wuberScan.t) do
+    cancelTimer(timer)
+    wuberScan.t[idx] = nil
+  end
+  local slotStats = OS.GetChannelSlotStats()
+  local rsLabel = wuberScan.r ~= "" and wuberScan.r or "Auto"
+  local joinedCount, activeCount, driverTotal, leftTemp = 0, 0, 0, 0
+  OS.Print("Wuber 12-slot scan " .. (reason or "complete (60s)") .. " [" .. rsLabel .. " " .. wuberScan.f .. "]:")
+  for slot = 1, 12 do
+    local bucket = wuberScan.s[slot]
+    if OS.GetChannelIdByName(bucket.n) > 0 then
+      bucket.j = true
+    elseif OS.IsChannelDisabled(bucket.n) then
+      bucket.d = true
+    end
+    if bucket.j then
+      joinedCount = joinedCount + 1
+    end
+    if bucket.mn > 0 then
+      activeCount = activeCount + 1
+      driverTotal = driverTotal + bucket.mn
+    end
+    local statusText = bucket.c and ("CAP (" .. slotStats.count .. "/" .. slotStats.cap .. ")")
+      or (bucket.r and OS.RefusalText(bucket.r))
+      or (bucket.d and not bucket.j and "Disabled slot")
+      or (bucket.j and "OK" or "Not joined")
+    local detailText = (bucket.j or bucket.mn > 0 or bucket.on > 0 or bucket.pn > 0)
+      and (" - " .. bucket.mn .. " " .. rsLabel .. " drv"
+        .. (#bucket.sm > 0 and (" (" .. table.concat(bucket.sm, ", ") .. ")") or "")
+        .. (bucket.on > 0 and (", " .. bucket.on .. " other-rs") or "")
+        .. (bucket.pn > 0 and (", " .. bucket.pn .. " peers") or ""))
+      or ""
+    OS.Print("#" .. slot .. " " .. bucket.n .. (bucket.p and " (active)" or "") .. ": " .. statusText .. detailText)
+  end
+  for lowerChan, chanName in pairs(wuberScan.x) do
+    wuberScan.l[lowerChan] = OS.Now() + 5
+    if OS.LeaveChan(chanName) then
+      leftTemp = leftTemp + 1
+    end
+  end
+  wuberScan.a, wuberScan.x, wuberScan.b = false, {}, {}
+  OS.Print("Summary: " .. joinedCount .. "/12 joined, " .. activeCount .. " active (" .. driverTotal .. " drv). Left " .. leftTemp .. " temp.")
+  return true
+end
+
+function OS.StartWuberScan()
+  local fac = OS.PlayerFaction()
+  local inTest = OS.IsTestMode()
+  local blocked = OS.InCombat() or OS.IsChanBlocked()
+  if inTest or blocked or (fac ~= "A" and fac ~= "H") or wuberScan.a then
+    OS.Print(inTest and "Off Test Mode." or (wuberScan.a and "Scan active." or "Blocked in combat/PvP."))
+    return false, inTest and "test_mode" or (wuberScan.a and "running" or (blocked and "restricted" or "no_faction"))
+  end
+  OS.RegisterPrefix("WUBER")
+  wuberScan.a, wuberScan.x, wuberScan.l = true, {}, {}
+  wuberScan.s, wuberScan.b, wuberScan.t = {}, {}, {}
+  wuberScan.f, wuberScan.r, wuberScan.c = fac, OS.DetectRuleset(), OS.RulesetCode()
+  local joinOrder = 0
+  for slot = 1, 12 do
+    local chanName = "Wuber" .. SLOT_WORDS[slot] .. fac
+    local lowerChan = chanName:lower()
+    local bucket = { n = chanName, md = {}, mn = 0, od = {}, on = 0, pr = {}, pn = 0, sm = {} }
+    wuberScan.s[slot], wuberScan.b[lowerChan] = bucket, bucket
+    if OS.GetChannelIdByName(chanName) > 0 then
+      bucket.p, bucket.j = true, true
+    elseif OS.IsChannelDisabled(chanName) then
+      bucket.p, bucket.d = true, true
+    else
+      joinOrder = joinOrder + 1
+      local function joinSlotNow()
+        if OS.IsChanBlocked() then
+          return
+        end
+        if OS.GetChannelSlotStats().full then
+          bucket.c = true
+          return
+        end
+        wuberScan.x[lowerChan] = chanName
+        local chanId, joinErr = OS.JoinChan(chanName)
+        if joinErr == "channel_cap" then
+          bucket.c, wuberScan.x[lowerChan] = true, nil
+        elseif joinErr == "restricted" then
+          wuberScan.x[lowerChan] = nil
+        elseif chanId and chanId > 0 then
+          bucket.j = true
+          OS.HideAddonChannel(chanName)
+        end
+      end
+      if joinOrder == 1 then
+        joinSlotNow()
+      else
+        scheduleScanTimer((joinOrder - 1) * 0.25, joinSlotNow)
+      end
+    end
+    scheduleScanTimer(3.5 + (slot - 1) * 0.25, function()
+      local chanId = OS.GetChannelIdByName(chanName)
+      if chanId > 0 then
+        bucket.j = true
+        OS.SendAddonMsg("WUBER", "Q~1~1~~~~~~" .. OS.VERSION .. "~" .. OS.NewId():sub(1, 4), "CHANNEL", chanId)
+      end
+    end)
+  end
+  scheduleScanTimer(60, function()
+    OS.StopWuberScan("complete (60s)")
+  end)
+  OS.Print("Scanning 12 Wuber slots (60s)...")
+  return true
+end
+
+-- Register 3 module-level WoW events for the diagnostic scanner.
+OS.RegisterEvent("CHAT_MSG_ADDON", function(_, prefix, msg, chatType, sender, _, _, chanIdx, chanName)
+  local bucket = wuberScan.a
+    and OS.Str(prefix, "") == "WUBER"
+    and OS.Str(chatType, ""):upper() == "CHANNEL"
+    and not OS.IsSecret(msg)
+    and wuberScan.b[stripChannelNum(OS.ResolveAddonChan(chanIdx, chanName)):lower()]
+  local text = bucket and OS.Str(msg, "") or ""
+  if text == "" or #text > 255 then
+    return
+  end
+  local parts = OS.Split(text, "~")
+  if not parts[1] or OS.Num(parts[2], 0) ~= OS.PROTO then
+    return
+  end
+  local full = OS.FullName(sender)
+  local clean, key = OS.CleanName(full), OS.Key(full)
+  if clean == "" or key == "" then
+    return
+  end
+  if OS.IsSelf(full) then
+    bucket.j = true
+    return
+  end
+  if parts[1] == "D" then
+    if OS.Str(parts[12], ""):upper():sub(1, 1) ~= wuberScan.f then
+      return
+    end
+    local srvClaim, peerRs = OS.Str(parts[34], ""), OS.Str(parts[31], ""):upper()
+    if peerRs == "" then
+      local parsed = OS.ParseRuleset(parts[17])
+      peerRs = parsed ~= "" and OS.RulesetCode(parsed)
+        or (srvClaim:match("^[A-Ja-j]%d+$") and srvClaim:sub(1, 1):upper() or "")
+    end
+    if wuberScan.c ~= "" and peerRs ~= "" and peerRs:match("^[A-J]$") and peerRs ~= wuberScan.c
+      and not (srvClaim ~= "" and OS.SameServerClaim(srvClaim))
+    then
+      if not bucket.od[key] then
+        bucket.od[key], bucket.on = true, bucket.on + 1
+      end
+    elseif not bucket.md[key] then
+      bucket.md[key], bucket.mn = true, bucket.mn + 1
+      if #bucket.sm < 3 then
+        bucket.sm[#bucket.sm + 1] = clean
+      end
+    end
+  elseif (parts[1] == "Q" or parts[1] == "X" or parts[1] == "W") and not bucket.pr[key] then
+    bucket.pr[key], bucket.pn = true, bucket.pn + 1
+  end
+end)
+
+OS.RegisterEvent("CHAT_MSG_CHANNEL_NOTICE", function(_, notice, _, _, chanDisplay, _, _, _, _, chanName)
+  local bucket = wuberScan.a and wuberScan.b[resolveChannelToken(chanDisplay, chanName):lower()]
+  local ev = bucket and OS.Str(notice, ""):upper()
+  if ev == "YOU_JOINED" or ev == "YOU_CHANGED" then
+    bucket.j = true
+    OS.HideAddonChannel(bucket.n)
+  elseif ev and REFUSAL_EVENTS[ev] then
+    bucket.r = ev
+    if ev == "WRONG_PASSWORD" or ev == "CHANNEL_PASSWORD_REQUEST" then
+      OS.HidePwd()
+    end
+  end
+end)
+
+OS.RegisterEvent("CHANNEL_PASSWORD_REQUEST", function(_, rawChan)
+  local bucket = wuberScan.a and wuberScan.b[stripChannelNum(rawChan):lower()]
+  if bucket then
+    bucket.r = "CHANNEL_PASSWORD_REQUEST"
+    OS.HidePwd()
+  end
+end)
+
+-- ==== Default Wuber Bridge Registration ====
+
+OS.CreateWuberCompatBridge({
+  id = "wuber",
+  label = "Wuber Bridge (WUBER)",
+  prefix = "WUBER",
+  chanPrefix = "Wuber",
+  legacyChan = "wubernet",
+  addonName = "Wuber",
+  minPrice = 10000,
+  useHelper = true,
+  liveDbKey = "wuberLiveChannel",
+  knownDbKey = "wuberKnownDrivers",
+  orderDbKey = "wuberOrderLast",
+  peerBridgeId = "wyft",
+  isPrimaryWhisperOwner = true,
+})

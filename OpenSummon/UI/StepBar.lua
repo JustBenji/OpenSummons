@@ -1,1 +1,524 @@
-local _,m=...local q=m.UITheme local h,A=q.SetVertex,q.IsVis local c,n,J,i,j,K,d,o,b=type,tonumber,math.min,math.floor,math.max,math.sin,false,true local k,f,l,p,r,w,s,a,t,v,x,e,y,z,B,C,D,E,F,u,G="BOTTOMRIGHT","TOPLEFT","CENTER","active","ARTWORK","OVERLAY","number","Join","table","arrived","Frame","Pay","string","LEFT","OnUpdate","Interface\\Cooldown\\star4","GameFontHighlightSmall","summon_accepted","purple","done","BACKGROUND"local g={}m.StepBar=g g.RIDER_LABELS={"Requested",a,"Accept",e,"Done"}g.DRIVER_LABELS={"Request",a,"Summon",e,"Finish"}g.MAGE_RIDER_LABELS={"Requested",a,"Scroll",e,"Done"}g.MAGE_DRIVER_LABELS={"Request",a,"Scroll",e,"Finish"}local L={edgeFile=q.WOW.tipBd,edgeSize=8,insets={left=2,right=2,top=2,bottom=2}}local a={purple={tint={.26,.58,.94,1},glow={.26,.58,.94,.45},caption={1,.86,.35,1},act={.18,.44,.84,1}},green={tint={.2,.85,.32,1},glow={.2,.85,.32,.45},caption={.65,.95,.7,1},act={.16,.68,.28,1}}}local e={w={1,1,1,1},dl={.25,.88,.35,1},al={1,.82,0,1},mn={.76,.72,.62,1},ml={.62,.58,.5,.9},da={.16,.58,.24,1},dr={.75,.65,.38,1},ar={1,.86,.35,1},ma={.18,.16,.14,1},mr={.48,.44,.38,.9}}local function I(a)return a~=b and a~=d and a~=""end local function H(a)return c(a)==y and(a:find"%u"and a:lower()or a)or""end local function M(b)if a[b]then return b,a[b]end if c(b)==y then local b=b:lower()if a[b]then return b,a[b]end end return F,a.purple end local function m(b,a)b:SetTextColor(a[1],a[2],a[3],a[4]or 1)end function g.ComputeProgress(a,b)local b,a=i(n(b)or 5),i(n(a)or 0)if b<=1 then return a>=1 and 1 or 0 end if a<=0 then return 0 end local a=(a-1)/(b-1)return a>1 and 1 or a end function g.RiderStep(a,d,e)if c(a)~=t then return 0,""end local a,c,b=H(a.stage),i(n(a.price)or 0),a.isMageScroll==o if a==u then return 5,"Done - finish"elseif a=="paid"then return 5,"Paid - thank & leave"elseif a==v then return c<=0 and 5 or 4,c<=0 and(b and"Free MageSS ride - thank & leave"or"Free ride - thank & leave")or"Pay summoner via trade"elseif I(e)then return 3,"Accept summon popup"elseif a==E then return 3,b and"Scroll cast - teleporting"or"Teleporting to destination"elseif a=="portal"then return 3,"Portal open - waiting clickers"elseif a=="summoning"then return 3,"Warlock casting summon"elseif a=="failed"then return 3,"Summon failed - waiting retry"elseif I(d)then return 2,"Accept group invite"elseif a=="ingroup"then return b and 3 or 2,b and"In group - use Scroll of Liminal Passage"or"In group - waiting for summon"elseif a=="invited"then return 2,"Invite sent - join group"elseif a=="accepted"then return 2,"Accepted - waiting invite"end return 1,"Summon requested"end function g.DriverStep(a,e)if c(a)~=t then return 0,""end local d,g,f=H(a.stage),i(n(a.price)or 0),a.isMageScroll==o local b=c(e)==t and e.open and e.reqId~=b and a.id~=b and e.reqId==a.id if d=="paid"then return 5,"Paid - click Thank & Finish"elseif d==v and g<=0 then return 5,f and"Free MageSS ride - click Finish"or(a.isQuickRide or a.adapterId=="sumunion"or a.adapterId=="wyft")and"Free ride - click Finish"or"Arrived - click Finish"elseif b then return 4,"Trading - verify & confirm"elseif d==v then return 4,"Waiting for trade & payment"elseif d==E then return 3,f and"Mage used scroll - teleporting"or"Rider accepted - teleporting"elseif d=="portal"then return 3,"Portal up - waiting accept"elseif d=="summoning"then return 3,"Casting - crew click portal"elseif d=="joined"then return 3,f and"In group - waiting for MageSS scroll"or"In group - click Summon"elseif d=="invited"then return 2,"Invited - waiting to join"elseif d=="accepted"then return 2,"Accepted - click Invite"end return 1,"Request received"end local function E(a,d)local d=c(d)==s and d>0 and d or a._width local n,e,h,c=a._height,a._stepCount,a._pillSize,a._compact local o,q=c and 12 or 18,c and 7 or 10 a._width=d a:SetSize(d,n)local m=i(h/2)local g=c and m+2 or j(m+6,J(34,i(d/(e*2))))local d,i=j(1,d-2*g),c and-i(n/2)or-(m+5)a._trackSpan,a._lastFillW=d,b a.trackMid:ClearAllPoints()a.trackMid:SetPoint(z,a,f,g,i)a.trackMid:SetSize(d,j(4,o-4))if a.classicTrackBg then a.classicTrackBg:ClearAllPoints()a.classicTrackBg:SetPoint(f,a.trackMid,f,-2,2)a.classicTrackBg:SetPoint(k,a.trackMid,k,2,-2)end a.trackFill:ClearAllPoints()a.trackFill:SetPoint(z,a,f,g,i)a.trackFill:SetHeight(q)local j=e>1 and d/(e-1)or 0 for d=1,e do local b=a.nodes[d]if b then local c=b.state==p and h+(c and 4 or 6)or h b:ClearAllPoints()b:SetPoint(l,a,f,g+j*(d-1),i)b:SetSize(c,c)end end end local function I(a,d,f,b,c)local d=b==p and f or d a:SetSize(d,d)if b==u then h(a.art,e.da)h(a.ring,e.dr)m(a.num,e.w)if a.label then m(a.label,e.dl)end a.glow:Hide()elseif b==p then h(a.art,c.act)h(a.ring,e.ar)m(a.num,e.w)if a.label then m(a.label,e.al)end h(a.glow,c.glow)a.glow:Show()else h(a.art,e.ma)h(a.ring,e.mr)m(a.num,e.mn)if a.label then m(a.label,e.ml)end a.glow:Hide()end end local function v(a)if a._pulseRunning then a._pulseRunning,a._pAcc=d,0 a:SetScript(B,b)end end local function e(a,b)if not A(a)then v(a)return end local b=(a._pAcc or 0)+(c(b)==s and b>0 and b<.25 and b or .016)if b<.05 then a._pAcc=b return end a._pulseT,a._pAcc=a._pulseT+b,0 local b=a.nodes[a.currentStep]if b and b.glow then b.glow:SetAlpha(.52+K(a._pulseT*3.6)*.2)end end local function H(a)if a.currentStep>0 and A(a)then if not a._pulseRunning then a._pulseRunning,a._pAcc=o,.05 a:SetScript(B,e)end else v(a)end end local function A(a,b)E(a,b)if a.progress>0 then local b=j(1,a._trackSpan*a.progress)a._lastFillW=b a.trackFill:SetWidth(b)a.trackFill:SetTexCoord(0,j(.05,a.progress),0,1)end end local function B(a,e,q,b,l)local e,k=i(n(e)or 0),a._stepCount if e<0 then e=0 elseif e>k then e=k end local f,i=M(b)local b=g.ComputeProgress(e,k)a.currentStep,a.progress,a.accent=e,b,f if a._lastFillAccent~=f then a._lastFillAccent=f h(a.trackFill,i.tint)a.trackTip:SetVertexColor(i.tint[1],i.tint[2],i.tint[3],.9)end if b>0 then local c=j(1,a._trackSpan*b)if a._lastFillW~=c or a._lastProgress~=b then a._lastFillW,a._lastProgress=c,b a.trackFill:SetWidth(c)a.trackFill:SetTexCoord(0,j(.05,b),0,1)end if not a._fillShown then a._fillShown=o a.trackFill:Show()end local b=b<1 if a._tipShown~=b then a._tipShown=b if b then a.trackTip:Show()else a.trackTip:Hide()end end else a._lastProgress,a._lastFillW=0,0 if a._fillShown~=d then a._fillShown=d a.trackFill:Hide()end if a._tipShown~=d then a._tipShown=d a.trackTip:Hide()end end local g,h=c(q)==t,a._pillSize+(a._compact and 4 or 6)for c=1,k do local b=a.nodes[c]if b then if g and b.label then local a=q[c]or""if b._lastLabel~=a then b._lastLabel=a b.label:SetText(a)end end local c=e>0 and c<e and u or e>0 and c==e and p or"upcoming"if b._lastState~=c or c==p and b._lastAccent~=f then b._lastState,b._lastAccent,b.state=c,f,c I(b,a._pillSize,h,c,i)end end end H(a)local b=c(l)==y and l or""a.captionText=b if b~=""then if a._lastCaption~=b then a._lastCaption=b a.caption:SetText(b)end if a._lastCapAccent~=f then a._lastCapAccent=f m(a.caption,i.caption)end if not a._capShown then a._capShown=o a.caption:Show()end else if a._lastCaption~=""then a._lastCaption=""a.caption:SetText""end if a._capShown~=d then a._capShown=d a.caption:Hide()end end end function g.Create(o,a,g,j)local e=CreateFrame if c(e)~="function"then return b end local m=c(a)==s and a>0 and a or 280 local n,g=c(g)==s and g>=2 and i(g)or 5,not not j local c,j,i=g and 34 or 58,g and 22 or 28,q.WOW local a=e(x,b,o or UIParent)a._width,a._height,a._stepCount,a._compact,a._pillSize=m,c,n,g,j a._pulseT,a._pulseRunning,a.currentStep,a.progress,a.accent,a.captionText,a.nodes=0,d,0,0,F,"",{}a:EnableMouse(d)local o,c=a.GetFrameLevel and a:GetFrameLevel()or 1,e(x,b,a,"BackdropTemplate")if c.EnableMouse then c:EnableMouse(d)end if c.SetFrameLevel and a.GetFrameLevel then c:SetFrameLevel(o+1)end if c.SetBackdrop then c:SetBackdrop(L)c:SetBackdropBorderColor(.65,.56,.38,.95)end a.classicTrackBg=c local c=a:CreateTexture(b,G,b,1)c:SetTexture(i.statusBar)h(c,{.16,.13,.09,1})a.trackMid=c local h=a:CreateTexture(b,r,b,0)h:SetTexture(i.statusBar)a.trackFill=h local c=a:CreateTexture(b,r,b,2)c:SetTexture(C)c:SetBlendMode"ADD"local p=g and 16 or 22 c:SetSize(p,p)c:SetPoint(l,h,"RIGHT",0,0)a.trackTip=c local c=a:CreateFontString(b,w,D)c:SetPoint("BOTTOMLEFT",a,f,0,2)c:SetPoint(k,a,"TOPRIGHT",0,2)c:SetJustifyH(z)c:SetWordWrap(d)a.caption=c local p=g and"GameFontNormalSmall"or"GameFontNormal"for h=1,n do local c=e(x,b,a)c:EnableMouse(d)c:SetFrameLevel(o+2)local e=c:CreateTexture(b,G,b,-1)e:SetPoint(l,c,l,0,0)e:SetSize(j+16,j+16)e:SetTexture(C)e:SetBlendMode"ADD"c.glow=e local e=c:CreateTexture(b,r,b,0)e:SetTexture(i.mmBg)e:SetPoint(f,c,f,0,0)e:SetPoint(k,c,k,0,0)c.art=e local e=c:CreateTexture(b,r,b,2)e:SetTexture(i.goldRing)e:SetPoint(f,c,f,-2,2)e:SetPoint(k,c,k,2,-2)c.ring=e local e=c:CreateFontString(b,w,p)e:SetPoint(l,c,l,0,0)e:SetText(tostring(h))if e.SetShadowColor then e:SetShadowColor(0,0,0,.95)end if e.SetShadowOffset then e:SetShadowOffset(1,-1)end c.num=e if not g then local a=c:CreateFontString(b,w,D)a:SetPoint("TOP",c,"BOTTOM",0,-4)a:SetJustifyH(l)a:SetWordWrap(d)a:SetText""c.label=a end a.nodes[h]=c end a.Layout,a.SetState=A,B a:HookScript("OnShow",H)a:HookScript("OnHide",v)E(a,m)return a end
+local _, OS = ...
+
+-- ==== Module Header & Label Presets ====
+
+local UITheme = OS.UITheme
+-- Captured once at file load, matching the frozen v0.5.2 behavior.
+local setVertex, isVis = UITheme.SetVertex, UITheme.IsVis
+
+local StepBar = {}
+OS.StepBar = StepBar
+
+-- Five-step label presets shown under each node (non-compact bars only).
+StepBar.RIDER_LABELS = { "Requested", "Join", "Accept", "Pay", "Done" }
+StepBar.DRIVER_LABELS = { "Request", "Join", "Summon", "Pay", "Finish" }
+StepBar.MAGE_RIDER_LABELS = { "Requested", "Join", "Scroll", "Pay", "Done" }
+StepBar.MAGE_DRIVER_LABELS = { "Request", "Join", "Scroll", "Pay", "Finish" }
+
+-- Thin tooltip border drawn around the track; applied once per bar in Create.
+local TRACK_BACKDROP = {
+  edgeFile = UITheme.WOW.tipBd,
+  edgeSize = 8,
+  insets = { left = 2, right = 2, top = 2, bottom = 2 },
+}
+
+-- Only "purple" and "green" exist; every other accent (including "gold" and
+-- "blue") falls back to "purple" in resolveAccent.
+local ACCENTS = {
+  purple = {
+    tint = { 0.26, 0.58, 0.94, 1 },
+    glow = { 0.26, 0.58, 0.94, 0.45 },
+    caption = { 1, 0.86, 0.35, 1 },
+    act = { 0.18, 0.44, 0.84, 1 },
+  },
+  green = {
+    tint = { 0.2, 0.85, 0.32, 1 },
+    glow = { 0.2, 0.85, 0.32, 0.45 },
+    caption = { 0.65, 0.95, 0.7, 1 },
+    act = { 0.16, 0.68, 0.28, 1 },
+  },
+}
+
+-- Node palette. Prefixes: d = done, a = active, m = upcoming (muted).
+-- Suffixes: l = label, a = art, r = ring, n = number; w = white number text.
+local NODE_COLORS = {
+  w = { 1, 1, 1, 1 },
+  dl = { 0.25, 0.88, 0.35, 1 },
+  al = { 1, 0.82, 0, 1 },
+  mn = { 0.76, 0.72, 0.62, 1 },
+  ml = { 0.62, 0.58, 0.5, 0.9 },
+  da = { 0.16, 0.58, 0.24, 1 },
+  dr = { 0.75, 0.65, 0.38, 1 },
+  ar = { 1, 0.86, 0.35, 1 },
+  ma = { 0.18, 0.16, 0.14, 1 },
+  mr = { 0.48, 0.44, 0.38, 0.9 },
+}
+
+-- ==== Step Resolution Helpers ====
+
+-- Returns the accent key and its palette, defaulting to "purple".
+local function resolveAccent(accent)
+  if ACCENTS[accent] then
+    return accent, ACCENTS[accent]
+  end
+  if type(accent) == "string" then
+    local lowered = accent:lower()
+    if ACCENTS[lowered] then
+      return lowered, ACCENTS[lowered]
+    end
+  end
+  return "purple", ACCENTS.purple
+end
+
+local function setTextColor(fontString, rgba)
+  fontString:SetTextColor(rgba[1], rgba[2], rgba[3], rgba[4] or 1)
+end
+
+-- Maps a 0-based step onto a 0..1 fill ratio: step 1 sits at the track start
+-- and the last step fills the whole track.
+function StepBar.ComputeProgress(step, totalSteps)
+  local total = math.floor(tonumber(totalSteps) or 5)
+  local current = math.floor(tonumber(step) or 0)
+  if total <= 1 then
+    return current >= 1 and 1 or 0
+  end
+  if current <= 0 then
+    return 0
+  end
+  local ratio = (current - 1) / (total - 1)
+  return ratio > 1 and 1 or ratio
+end
+
+do
+  local function hasValue(v)
+    return v ~= nil and v ~= false and v ~= ""
+  end
+
+  -- Lowercases a stage string only when it contains uppercase letters.
+  local function normalizeStage(stage)
+    return type(stage) == "string" and (stage:find("%u") and stage:lower() or stage) or ""
+  end
+
+  -- Branch order matters: pending popups outrank the stage they precede
+  -- (summon popup before "summon_accepted", group invite before "ingroup").
+  function StepBar.RiderStep(ride, pendingInviteFrom, pendingSummon)
+    if type(ride) ~= "table" then
+      return 0, ""
+    end
+    local stage = normalizeStage(ride.stage)
+    local price = math.floor(tonumber(ride.price) or 0)
+    local isMage = ride.isMageScroll == true
+
+    if stage == "done" then
+      return 5, "Done - finish"
+    elseif stage == "paid" then
+      return 5, "Paid - thank & leave"
+    elseif stage == "arrived" then
+      return price <= 0 and 5 or 4,
+        price <= 0 and (isMage and "Free MageSS ride - thank & leave" or "Free ride - thank & leave")
+          or "Pay summoner via trade"
+    elseif hasValue(pendingSummon) then
+      return 3, "Accept summon popup"
+    elseif stage == "summon_accepted" then
+      return 3, isMage and "Scroll cast - teleporting" or "Teleporting to destination"
+    elseif stage == "portal" then
+      return 3, "Portal open - waiting clickers"
+    elseif stage == "summoning" then
+      return 3, "Warlock casting summon"
+    elseif stage == "failed" then
+      return 3, "Summon failed - waiting retry"
+    elseif hasValue(pendingInviteFrom) then
+      return 2, "Accept group invite"
+    elseif stage == "ingroup" then
+      return isMage and 3 or 2,
+        isMage and "In group - use Scroll of Liminal Passage" or "In group - waiting for summon"
+    elseif stage == "invited" then
+      return 2, "Invite sent - join group"
+    elseif stage == "accepted" then
+      return 2, "Accepted - waiting invite"
+    end
+    return 1, "Summon requested"
+  end
+
+  function StepBar.DriverStep(entry, tradeState)
+    if type(entry) ~= "table" then
+      return 0, ""
+    end
+    local stage = normalizeStage(entry.stage)
+    local price = math.floor(tonumber(entry.price) or 0)
+    local isMage = entry.isMageScroll == true
+    -- Only an open trade window bound to this exact request counts as trading.
+    local trading = type(tradeState) == "table" and tradeState.open and tradeState.reqId ~= nil
+      and entry.id ~= nil and tradeState.reqId == entry.id
+
+    if stage == "paid" then
+      return 5, "Paid - click Thank & Finish"
+    elseif stage == "arrived" and price <= 0 then
+      return 5, (isMage and "Free MageSS ride - click Finish")
+        or ((entry.isQuickRide or entry.adapterId == "sumunion" or entry.adapterId == "wyft")
+          and "Free ride - click Finish")
+        or "Arrived - click Finish"
+    elseif trading then
+      return 4, "Trading - verify & confirm"
+    elseif stage == "arrived" then
+      return 4, "Waiting for trade & payment"
+    elseif stage == "summon_accepted" then
+      return 3, isMage and "Mage used scroll - teleporting" or "Rider accepted - teleporting"
+    elseif stage == "portal" then
+      return 3, "Portal up - waiting accept"
+    elseif stage == "summoning" then
+      return 3, "Casting - crew click portal"
+    elseif stage == "joined" then
+      return 3, isMage and "In group - waiting for MageSS scroll" or "In group - click Summon"
+    elseif stage == "invited" then
+      return 2, "Invited - waiting to join"
+    elseif stage == "accepted" then
+      return 2, "Accepted - click Invite"
+    end
+    return 1, "Request received"
+  end
+end
+
+-- ==== Layout, Node Styling & Pulse Driver ====
+
+-- Sizes the bar and positions the track, fill anchor and nodes. Resets the
+-- cached fill width so the next fill update always repaints.
+local function layoutBar(bar, width)
+  width = type(width) == "number" and width > 0 and width or bar._width
+  local height, stepCount, pillSize, compact = bar._height, bar._stepCount, bar._pillSize, bar._compact
+  local trackHeight, fillHeight = compact and 12 or 18, compact and 7 or 10
+  bar._width = width
+  bar:SetSize(width, height)
+
+  local halfPill = math.floor(pillSize / 2)
+  local inset = compact and halfPill + 2 or math.max(halfPill + 6, math.min(34, math.floor(width / (stepCount * 2))))
+  local span = math.max(1, width - 2 * inset)
+  local y = compact and -math.floor(height / 2) or -(halfPill + 5)
+  bar._trackSpan, bar._lastFillW = span, nil
+
+  local trackMid = bar.trackMid
+  trackMid:ClearAllPoints()
+  trackMid:SetPoint("LEFT", bar, "TOPLEFT", inset, y)
+  trackMid:SetSize(span, math.max(4, trackHeight - 4))
+  if bar.classicTrackBg then
+    bar.classicTrackBg:ClearAllPoints()
+    bar.classicTrackBg:SetPoint("TOPLEFT", trackMid, "TOPLEFT", -2, 2)
+    bar.classicTrackBg:SetPoint("BOTTOMRIGHT", trackMid, "BOTTOMRIGHT", 2, -2)
+  end
+  bar.trackFill:ClearAllPoints()
+  bar.trackFill:SetPoint("LEFT", bar, "TOPLEFT", inset, y)
+  bar.trackFill:SetHeight(fillHeight)
+
+  local gap = stepCount > 1 and span / (stepCount - 1) or 0
+  for index = 1, stepCount do
+    local node = bar.nodes[index]
+    if node then
+      local size = node.state == "active" and pillSize + (compact and 4 or 6) or pillSize
+      node:ClearAllPoints()
+      node:SetPoint("CENTER", bar, "TOPLEFT", inset + gap * (index - 1), y)
+      node:SetSize(size, size)
+    end
+  end
+end
+
+local function styleNode(node, pillSize, activeSize, state, palette)
+  local size = state == "active" and activeSize or pillSize
+  node:SetSize(size, size)
+  if state == "done" then
+    setVertex(node.art, NODE_COLORS.da)
+    setVertex(node.ring, NODE_COLORS.dr)
+    setTextColor(node.num, NODE_COLORS.w)
+    if node.label then
+      setTextColor(node.label, NODE_COLORS.dl)
+    end
+    node.glow:Hide()
+  elseif state == "active" then
+    setVertex(node.art, palette.act)
+    setVertex(node.ring, NODE_COLORS.ar)
+    setTextColor(node.num, NODE_COLORS.w)
+    if node.label then
+      setTextColor(node.label, NODE_COLORS.al)
+    end
+    setVertex(node.glow, palette.glow)
+    node.glow:Show()
+  else
+    setVertex(node.art, NODE_COLORS.ma)
+    setVertex(node.ring, NODE_COLORS.mr)
+    setTextColor(node.num, NODE_COLORS.mn)
+    if node.label then
+      setTextColor(node.label, NODE_COLORS.ml)
+    end
+    node.glow:Hide()
+  end
+end
+
+local function stopPulse(bar)
+  if bar._pulseRunning then
+    bar._pulseRunning, bar._pAcc = false, 0
+    bar:SetScript("OnUpdate", nil)
+  end
+end
+
+-- Throttled to one glow update per 0.05 s of accumulated time; frame deltas
+-- outside (0, 0.25) are treated as a nominal 0.016 s frame. The glow alpha
+-- stays strictly positive (0.32..0.72), so the node never needs hiding here.
+local function onPulseUpdate(bar, elapsed)
+  if not isVis(bar) then
+    stopPulse(bar)
+    return
+  end
+  local acc = (bar._pAcc or 0) + (type(elapsed) == "number" and elapsed > 0 and elapsed < 0.25 and elapsed or 0.016)
+  if acc < 0.05 then
+    bar._pAcc = acc
+    return
+  end
+  bar._pulseT, bar._pAcc = bar._pulseT + acc, 0
+  local node = bar.nodes[bar.currentStep]
+  if node and node.glow then
+    node.glow:SetAlpha(0.52 + math.sin(bar._pulseT * 3.6) * 0.2)
+  end
+end
+
+-- Runs the pulse only while a step is active and the bar is visible. Seeding
+-- _pAcc with 0.05 makes the first frame paint immediately.
+local function syncPulse(bar)
+  if bar.currentStep > 0 and isVis(bar) then
+    if not bar._pulseRunning then
+      bar._pulseRunning, bar._pAcc = true, 0.05
+      bar:SetScript("OnUpdate", onPulseUpdate)
+    end
+  else
+    stopPulse(bar)
+  end
+end
+
+-- bar:Layout(width): re-lays out the bar and repaints the current fill.
+local function layoutAndFill(bar, width)
+  layoutBar(bar, width)
+  if bar.progress > 0 then
+    local fillWidth = math.max(1, bar._trackSpan * bar.progress)
+    bar._lastFillW = fillWidth
+    bar.trackFill:SetWidth(fillWidth)
+    bar.trackFill:SetTexCoord(0, math.max(0.05, bar.progress), 0, 1)
+  end
+end
+
+-- bar:SetState(step, labels, accent, caption). Every widget write is
+-- dirty-checked against cached _last* fields so repeated calls stay cheap.
+local function setState(bar, step, labels, accent, caption)
+  local stepCount = bar._stepCount
+  step = math.floor(tonumber(step) or 0)
+  if step < 0 then
+    step = 0
+  elseif step > stepCount then
+    step = stepCount
+  end
+  local accentKey, palette = resolveAccent(accent)
+  local progress = StepBar.ComputeProgress(step, stepCount)
+  bar.currentStep, bar.progress, bar.accent = step, progress, accentKey
+
+  -- Track fill and tip
+  if bar._lastFillAccent ~= accentKey then
+    bar._lastFillAccent = accentKey
+    setVertex(bar.trackFill, palette.tint)
+    bar.trackTip:SetVertexColor(palette.tint[1], palette.tint[2], palette.tint[3], 0.9)
+  end
+  if progress > 0 then
+    local fillWidth = math.max(1, bar._trackSpan * progress)
+    if bar._lastFillW ~= fillWidth or bar._lastProgress ~= progress then
+      bar._lastFillW, bar._lastProgress = fillWidth, progress
+      bar.trackFill:SetWidth(fillWidth)
+      bar.trackFill:SetTexCoord(0, math.max(0.05, progress), 0, 1)
+    end
+    if not bar._fillShown then
+      bar._fillShown = true
+      bar.trackFill:Show()
+    end
+    local showTip = progress < 1
+    if bar._tipShown ~= showTip then
+      bar._tipShown = showTip
+      if showTip then
+        bar.trackTip:Show()
+      else
+        bar.trackTip:Hide()
+      end
+    end
+  else
+    bar._lastProgress, bar._lastFillW = 0, 0
+    if bar._fillShown ~= false then
+      bar._fillShown = false
+      bar.trackFill:Hide()
+    end
+    if bar._tipShown ~= false then
+      bar._tipShown = false
+      bar.trackTip:Hide()
+    end
+  end
+
+  -- Nodes: labels, then done / active / upcoming styling
+  local hasLabels = type(labels) == "table"
+  local activeSize = bar._pillSize + (bar._compact and 4 or 6)
+  for index = 1, stepCount do
+    local node = bar.nodes[index]
+    if node then
+      if hasLabels and node.label then
+        local text = labels[index] or ""
+        if node._lastLabel ~= text then
+          node._lastLabel = text
+          node.label:SetText(text)
+        end
+      end
+      local state = step > 0 and index < step and "done"
+        or step > 0 and index == step and "active"
+        or "upcoming"
+      if node._lastState ~= state or (state == "active" and node._lastAccent ~= accentKey) then
+        node._lastState, node._lastAccent, node.state = state, accentKey, state
+        styleNode(node, bar._pillSize, activeSize, state, palette)
+      end
+    end
+  end
+  syncPulse(bar)
+
+  -- Caption above the track
+  local text = type(caption) == "string" and caption or ""
+  bar.captionText = text
+  if text ~= "" then
+    if bar._lastCaption ~= text then
+      bar._lastCaption = text
+      bar.caption:SetText(text)
+    end
+    if bar._lastCapAccent ~= accentKey then
+      bar._lastCapAccent = accentKey
+      setTextColor(bar.caption, palette.caption)
+    end
+    if not bar._capShown then
+      bar._capShown = true
+      bar.caption:Show()
+    end
+  else
+    if bar._lastCaption ~= "" then
+      bar._lastCaption = ""
+      bar.caption:SetText("")
+    end
+    if bar._capShown ~= false then
+      bar._capShown = false
+      bar.caption:Hide()
+    end
+  end
+end
+
+-- ==== StepBar Constructor ====
+
+-- Returns nil when the frame API is unavailable (e.g. headless test loads).
+function StepBar.Create(parent, width, stepCount, compact)
+  local createFrame = CreateFrame
+  if type(createFrame) ~= "function" then
+    return nil
+  end
+  width = type(width) == "number" and width > 0 and width or 280
+  stepCount = type(stepCount) == "number" and stepCount >= 2 and math.floor(stepCount) or 5
+  compact = not not compact
+  local height, pillSize, WOW = compact and 34 or 58, compact and 22 or 28, UITheme.WOW
+
+  local bar = createFrame("Frame", nil, parent or UIParent)
+  bar._width, bar._height, bar._stepCount, bar._compact, bar._pillSize = width, height, stepCount, compact, pillSize
+  bar._pulseT, bar._pulseRunning, bar.currentStep, bar.progress = 0, false, 0, 0
+  bar.accent, bar.captionText, bar.nodes = "purple", "", {}
+  bar:EnableMouse(false)
+
+  local baseLevel = bar.GetFrameLevel and bar:GetFrameLevel() or 1
+
+  -- Track border frame: the backdrop is set exactly once here; later layout
+  -- passes only move it.
+  local trackBg = createFrame("Frame", nil, bar, "BackdropTemplate")
+  if trackBg.EnableMouse then
+    trackBg:EnableMouse(false)
+  end
+  if trackBg.SetFrameLevel and bar.GetFrameLevel then
+    trackBg:SetFrameLevel(baseLevel + 1)
+  end
+  if trackBg.SetBackdrop then
+    trackBg:SetBackdrop(TRACK_BACKDROP)
+    trackBg:SetBackdropBorderColor(0.65, 0.56, 0.38, 0.95)
+  end
+  bar.classicTrackBg = trackBg
+
+  local trackMid = bar:CreateTexture(nil, "BACKGROUND", nil, 1)
+  trackMid:SetTexture(WOW.statusBar)
+  setVertex(trackMid, { 0.16, 0.13, 0.09, 1 })
+  bar.trackMid = trackMid
+
+  local trackFill = bar:CreateTexture(nil, "ARTWORK", nil, 0)
+  trackFill:SetTexture(WOW.statusBar)
+  bar.trackFill = trackFill
+
+  local trackTip = bar:CreateTexture(nil, "ARTWORK", nil, 2)
+  trackTip:SetTexture("Interface\\Cooldown\\star4")
+  trackTip:SetBlendMode("ADD")
+  local tipSize = compact and 16 or 22
+  trackTip:SetSize(tipSize, tipSize)
+  trackTip:SetPoint("CENTER", trackFill, "RIGHT", 0, 0)
+  bar.trackTip = trackTip
+
+  local caption = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  caption:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 2)
+  caption:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 2)
+  caption:SetJustifyH("LEFT")
+  caption:SetWordWrap(false)
+  bar.caption = caption
+
+  local numFont = compact and "GameFontNormalSmall" or "GameFontNormal"
+  for index = 1, stepCount do
+    local node = createFrame("Frame", nil, bar)
+    node:EnableMouse(false)
+    node:SetFrameLevel(baseLevel + 2)
+
+    local glow = node:CreateTexture(nil, "BACKGROUND", nil, -1)
+    glow:SetPoint("CENTER", node, "CENTER", 0, 0)
+    glow:SetSize(pillSize + 16, pillSize + 16)
+    glow:SetTexture("Interface\\Cooldown\\star4")
+    glow:SetBlendMode("ADD")
+    node.glow = glow
+
+    local art = node:CreateTexture(nil, "ARTWORK", nil, 0)
+    art:SetTexture(WOW.mmBg)
+    art:SetPoint("TOPLEFT", node, "TOPLEFT", 0, 0)
+    art:SetPoint("BOTTOMRIGHT", node, "BOTTOMRIGHT", 0, 0)
+    node.art = art
+
+    local ring = node:CreateTexture(nil, "ARTWORK", nil, 2)
+    ring:SetTexture(WOW.goldRing)
+    ring:SetPoint("TOPLEFT", node, "TOPLEFT", -2, 2)
+    ring:SetPoint("BOTTOMRIGHT", node, "BOTTOMRIGHT", 2, -2)
+    node.ring = ring
+
+    local num = node:CreateFontString(nil, "OVERLAY", numFont)
+    num:SetPoint("CENTER", node, "CENTER", 0, 0)
+    num:SetText(tostring(index))
+    if num.SetShadowColor then
+      num:SetShadowColor(0, 0, 0, 0.95)
+    end
+    if num.SetShadowOffset then
+      num:SetShadowOffset(1, -1)
+    end
+    node.num = num
+
+    -- Compact bars have no room for labels under the nodes.
+    if not compact then
+      local label = node:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      label:SetPoint("TOP", node, "BOTTOM", 0, -4)
+      label:SetJustifyH("CENTER")
+      label:SetWordWrap(false)
+      label:SetText("")
+      node.label = label
+    end
+
+    bar.nodes[index] = node
+  end
+
+  bar.Layout, bar.SetState = layoutAndFill, setState
+  bar:HookScript("OnShow", syncPulse)
+  bar:HookScript("OnHide", stopPulse)
+  layoutBar(bar, width)
+  return bar
+end

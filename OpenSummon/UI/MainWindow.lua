@@ -1,1 +1,6642 @@
-local _,e=...local f,h,d=true,false local q,D,N,R,ah,Y,S,ad,Q,ap="default","subtle","primary","Frame","sumunion","drive","ride","closed"," · ","qb_list"local ak,aq,G,Z,aa,an="stats","qb_map","|r","OFF","wyft","Fix"local t,C,V="GameFontHighlightSmall","GameFontDisableSmall","BackdropTemplate"local m,y,ab,s,r,W="TOPLEFT","TOPRIGHT","BOTTOMLEFT","LEFT","RIGHT","CENTER"local a={"No drivers heard yet. Click Refresh or open Quick Ride.","See other active summon drivers and compare prices.","Open live reachability & network diagnostics.","Check competition","Shift is UNAVAILABLE. Start Summon Service first.","Click to open Connection & Fix diagnostics.","tipThanks","Dismiss arrived or completed ride.","Enable or disable network adapter.","macrotext","' — use e.g. 50s, 1g, or FREE.","selectedMageReqId","OnMouseWheel","Opens Mini HUD & Summon Portal","MageSS (Mage Scroll Service)","sum, summ, +, +1, 1+, 1, inv","OnEscapePressed","OnEditFocusLost","mageMiniHud","SecureActionButtonTemplate","|cff94a3b8UNAVAILABLE · ","SummonersUnion","|cfffef08a","|cfffb7185","OpenSummonCompetitionModal","selectedReqId","|cff34d399AVAILABLE · ","|cfff59e0bNot resting|r","OnTextChanged","Book failed: ","Run one-click fix for ","Invalid MageSS Price '","Test Mode (UI Sandbox)","mageQueueScrollOffset","Mark summon complete.","|cff38bdf8[MageSS]|r ","|cff38bdf8[NORMAL]|r ","OpenSummonMessagesModal","Open manual whisper.","|cfffbbf24[QUICK]|r ","Start Summon Service","mage_scroll","|cff34d399Resting|r","Cancel Ride","Resize HUDs","summon","Open trade window.","Remove from group.","Refresh cooldown: ","networks","queueScrollOffset","All-in-One","|cff34d399","|cfff59e0b","Quick Ride","Free","Decline request.","|cfffbbf24PAUSED","Finish / Dismiss","|cfff59e0bbusy|r","|cff34d399open|r","Refresh Networks","choose","string","OnEnter","Post ad General","miniHud","completed","whisper"," (scroll wheel)","test_mode","loading","Orgrimmar","Disabled slot|r","|cff94a3b8OFF|r","Clear Let-Downs","blue","My Destination","trade","Showing ","open","Summon Portal","lastDrivePlan","Refresh ","Book Normal: ","Wuber Ch","Reset Message","allinone","Map icon size","Realm Ruleset","Save Settings","thanks","Whisper Back","Stop Service","useOnKeyDown","lastMagePlan","native","Quick Ride: ","scroll","Not joined|r","driverThanks",a="Quick Ride Summons",b="Select bookings with fair drivers",c="danger",d="Button",e="LeftButton",f="Cancel active summon request.",g="OnClick",h="Post ad Services",i="OnDragStart",j="OnEnterPressed",k="overview",l="Close",m="OnDragStop",n="drivers",o="purple",p="wuber",q="|cff94a3b8",r="DIALOG",s="error",t="blocklist",u="Refresh",v="general",w="Custom Messages",x="services",y="|cffc084fc",z="Cancel",A="Services",B="settings",C="OnLeave",D="GetFrameLevel",E="tabActive",F="invite",G="paused",H="Alert Sounds",I="OnHide",J="^%s*(.-)%s*$",K="|cfff59e0bPaused during combat|r",L={.22,.741,.973,.7},M="GameFontHighlight",N="GameFontNormal",O="GameFontNormalSmall",P="BOTTOMRIGHT",Q="TOP",R="BOTTOM",W="GameFontNormalLarge",S={native="[|cff38bdf8OS|r]",wuber="[|cffa855f7W|r]",wyft="[|cff2dd4bfWY|r]",sumunion="[|cff34d399U|r]",chat="[|cff94a3b8Chat|r]",whisper="[|cff94a3b8Whisp|r]",},T={},V={title="Select a hub",sub="",enabled=h},X={mode="idle",title="Unavailable",sub="Start Summon Service in Drive",macro="",reqId=d},Y={kind="wait",title="Requested",sub="",enabled=h},}a.U={title=a.a,sub=a.b,enabled=f}local b={activeTab=S,rideMode=a[63],driveMode=a.k,statsPeriod="all",mageOnlyFilter=h,compFilterMode="dest",driverScrollOffset=0,blockScrollOffset=0,queueScrollOffset=0,mageQueueScrollOffset=0,compScrollOffset=0,selectedReqId=d,selectedMageReqId=d,selectedDriverKey=d,blockRoleIdx=1,castButtonDirty=h,riderBtnDirty=h,castScaleDirty=h,resizeMode=h,lastRideId=d,lastReachTick=0,listHovering=h,listDirty=h,}e.MainWindow=b local A=e.UITheme local E,aw,I=A.PALETTE,A.PaintBackdrop,A.ApplyButtonStyle a.Z=E.stoneBorder local p,z,P,aC=math.floor,math.max,math.min,table.concat local B,i,v,ax,w,F,aB,K,al=e.AdapterHost,e.Driver,e.Rider,e.Block,e.Str,e.Num,e.Sanitize,e.FormatMoney,e.TruncUtf8 local X,H,ay=e.IsSecret,e.EnsureDB,e.RegisterEvent local function o(a)return type(a)=="function"end local function M(a)return type(a)=="table"end local function ar(b)return type(b)==a[64]end local u,O,ai,aj=e.Print,e.InCombat,e.IsRestricted,e.IsTestMode local function n()return e.db and e.db.driver end local function as()return e.QuickBookMenu end local function ae(a,b)return a:CreateFontString(d,"OVERLAY",b or t)end local function j(a,b)if not a then return end if b then if not a:IsShown()then a:Show()end else if a:IsShown()then a:Hide()end end end local function J()return b.frame and b.frame:IsShown()end local ao=A.SetButtonAttention local function g(a,b,c,d,e)a:SetPoint(b,c,b,d or 0,e or 0)return a end local function x(a,b,c,d,e,f)a:SetPoint(b,c,d,e or 0,f or 0)return a end local ac=A.SafeNum local function T(a,b)a.text:SetText(b and"ON"or Z)I(a,b and N or D)end local function af(a)if not a or not o(a.HasFocus)then return h end local c,b=pcall(a.HasFocus,a)return not not(c and not X(b)and b)end local c={a=A.SetSummonButtonDim,T=-1,V=function(a)a:ClearAllPoints()end,U=function(a,b)a:SetJustifyH(b)end,X=function(a,b,c)a:SetSize(b,c)end,Y=function(a,b,c)a:SetScript(b,c)end,Z=function(a,b)a:SetText(b)end,W=function(a,b)a:SetWordWrap(b)end,M=function(a,b)a:EnableMouse(b)end,C=function(a)a:ClearFocus()end,F=function(a,b)a:SetFrameStrata(b)end,L=function(a,b)a:SetClampedToScreen(b)end,R=function(a,b)a:RegisterForDrag(b)end,}function c.b()return(n()and n().autoInvite==h)and"Auto-invite must be enabled"or"Opt in to the Quick Ride pool (Free or 10s - 2g)."end function c.c(a,g,i)if not a then return end local b=e.IsQuickRideEligible()and not(n()and n().autoInvite==h)local d,j=b and n()and n().acceptQuickRides==f,(a._osLastCanQr~=b)a._osLastCanQr=b a:SetEnabled(b)c.Z(a.text,d and g or i)I(a,d and"gold"or D,j)end function c.d(a,b,d,c,e)if not a or not a.SetState then return end local f=e or""if a.currentStep==b and a.accent==c and a._osLastStep==b and a._osLastAccent==c and a._osLastCaption==f and a._osLastLabels==d then return end a._osLastStep,a._osLastAccent,a._osLastCaption,a._osLastLabels=b,c,f,d a:SetState(b,d,c,e)end function c.e()local c=v.NextButtonPlan()if not c or not c.enabled then return end if c.kind==a[46]then v.AcceptPendingSummon()elseif c.kind==a.F then v.AcceptPendingInvite()elseif c.kind==a[79]then v.OpenTradeWithDriver()elseif c.kind==a[42]then if not aj()and J()then j(b.frame)b.SyncRiderHud()elseif v.OnMageScrollClicked then v.OnMageScrollClicked()end elseif c.kind==a[92]then v.ThankAndLeave()end end function c.f(a)if a and a.StopMovingOrSizing then pcall(a.StopMovingOrSizing,a)end end function c.g(b,d)if b.HookScript then b:HookScript(a.I,d)else c.Y(b,a.I,d)end end function c.i(a)for _,a in ipairs(a)do if a and o(a.ClearFocus)then pcall(a.ClearFocus,a)end end end function c.k(b)local a=z(0,p(F(b,0)))return string.format("Wait %02d:%02d",p(a/60),a%60)end function c.l(b)local a=i and i.queue if not b or not M(a)then return d end for c=1,#a do if a[c].id==b then return a[c]end end return d end function c.m(a,b)return a and(not b or((b=="mss")==(a.isMageScroll==f)))end function c.v(a,b,d)if a.text and a._osLastTitle~=b then a._osLastTitle=b c.Z(a.text,b)end if a.sub and a._osLastSub~=d then a._osLastSub=d c.Z(a.sub,d)end end function c.w()return n()and w(n().adChannel,""):lower()==a.v end function c.x(b)local a=UISpecialFrames if not X(a)and M(a)then for d=1,#a do local c=a[d]if not X(c)and c==b then return end end a[#a+1]=b end end function c.y(a)if a and a.SetMotionScriptsWhileDisabled then a:SetMotionScriptsWhileDisabled(f)end end do local function b(a)A.SetButtonHover(a,f)if not GameTooltip or not a._osTipTitle then return end local b,c=o(a._osTipTitle)and a._osTipTitle(a)or a._osTipTitle,o(a._osTipBody)and a._osTipBody(a)or a._osTipBody if not b or b==""then return end GameTooltip:SetOwner(a,"ANCHOR_TOP")GameTooltip:AddLine(b,.753,.518,.988)if c and c~=""then GameTooltip:AddLine(c,.85,.88,.94,f)end GameTooltip:Show()end local function d(a)A.SetButtonHover(a,h)if GameTooltip then GameTooltip:Hide()end end local function e(a)A.SetButtonHover(a,h)if GameTooltip and o(GameTooltip.IsOwned)then local c,b=pcall(GameTooltip.IsOwned,GameTooltip,a)if c and not X(b)and b then GameTooltip:Hide()end end end function c.h(f,g,h)if not f then return end f._osTipTitle,f._osTipBody=g,h c.Y(f,a[65],b)c.Y(f,a.C,d)c.Y(f,a.I,e)end end do local d,b={native="|cff38bdf8OS|r",wuber="|cffa855f7W|r",wyft="|cff2dd4bfWY|r",sumunion="|cff34d399U|r",chat="|cff94a3b8Chat|r",whisper="|cff94a3b8Whisp|r",},{}function c.u(c)local e=c.sources if not e then return a.S[c.adapterId]or(c.adapterId and("["..c.adapterId.."]")or"[?]")end local f=#e if f==1 then local b=e[1]return a.S[b]or("["..b.."]")end if f==0 then return"[?]"end for a=1,f do local c=e[a]b[a]=d[c]or c end return"["..aC(b,"+",1,f).."]"end end local function U(b,d,e,f,h,i)local a=ae(b,e or t)g(a,i or m,b,f,h)c.Z(a,d or"")return a end local function l(b,l,n,i,f,e,j,k)local a=ae(b,n or t)if f~=d then g(a,m,b,i or 8,f)x(a,y,e or b,e and(j or m)or y,k or-8,e and 0 or f)else g(a,s,b,i or 8,0)x(a,r,e or b,e and(j or s)or r,k or-8,0)end c.W(a,h)c.U(a,s)c.Z(a,l or"")return a end local function L(e,f,h,i,j,k,l)local b=CreateFrame(R,d,e,V)c.X(b,f,h)g(b,m,e,i,j)aw(b,k or E.cardBg,l or a.Z)return b end local function k(j,g,k,l,i,e,m,n)local b=CreateFrame(a.d,d,j,e=="tab"and d or V)c.X(b,k,l)local f=ae(b,t)f:SetPoint(W,0,0)c.Z(f,g)b.text=f if i then c.Y(b,a.g,i)end c.h(b,m or g,n)if e=="tab"then A.ApplyTab(b,h)else I(b,e or q)end return b end local am do local function e(a)c.C(a)end am=function(j,k,l,i,m)local g=CreateFrame("EditBox",d,j,V)c.X(g,k,l)g:SetAutoFocus(h)if g.SetFontObject then g:SetFontObject"ChatFontNormal"end g:SetTextInsets(6,6,2,2)aw(g,E.inputBg,a.Z)c.Y(g,a[17],function(a)a._osEsc=f e(a)a._osEsc=d local c=m or(i and b.RefreshSettings)if c then c()end end)if i then local b c.Y(g,a.j,function(a)b=h e(a)if not b then i(a)end end)c.Y(g,a[18],function(a)if a._osEsc then a._osEsc=d return end b=f i(a)end)else c.Y(g,a.j,e)end return g end end do local g local c,f={},{}local function k()if g then return g end local a=(M(C_Spell)and o(C_Spell.GetSpellName))and C_Spell.GetSpellName or(o(GetSpellInfo)and GetSpellInfo or d)if a then local c,b=pcall(a,698)if c and not X(b)and ar(b)and b~=""then g=aB(b,48)return g end end return"Ritual of Summoning"end local function j(a)if not o(a)then return h end local c,b=pcall(a)return not not(c and not X(b)and b)end function b.BuildSummonMacro(g)local b=1 c[1]="/stopmacro [combat]"if j(IsMounted)then b=b+1 c[b]="/dismount"end if g then local a=i and i.FindUnitToken and i.FindUnitToken(e.Plain(g.rawRider)or g.rider)or d if a then b=b+1 c[b]="/target [@"..a.."]"else local a=aB(g.rider,48):gsub("[%[%];]","")if a~=""then b=b+1 c[b]="/targetexact "..a end end end b=b+1 c[b]="/cast "..k()local h=aC(c,"\n",1,b)if g and n()and n().partyCallout then local b=e.db.driver local c=b.partyText local d=(not X(c)and ar(c))and aB(c,160)or""if d~=""then f.rider=g.rider f.driver=e.PlayerName()f.dest=w(b.dest,"")f.price=(g.isQuickRide or g.adapterId==ah or g.adapterId==aa)and K(g.price,a[56])or(e.OptNum(g.price)or p(F(b.price,0)))local c,i=e.FormatTemplate(d,f),j(IsInRaid)and"/ra "or"/p "local k=255-#h-(#i+1)if c~=""and k>0 then local a=al(c,k)if a~=""then h=h.."\n"..i..a end end end end return#h>255 and al(h,255)or h end end local function ag()return n()and n().hudLayout=="split"end do local function e(a,b)if a and a.postAdBtn and a.postAdBtn._osLastTxt~=b then a.postAdBtn._osLastTxt=b c.Z(a.postAdBtn.text,b)end end function c.n(i)local f,g=i or b.miniHud,i and d or b.mageMiniHud if not((f and f.postAdBtn)or(g and g.postAdBtn))then return end local h=B.Get"chat"local j=(h and o(h.AdCooldownRemaining)and h.AdCooldownRemaining())or 0 local k=j>0 and c.k(j)or(c.w()and a[66]or a.h)e(f,k)e(g,k)end local function f(a,d,e,b,f)if a and a.reachBtn then a.lastReachSummary,a.lastReachFix=d,e if a.reachBtn._osLastTxt~=b then a.reachBtn._osLastTxt=b c.Z(a.reachBtn.text,b)end I(a.reachBtn,f)end end function c.o(h)local e,g=h or b.miniHud,h and d or b.mageMiniHud if not((e and e.reachBtn)or(g and g.reachBtn))or not i or not i.ReachabilityStatus then return end local c=i.ReachabilityStatus()local j,k,l,m=c.summary or"Checking",c.fixText or a[3],(c.level=="ok")and"Visible"or((c.level=="bad")and an or"Check"),(c.level=="ok")and"success"or((c.level=="bad")and a.c or q)f(e,j,k,l,m)f(g,j,k,l,m)end end function c.p(b,f)local d=b and b.queueDrawer if not d then return end c.V(d)local e=ac(b,"GetBottom")if e and e<(f+12)then local a=ac(b,"GetScale")or 1 if a<=0 then a=1 end local c,e=ac(b,"GetLeft"),(ac(UIParent,"GetWidth")or 1024)/a if c and(c+416)>(e-428)and c>=420 then x(d,y,b,m,-4,0)else x(d,m,b,y,4,0)end else x(d,a.Q,b,a.R,0,-4)end end local at do local k={}local function g(a,b,d,e,g,h)if a._osLastLbl~=b then a._osLastLbl=b c.Z(a.text,b)end a._qAction,a._osTipTitle,a._osTipBody=g,b,e a:SetEnabled(not h)I(a,d)j(a,f)end at=function(G,s)local r=b[s and a[19]or a[67]]if not r or not r.queueDrawer then return end local l,H,t=r.queueDrawer,ag(),(i and i.queue)or a.T local y=s and"mss"or(H and"sum"or d)local A,m,u if y then m=0 for b=1,#t do local a=t[b]if c.m(a,y)then m=m+1 k[m]=a end end for a=m+1,#k do k[a]=d end A=k u=i and i[y=="mss"and"lastCompletedMss"or"lastCompletedSum"]or d else A,m,u=t,#t,i and i.lastCompleted end local v,I,n=s and a[34]or a[51],b[s and a[12]or a[26]],m+(u and 1 or 0)if not r:IsShown()or n==0 then b[v],l._lastH=0,d j(l)return end b[v]=z(0,P(b[v],z(0,n-3)))local B,C,J=b[v],P(3,n),(n>3)local x=30+C*50 if G or l._lastH~=x then l._lastH=x c.X(l,416,x)c.p(r,x)end for r=1,3 do local b,n=l.rows[r],B+r local k=(n<=m and A[n])or(n==m+1 and u or d)if k then local l,s=w(k.stage,k.status),(k.isQuickRide or k.isMageScroll or k.adapterId==ah or k.adapterId==aa)and a[56]or d local t=(l~=a[68])and(k.id==I)aw(b,t and E.cardSelected or E.cardBg,k.isQuickRide and E.goldBorder or(t and E.voidPurpleLight or a.L))b.reqId,b.rawR,b.dest,b._c,b._thanked=k.id,k.rawRider or k.rider,k.dest,l==a[68],k.thanked==f local u,m,v=l,0,h if b._c then local b=e.Now()local c=z(0,math.ceil(30-(b-(k.completedAt or b))))u="|cff34d399completed|r"..(c>0 and(Q..c.."s")or"")local a=(i and o(i.TipInfo))and i.TipInfo(k)or d if M(a)then v=a.isTip==f m=z(0,p(F(a.tip,0)))end end local x,y,A=k.isMageScroll and"|cff38bdf8[MageSS]|r"or(k.isQuickRide and"|cfffbbf24[QUICK]|r"or"|cff38bdf8[NORM]|r"),al(w(k.rider,""),(b._c and m>0)and 12 or 16),K(k.price,s)..((b._c and m>0)and(" |cfffbbf24(+"..K(m,"0c").." tip)|r")or"")local r="#"..n.." "..x..(a.S[k.adapterId]or"").." "..y..Q..A..Q..u if b._osLastRowTxt~=r then b._osLastRowTxt=r c.Z(b.text,r)end if l==a[68]then if k.thanked==f then g(b.btn1,"Thanked",D,"Thank-you whisper already sent.","thank",f)elseif v then g(b.btn1,"Thank Tip","gold","Send tip thank-you whisper (tipped "..K(m,"0c")..").","thank")else g(b.btn1,"Thank",N,"Send thank-you whisper to "..al(w(k.rider,""),20)..".","thank")end g(b.btn2,"Dismiss",D,"Dismiss completed entry.","dismiss")j(b.btn3,h)elseif l=="queued"or k.status=="pending"then g(b.btn1,"Accept",N,"Accept request.","accept")g(b.btn2,"Decline",q,a[57],"decline")g(b.btn3,"Block",a.c,"Block rider locally.","block")elseif l=="accepted"or l=="invited"then g(b.btn1,"Invite",N,"Send party invite.",a.F)g(b.btn2,"Whisper",q,a[39],a[69])g(b.btn3,"Decline",D,a[57],"decline")elseif l=="arrived"then if p(F(k.price,0))>0 then g(b.btn1,"Paid",N,"Mark payment received (manual/crew).","paid")g(b.btn2,"Trade",q,a[47],a[79])else g(b.btn1,"Done",N,s and"Mark free summon complete."or a[35],"done")g(b.btn2,"Whisper",q,a[39],a[69])end g(b.btn3,"Kick",a.c,a[48],"kick")else g(b.btn1,"Done",N,a[35],"done")g(b.btn2,"Trade",q,a[47],a[79])g(b.btn3,"Kick",a.c,a[48],"kick")end j(b,f)else b.reqId,b._c,b._thanked=d,h,h j(b,h)end end if J then local b=a[80]..(B+1).."-"..P(n,B+C).." of "..n..a[70]if l.moreLabel._osLastTxt~=b then l.moreLabel._osLastTxt=b c.Z(l.moreLabel,b)end l.moreLabel:Show()else j(l.moreLabel)end l:Show()end end local aA do local function l(b,e)local a=i and i.queue if not M(a)or#a==0 then return d end local f=(i.NextButtonPlan and i.NextButtonPlan(d,e,b))or d local g=f and f.reqId and c.l(f.reqId)if c.m(g,b)then return g end local h=e and c.l(e)if c.m(h,b)then return h end for d=1,#a do if c.m(a[d],b)then return a[d]end end return d end local function k(k,b,h,g)local c,d,f,j,l=k.."|cff38bdf8[MSS]|r ",w(h.dest,""),K(h.magePrice,a[56]),o(e.PlayerIsResting)and e.PlayerIsResting(),(not i or not o(i.CanInvite)or i.CanInvite())if g and not l and(b==a[81]or(b==a.G and i.pauseReason=="not_leader"))then return c.."|cfffbbf24PAUSED (Not leader) · "..d..Q..f..G end return(g and b==a[81]and j)and(c..a[27]..d..Q..f..G)or((g and((b==a[81]and not j)or(b==a.G and i.pauseReason=="not_resting")))and(c.."|cfff59e0bNOT RESTING · "..d..Q..f..G)or((g and b==a.G)and(c..a[58]..(i.pauseReason and(" ("..i.pauseReason..")")or"")..Q..d..Q..f..G)or(c..a[21]..d..Q..f..G)))end aA=function(q,E)local p=b[q and a[19]or a[67]]if not p then return end H()local u,v,B,A,z,x=i and i.state or ad,i and i.GetShift and i.GetShift()or a.T,aj()and"|cfffbbf24[TEST] |r"or"",ag(),(n()and n().warlockEnabled~=h and e.IsQuickRideEligible()),(n()and n().mageScrollEnabled==f)if q then c.Z(p.statusText,k(B,u,v,x))if p.mageToggleBtn then c.Z(p.mageToggleBtn.text,"MageSS: "..(x and"ON"or Z))I(p.mageToggleBtn,x and a[77]or D)end else local o,b=not not(n()and n().whisperBack),not not(not A and x)if p._lastMageRow~=b and not O()then p._lastMageRow=b local d=b and 18 or 0 c.X(p,416,214+d)if p.statusCard then c.X(p.statusCard,396,30+d)end if p.statusText and p.statusCard then c.V(p.statusText)p.statusText:SetFontObject(b and t or a.M)if b then g(p.statusText,m,p.statusCard,8,-6)g(p.statusText,y,p.statusCard,-84,-6)else g(p.statusText,s,p.statusCard,8,0)g(p.statusText,r,p.statusCard,-84,0)end end if p.stepBar then c.V(p.stepBar)g(p.stepBar,m,p,10,-60-d)end if p.wbBtn then c.V(p.wbBtn)g(p.wbBtn,m,p,10,-100-d)end if p.pauseBtn then c.V(p.pauseBtn)g(p.pauseBtn,m,p,10,-136-d)end if p.stopBtn then c.V(p.stopBtn)g(p.stopBtn,y,p,-10,-136-d)end if p.queueDrawer and p.queueDrawer:IsShown()then c.p(p,p.queueDrawer._lastH or 80)end end local l,q,e=w(v.dest,""),K(v.price,(n()and n().acceptQuickRides)and a[56]or d),B.."|cffc084fc[SUM]|r "c.Z(p.statusText,(u==a[81]and z)and(e..a[27]..l..Q..q..G)or((u==a.G and z)and(e..a[58]..(i.pauseReason and(" ("..i.pauseReason..")")or"")..Q..l..Q..q..G)or((u~=ad and not z)and(e..a[21]..l..G)or(e.."|cff94a3b8UNAVAILABLE|r"))))if p.mageStatusText then if b and p._lastMageRow then c.Z(p.mageStatusText,k("",u,v,f))j(p.mageStatusText,f)else j(p.mageStatusText,h)end end c.Z(p.wbBtn.text,"Whisper: "..(o and"ON"or Z))I(p.wbBtn,o and N or D)c.c(p.qrBtn,"QR: ON","QR: OFF")end if not E then c.o(p)c.n(p)end c.Z(p.pauseBtn.text,u==a.G and"Resume"or"Pause")local C=tostring(v.seats or 0).." Seats"if q or not z then local b=o(e.PlayerIsResting)and e.PlayerIsResting()c.Z(p.shardsText,(b and a[43]or a[28])..Q..C)else c.Z(p.shardsText,a.y..e.ShardCount().." Shards|r · "..C..((x and not A)and" · |cff38bdf8MageSS|r"or""))end if p.stepBar and e.StepBar and o(e.StepBar.DriverStep)then local f=l(q and"mss"or(A and"sum"or d),b[q and a[12]or a[26]])local g,h=e.StepBar.DriverStep(f,i and i.tradeState)local j=(q or(f and f.isMageScroll))and(e.StepBar.MAGE_DRIVER_LABELS or e.StepBar.DRIVER_LABELS)or e.StepBar.DRIVER_LABELS c.d(p.stepBar,g,j,(g>=5)and"green"or a.o,h)end at(h,q)end end local aD do local function j()local b=B.Get"chat"local d=b and b.PostAd if d then local f=c.w()and"General"or a.A local h,b,g=d()if h and b~=a[71]then u("Posted ad to /"..f..".")elseif b=="cooldown"and g then u(f.." cooldown: "..c.k(g))elseif b=="general_only"then u"Post Ad (General) requires an active /General channel."elseif b=="services_only"then u(e.IsChannelDisabled(a.A)and"Post Ad only works in capital cities where the /Services channel is active."or"Post Ad only works in capital cities with the /Services channel (/join Services in a city).")elseif b=="combat"or b=="restricted"then u"Finish combat before posting an ad."elseif b~=a[71]then u("Could not post to /"..f.." right now.")end c.n()end end local function p()return c.w()and a[66]or a.h end local function v()return c.w()and"Post ad template to /General (10m anti-spam cooldown floor). You can switch to Services in Drive setup."or"Post ad template to /Services (cooldown enforced). You can switch to General in Drive setup."end local function F(e,g)local d=b[g and a[19]or a[67]]if not d then return end local i=d._dragging d._dragging=h if O()then if i then d._stopDragOnRegen=f end return end d._stopDragOnRegen=h if i or e then c.f(d)end if e then at(f,g)end end local function G(p,F,o)local function v(k)local g,j,b=k._qAction,k._qRow,e.Driver if not(g and j)then return end local l=j._isMss and"mss"or(ag()and"sum"or d)if g=="dismiss"then if b and b.DismissCompleted then b.DismissCompleted(l,j.reqId)end return end local i=j.reqId if not i then return end if g=="thank"then if j._thanked then return end if b and b.ThankCompleted then local d,c=b.ThankCompleted(i,l)if not d then if c=="combat"or c=="restricted"then u"Finish combat before sending thank-you whisper."elseif c~="already_thanked"then u("Could not send thank-you whisper: "..w(c,a.s))end end end elseif g=="accept"then b.AcceptById(i)elseif g=="decline"then b.Decline(i,"busy")elseif g==a.F then b.OnInviteClicked(i)elseif g=="paid"then b.MarkPaid(i)elseif g==a[79]then b.OpenTradeWith(i)elseif g=="done"then b.MarkDone(i)elseif g=="kick"then b.KickRider(i)elseif g==a[69]then local a=B.Get"chat"if a and a.OpenWhisper then a.OpenWhisper(j.rawR,j.dest)end elseif g=="block"then local l,g,k=c.l(i),j.rawR,h local a,d=e.Key(g),n()and n().crew if M(d)then for b=1,#d do if e.Key(d[b])==a then k=f break end end end if l and a~=""and a~=e.Key(e.PlayerName())and not k then b.Decline(i,"blocked")end ax.Add(g,"rider","","queue_row")end end local j=CreateFrame(R,F,p,V)c.X(j,416,80)x(j,a.Q,p,a.R,0,-4)c.F(j,a.r)c.L(j,f)if j.EnableMouseWheel then j:EnableMouseWheel(f)c.Y(j,a[13],function(_,d)local c=o and a[34]or a[51]b[c]=z(0,b[c]-(d or 0))at(h,o)end)end A.ApplyPanelFrame(j,a.Z)j.rows={}local y,E="Action","Contextual queue action."for f=1,3 do local e=CreateFrame(a.d,d,j,V)c.X(e,400,46)g(e,m,j,8,-6-(f-1)*50)A.ApplyCard(e,h)e._isMss=o c.Y(e,a.g,function(a)if a.reqId and not a._c then if o then b.selectedMageReqId=a.reqId else if i then i.pendingSummonReqId,i.pendingSummonAt=d,0 end b.selectedReqId=a.reqId end if b[o and"mageCastBtn"or"castBtn"]then b.SyncCastButton()else at(h,o)end end end)e.text=l(e,"",t,6,-4,d,d,-6)e.btn1=g(k(e,"Accept",126,20,v,N,y,E),ab,e,6,4)e.btn1._qRow=e c.y(e.btn1)e.btn2=x(k(e,"Decline",126,20,v,q,y,E),s,e.btn1,r,5,0)e.btn2._qRow=e e.btn3=x(k(e,"Block",126,20,v,D,y,E),s,e.btn2,r,5,0)e.btn3._qRow=e e:Hide()j.rows[f]=e end j.clearBtn=g(k(j,"Clear",66,18,function()if i and i.ClearLog then local a=i.ClearLog(o and"mss"or(ag()and"sum"or d))if a>0 then u("Cleared "..a.." finished/stale driver log "..(a==1 and"entry."or"entries."))end end end,D,"Clear Log","Clear completed and stale ungrouped rows (keeps active party riders)."),a.P,j,-8,4)j.moreLabel=ae(j,C)g(j.moreLabel,ab,j,8,7)x(j.moreLabel,r,j.clearBtn,s,-6,0)c.W(j.moreLabel,h)c.U(j.moreLabel,s)j.moreLabel:Hide()j:Hide()p.queueDrawer=j return j end aD=function(w)local C=w and a[19]or a[67]if b[C]or not o(CreateFrame)then return b[C]end local I,u=w and(b.miniHud or aD(h))or d,CreateFrame(R,w and"OpenSummonMageMiniHud"or"OpenSummonMiniHud",UIParent,V)c.X(u,416,214)if w and I then x(u,m,I,y,12,0)else g(u,W,UIParent,260,-40)end c.F(u,a.r)u:SetMovable(f)c.M(u,f)c.L(u,f)u:SetClampRectInsets(0,0,72,0)c.g(u,function()F(h,w)end)A.ApplyPanelFrame(u,a.Z)local z=L(u,396,30,10,-10,E.inputBg,a.Z)u.statusCard=z u.reachBtn=g(k(z,"Check",74,22,function()b.ToggleReachModal()end,q,function()return"Reachability: "..(u.lastReachSummary or"Checking")end,function()return u.lastReachFix or a[3]end),r,z,-4,0)u.statusText=l(z,"",a.M,8,d,z,r,-84)if not w then u._lastMageRow=h u.mageStatusText=l(z,"",t,8,-26,d,d,-84)u.mageStatusText:Hide()end u.stepBar=(e.StepBar and o(e.StepBar.Create))and e.StepBar.Create(u,396,5,f)or d if u.stepBar then g(u.stepBar,m,u,10,-60)end if w then u.mageToggleBtn=g(k(u,"MageSS: OFF",195,28,function()H()i.SetMageScrollEnabled(not(n().mageScrollEnabled==f))end,D,a[15],"Enable or disable MageSS (Mage Scroll Service) on this shift."),m,u,10,-100)u.postAdBtn=x(k(u,a.h,195,28,j,q,p,v),s,u.mageToggleBtn,r,6,0)else u.wbBtn=g(k(u,"Whisper: OFF",144,28,function()H()n().whisperBack=not n().whisperBack aA()if J()then if b.activeTab==Y then b.RefreshDrive()elseif b.activeTab==a.B then b.RefreshSettings()end end end,D,a[93],"Opt-in auto-whisper for matching /Services demand (1x/player/hr, >=8s gap)."),m,u,10,-100)u.qrBtn=x(k(u,"QR: OFF",98,28,function()H()i.SetAcceptQuickRides(not(n().acceptQuickRides==f))end,D,"Quick Rides",c.b),s,u.wbBtn,r,6,0)c.y(u.qrBtn)u.postAdBtn=x(k(u,a.h,142,28,j,q,p,v),s,u.qrBtn,r,6,0)end u.pauseBtn=g(k(u,"Pause",84,28,function()if i.state==a.G then i.Resume()else i.Pause"manual"end end,q,"Pause / Resume","Pause or resume taking new riders."),m,u,10,-136)u.stopBtn=g(k(u,a[94],108,28,function()i.Close()end,a.c,a[94],"Close shift, decline queued riders, and hide Mini HUD."),y,u,-10,-136)local B=ae(u,a.M)x(B,s,u.pauseBtn,r,4,0)x(B,r,u.stopBtn,s,-4,0)c.W(B,h)c.U(B,W)u.shardsText=B u.grip=g(k(u,"::",34,28,d,D,w and"Drag MageSS HUD"or"Drag Mini HUD","Drag to reposition (disabled in combat)."),ab,u,10,10)c.R(u.grip,a.e)c.Y(u.grip,a.i,function()if not O()then u._dragging,u._stopDragOnRegen=f,h u:StartMoving()end end)c.Y(u.grip,a.m,function()F(f,w)end)u.setupBtn=x(k(u,"Setup",175,28,function()b.driveMode=a.k b.ShowTab(Y)end,q,"Drive Setup","Edit Destination, Price, Note, and Clicker Crew."),s,u.grip,r,6,0)u.compBtn=x(k(u,a[4],175,28,function()b.ToggleCompetitionModal()end,q,a[4],a[2]),s,u.setupBtn,r,6,0)G(u,w and"OpenSummonMageQueueDrawer"or"OpenSummonQueueDrawer",w)u:Hide()b[C]=u b.ApplyAllScales()return u end end local az do local function q(e,p,l,k,s,n,q,t)local r,m=n or q,l or(n and e~=d and e:IsShown())if k and n and not(e and e:IsShown())then m=h end local o=h if p then j(p,m)if m and not s then aA(k,f)o=f elseif not m and p.queueDrawer then j(p.queueDrawer)end end if not e then if r and l then b.castButtonDirty=f end return o end if e.combatText then local b=n and a.K or"|cfff59e0bPaused (restricted)|r"if e._osLastCbtTxt~=b then e._osLastCbtTxt=b c.Z(e.combatText,b)end end j(e.combatLabel,r and m)c.a(e,r and m)if n then ao(e,h)b.castButtonDirty=f return o end if not l or q then if not l then if k then b.lastMagePlan=d else b.lastDrivePlan=d end else b.castButtonDirty=f end e.boundReqId,e.actionMode=d,"idle"if e.SetAttribute and e._osLastMacro~=""then e._osLastMacro=""e:SetAttribute(a[10],"")end if q and l then c.v(e,"Paused (restricted)","")end ao(e,h)j(e,l and q)return o end local u,v=k and"mss"or(ag()and"sum"or d),b[k and a[12]or a[26]]local g=(i and i.NextButtonPlan)and i.NextButtonPlan((not k)and b.BuildSummonMacro or d,v,u)or a.X if k then b.lastMagePlan=g else b.lastDrivePlan=g end e.boundReqId,e.actionMode=g.reqId,g.mode if e.SetAttribute then local b=aj()and""or(g.macro or"")if t or e._osLastMacro~=b then e._osLastMacro=b e:SetAttribute(a[10],b)end end c.v(e,g.title or"",g.sub or"")A.SetSummonButtonAccent(e,(g.mode==a[92]and g.isTip==f)and"gold"or((k or g.isMageScroll==f)and a[77]or((g.mode==a.F and g.isQuickRide==f)and"gold"or a.o)))ao(e,not r and(g.mode==a.F or g.mode==a[46]or g.mode==a[79]or g.mode==a[92]))j(e,f)return o end function b.SyncCastButton(p)local g,k,r=O(),ai(),ag()if not b.castBtn and not g and o(az)then az(h)end if r and not b.mageCastBtn and not g and o(az)then az(f)end if not g and b.castScaleDirty then b.ApplyAllScales()end local l=not not(i and i.state~=ad)if not l then b.selectedReqId,b.selectedMageReqId=d,d end local s,m=l,h if l and r then local b,c,d,g,a=not not(n()and n().warlockEnabled~=h and e.IsQuickRideEligible()),not not(n()and n().mageScrollEnabled==f),h,h,i and i.queue if M(a)then for b=1,#a do if a[b].isMageScroll then g=f else d=f end end end s,m=(b or d or(not b and not c)),(c or g)end local t=b.castButtonDirty if not g and not k then b.castButtonDirty=h end local v,u=q(b.castBtn,b.miniHud,s,h,p,g,k,t),h if b.mageCastBtn or b.mageMiniHud or m then u=q(b.mageCastBtn,b.mageMiniHud,m,f,p,g,k,t)end if v or u then c.o()c.n()end end end az=function(l)local p=l and"mageCastBtn"or"castBtn"if b[p]or not o(CreateFrame)then return b[p]end if l and(O()or ai())then b.castButtonDirty=f return d end local n=aD(l)if not n or O()or ai()then b.castButtonDirty=f return d end local k=CreateFrame(a.d,l and"OpenSummonMageCastButton"or"OpenSummonCastButton",UIParent,a[20])c.X(k,416,66)x(k,a.R,n,a.Q,0,6)c.F(k,a.r)if n.GetFrameLevel and k.SetFrameLevel then k:SetFrameLevel((ac(n,a.D)or 1)+4)end k:RegisterForClicks"LeftButtonUp"if k.SetAttribute then k:SetAttribute("type","macro")k:SetAttribute(a[95],h)k:SetAttribute(a[10],"")k._osLastMacro=""end k.text=U(k,l and"MageSS"or a[82],a.W,0,0,W)c.h(k,function()local c=b[l and a[96]or a[83]]return(c and c.title)or(l and"MageSS"or a[82])end,function()local c=b[l and a[96]or a[83]]return(c and c.sub)or(l and"Shown while hosting MageSS in Split HUD (bindable in Key Bindings)."or"Shown while driving (bindable in Key Bindings).")end)A.ApplySummonButton(k)if l then A.SetSummonButtonAccent(k,a[77])end local m=CreateFrame(R,d,k)m:SetAllPoints(k)local q=g(ae(m,a.O),a.R,m,0,4)c.Z(q,a.K)j(m)k.combatLabel,k.combatText,k.boundReqId,k.actionMode=m,q,d,"idle"c.Y(k,"PreClick",function(b,_,g)b._hasClick,b._clickReqId,b._clickMode=h,d,d if g==f or O()or ai()then return end b._hasClick,b._clickReqId,b._clickMode=f,b.boundReqId,b.actionMode if not l and b.actionMode==a[46]and b.boundReqId and i and c.l(b.boundReqId)then i.pendingSummonReqId,i.pendingSummonAt=b.boundReqId,e.Now()end end)c.Y(k,"PostClick",function(b,_,j)local e,g=b.boundReqId,b.actionMode if b._hasClick then e,g=b._clickReqId,b._clickMode b._hasClick,b._clickReqId,b._clickMode=h,d,d end if j==f or O()or ai()or not e or not c.l(e)then return end if g==a[92]then i.OnThanksClicked(e)elseif g==a.F then i.OnInviteClicked(e)elseif not l and g==a[46]then i.OnSummonClicked(e)elseif g==a[79]then i.OpenTradeWith(e)end end)j(k)b[p]=k b.ApplyAllScales()return k end do local function i()if b.riderHud or not o(CreateFrame)then return b.riderHud end if O()or ai()then b.riderBtnDirty=f return d end local i=CreateFrame(R,"OpenSummonRiderHud",UIParent,V)c.X(i,420,168)g(i,W,UIParent,0,-140)c.F(i,a.r)i:SetMovable(f)c.M(i,f)c.L(i,f)c.R(i,a.e)c.Y(i,a.i,function()if not O()then i._dragging,i._stopDragOnRegen=f,d i:StartMoving()end end)c.Y(i,a.m,function()i._dragging=d if O()then i._stopDragOnRegen=f else c.f(i)end end)c.g(i,function(a)if not O()then a._dragging=d c.f(a)elseif a._dragging then a._stopDragOnRegen=f end end)A.ApplyPanelFrame(i,a.Z)local n=CreateFrame(a.d,"OpenSummonRiderHudBtn",i,a[20])c.X(n,400,62)g(n,m,i,10,-10)n:RegisterForClicks("LeftButtonUp","LeftButtonDown")if n.SetAttribute then n:SetAttribute("type","macro")n:SetAttribute(a[95],h)n:SetAttribute(a[10],"")n._osLastMacro=""end n.text=U(n,"Waiting...",a.W,0,0,W)c.h(n,function()return(b.lastRiderHudPlan and b.lastRiderHudPlan.title)or"Summon Status"end,function()return(b.lastRiderHudPlan and b.lastRiderHudPlan.sub)or"Follow the step shown on the button."end)A.ApplySummonButton(n)c.Y(n,"PostClick",function(_,_,a)if a==f or O()or ai()then return end if v.active then c.e()end end)i.actionBtn=n i.cancelBtn=g(k(i,"X",20,20,function()if v.Cancel then v.Cancel()end end,a.c,a[44],a.f),y,i,-10,-77)j(i.cancelBtn)i.dismissBtn=g(k(i,"X",20,20,function()if v.EndRide then v.EndRide()end end,D,a[59],a[8]),y,i,-10,-77)j(i.dismissBtn)i.infoText=l(i,"",a.M,12,-79,i.cancelBtn,m,-8)i.stepBar=(e.StepBar and o(e.StepBar.Create))and e.StepBar.Create(i,400,5,h)or d if i.stepBar then g(i.stepBar,m,i,10,-104)end j(i)b.riderHud=i b.ApplyAllScales()return i end function b.SyncRiderHud()if O()or ai()then b.riderBtnDirty=f if b.riderHud and b.riderHud.actionBtn then c.a(b.riderHud.actionBtn,f)ao(b.riderHud.actionBtn,h)end return end local n=b.riderBtnDirty b.riderBtnDirty=h if not b.riderHud and o(CreateFrame)then i()end local g=b.riderHud if not g then return end local k=v.active if not k or J()then if g.actionBtn and g.actionBtn.SetAttribute and(n or g.actionBtn._osLastMacro~="")then g.actionBtn._osLastMacro=""g.actionBtn:SetAttribute(a[10],"")end ao(g.actionBtn,h)j(g,h)return end local l=(v.NextButtonPlan and v.NextButtonPlan())or a.Y b.lastRiderHudPlan=l if g.actionBtn then local b=(l.enabled and not aj())and(l.macro or"")or""if g.actionBtn.SetAttribute and(n or g.actionBtn._osLastMacro~=b)then g.actionBtn._osLastMacro=b g.actionBtn:SetAttribute(a[10],b)end c.v(g.actionBtn,l.title or"Summon",l.sub or"")A.SetSummonButtonAccent(g.actionBtn,(k.isMageScroll==f)and a[77]or a.o)c.a(g.actionBtn,not l.enabled)end local p,q=(v.STAGE_RANK and v.STAGE_RANK.arrived)or 8,(v.STAGE_RANK and v.STAGE_RANK[k.stage])or 0 j(g.cancelBtn,q<p)j(g.dismissBtn,q>=p)local m,r=1,w(k.stage,k.status)if e.StepBar and o(e.StepBar.RiderStep)then m,r=e.StepBar.RiderStep(k,v.pendingInviteFrom,v.pendingSummon)end local s,t=(v.PriceZeroLabel and v.PriceZeroLabel(k))or((k.isQuickRide or k.isMageScroll or k.adapterId==ah or k.gifted)and a[56]or d),k.isMageScroll and a[36]or(k.isQuickRide and a[40]or a[37])if g.infoText then local a=t..w(k.dest,"").." ("..K(k.price,s)..") · "..w(r,"")if g.infoText._osLastTxt~=a then g.infoText._osLastTxt=a c.Z(g.infoText,a)end end local u=k.isMageScroll and(e.StepBar and(e.StepBar.MAGE_RIDER_LABELS or e.StepBar.RIDER_LABELS))or(e.StepBar and e.StepBar.RIDER_LABELS)if g.stepBar then c.d(g.stepBar,m,u,(m>=5)and"green"or a.o,d)j(g.stepBar,f)end ao(g.actionBtn,l.enabled)j(g,f)end end local au={};(function()local n,w={{id="today",k="today",l="Today"},{id="7d",k="d7",l="7 Days"},{id="30d",k="d30",l="30 Days"},{id="all",k="all",l="All Time"},},{{a[97],"|cff38bdf8[OS]|r OpenSummons"},{a.p,"|cffa855f7[W]|r Wuber"},{aa,"|cff2dd4bf[WY]|r Wyft"},{ah,"|cff34d399[U]|r Union"},{a[69],"|cff94a3b8[Whisp]|r Whisper"},{"mage","|cff38bdf8[MageSS]|r Scroll Service"},}local f,B,u,v,A=d,d,{},{},d local function H(c)local a=p(z(0,F(c,0))/60)local b=p(a/60)return b>0 and(b.."h "..(a%60).."m")or(a.."m")end au.hm=H local function h(a,b,c,e,f)return l(a,b,C,c,f,d,d,e-464)end local function i(a,b,c)return l(a,"",t,b,d,d,d,c-444)end function au.Build(o)f=CreateFrame(R,d,o)c.X(f,464,422)g(f,m,o,8,-34)f:Hide()local e=L(f,464,162,0,0)l(e,"|cffc084fcDriver Statistics|r",a.O,12,-10,d,d,-12)h(e,"Period",12,111,-29)h(e,"Rides",115,176,-29)h(e,"Gold",180,271,-29)h(e,"Time",275,351,-29)h(e,"Avg / hr",355,452,-29)u={}for j=1,#n do local h,f=n[j],CreateFrame(a.d,d,e,V)c.X(f,444,24)g(f,m,e,10,-48-(j-1)*27)aw(f)c.Y(f,a.g,function()b.statsPeriod=h.id au.Refresh()end)c.h(f,h.l,"Show Earnings by Service for "..h.l..".")f.periodText=i(f,6,101)f.ridesText=i(f,105,166)f.goldText=i(f,170,261)f.timeText=i(f,265,341)f.avgText=i(f,345,438)c.Z(f.periodText,h.l)u[j]=f end local p=L(f,464,214,0,-170)B=l(p,"|cffc084fcEarnings by Service — All Time|r",a.O,12,-10,d,d,-12)h(p,"Service",12,181,-28)h(p,"Rides",185,261,-28)h(p,"Gold Earned",265,366,-28)h(p,"Share",370,452,-28)v={}for b=1,#w do local d,a=w[b],L(p,444,23,10,-46-(b-1)*26,E.cardSubBg,E.btnBorder)a.svcText=i(a,6,171)a.ridesText=i(a,175,251)a.goldText=i(a,255,356)a.shareText=i(a,360,438)c.Z(a.svcText,d[2])v[b]=a end A=g(k(f,"Reset Stats",108,24,function()b.ToggleResetStatsModal()end,D,"Reset Stats","Clear all local driver statistics."),y,f,0,-392)local t=x(k(f,"Import",76,24,function()b.ToggleImportModal()end,q,"Import","Import Wuber/Wyft stats."),r,A,s,-6,0)local z=l(f,"Tracked locally · excludes Test Mode",C,4,-398,d,d,-196)c.Y(f,a.I,function()if b.resetStatsModal then j(b.resetStatsModal)end end)f.card1,f.card2,f.card2Title,f.periodRows,f.serviceRows,f.resetBtn,f.importBtn,f.footerLabel=e,p,B,u,v,A,t,z o.statsWrap,o.statsPeriodRows,o.statsServiceRows,o.resetStatsBtn,o.importStatsBtn=f,u,v,A,t end function au.Refresh()if not f then return end local g,k,d=o(e.GetDriverStats)and e.GetDriverStats()or a.T,b.statsPeriod or"all",n[4]for a=1,#n do if n[a].id==k then d=n[a]break end end b.statsPeriod=d.id for i=1,#n do local e,b=n[i],u[i]local f,h=M(g[e.k])and g[e.k]or a.T,(e.id==d.id)if b._sel~=h then b._sel=h aw(b,h and E.cardSelected or E.cardBg,h and E.voidPurpleLight or a.Z)end c.Z(b.periodText,h and(a[23]..e.l..G)or e.l)c.Z(b.ridesText,tostring(p(F(f.rides,0))))c.Z(b.goldText,K(f.gold,"0c"))c.Z(b.timeText,H(f.secs))c.Z(b.avgText,f.avgPerHour and K(f.avgPerHour,"0c")or"--")end c.Z(B,"|cffc084fcEarnings by Service — "..d.l..G)local h=M(g[d.k])and g[d.k]or a.T local i,j=z(0,p(F(h.gold,0))),M(h.by)and h.by or a.T for d=1,#w do local e,b=w[d],v[d]local f=M(j[e[1]])and j[e[1]]or a.T local g=z(0,p(F(f.g,0)))c.Z(b.ridesText,tostring(z(0,p(F(f.r,0)))))c.Z(b.goldText,K(g,"0c"))c.Z(b.shareText,i>0 and(p(g*100/i+.5).."%")or"--")end end end)()function c.q()if B and o(B.ConnectionHealth)then local b,a=pcall(B.ConnectionHealth)if b and M(a)then return a end end return{level=a[72],summary="Checking networks...",rows=a.T,primaryFix=d}end function c.r(f)local a=b.reachModal and b.reachModal:IsShown()if not(J()or a)then return end local d=e.Now()if not f and not a and b.connBtn and b.connBtn._osLastConnLbl=="OK"and c.T>=0 and d>=c.T and(d-c.T)<1 then return end c.T=d local g=b.RefreshConnectionBadge()if a then b.RefreshReachModal(g)end end function c.s(a)if not a then return end if B and o(B.RunFix)then B.RunFix(a)end c.r(f)if J()then b.RefreshAll()end end function c.t()if not b.tabs then return end local a=ax.Count and ax.Count()or 0 if b.tabs.blocklist and b.tabs.blocklist.text and b._lastBlockCnt~=a then b._lastBlockCnt=a c.Z(b.tabs.blocklist.text,"Blocklist ("..a..")")end for a,c in pairs(b.tabs)do A.ApplyTab(c,a==b.activeTab)end end do local function b(a)a:StartMoving()end function c.j(j,k,l,h,i)local e=CreateFrame(R,j,UIParent,i and d or V)c.X(e,k,l)g(e,W,UIParent,0,0)c.F(e,h or"FULLSCREEN_DIALOG")e:SetMovable(f)c.M(e,f)c.R(e,a.e)c.L(e,f)c.Y(e,a.i,b)c.Y(e,a.m,c.f)c.g(e,c.f)if not i then A.ApplyPanelFrame(e,h and a.Z or E.voidPurpleLight)end return e end end function b.RefreshTestBadge()j(b.testBadge,aj())end function b.RefreshConnectionBadge(h)if not b.connBtn then return h end c.T=e.Now()local d=h or c.q()local f=d and d.level or a[72]local i,g=(f=="ok")and"success"or((f==a.s)and a.c or"warn"),(f=="ok")and"OK"or((f==a.s)and"!"or"..")if b.connBtn._osLastConnLbl~=g then b.connBtn._osLastConnLbl=g c.Z(b.connBtn.text,g)end I(b.connBtn,i)b.connBtn._osTipTitle="Connection: "..w(d and d.summary,f)b.connBtn._osTipBody=(d and d.primaryFix and d.primaryFix.label)and("Click to open diagnostics · Fix: "..d.primaryFix.label)or a[6]return d end do local l,i={},{}local function k(d,e,i,h,j)if e and e.kind==a[42]and e.enabled and not aj()then h="Click to open Floating Teleport Button"end b.lastRidePlan=e local f,g=i or"",h or""if d._osLastTitle~=f then d._osLastTitle=f c.Z(d.text,f)end if d.sub and d._osLastSub~=g then d._osLastSub=g c.Z(d.sub,g)end c.a(d,j)end local function n(b)if b==a[81]then return"|cff34d399available|r"elseif b=="busy"then return a[60]elseif b==a.G then return"|cfffb7185paused|r"end return a.q..w(b,"?")..G end function b.RefreshRide(S)local t=b.panels and b.panels.ride if not t then return end H()local Z=B.PingCooldownRemaining and B.PingCooldownRemaining()or 0 local T=Z>0 and(a[84]..Z.."s")or a.u if t.pingBtn._osLastTxt~=T then t.pingBtn._osLastTxt=T c.Z(t.pingBtn.text,T)end local u,C=v.active,b.rideMode or a[63]if C==a[63]and u then C,b.rideMode=a.n,a.n end if t._lastMode~=C then t._lastMode=C if t.modeListBtn then I(t.modeListBtn,C==a.n and a.E or q)end if t.modeMapBtn then I(t.modeMapBtn,C==aq and a.E or q)end if t.modeQuickBtn then I(t.modeQuickBtn,C==ap and a.E or q)end end if C==a[63]then j(t.chooseWrap,f)j(t.filterCard,h)j(t.banner)j(t.listFrame)j(t.emptyLabel)j(t.moreLabel)j(t.rideActionBtn,h)local a=as()if a and a.HideAll then a.HideAll()end return end j(t.chooseWrap,h)j(t.filterCard,f)j(t.rideActionBtn,f)local M=u and-134 or-72 if u then local i=v.STAGE_RANK or a.T local b,g,k=(i[u.stage]or 0)>=(i.arrived or 8),1,w(u.stage,u.status)if e.StepBar and o(e.StepBar.RiderStep)then g,k=e.StepBar.RiderStep(u,v.pendingInviteFrom,v.pendingSummon)end local l=(F(u.queuePos,0)>0 and(" Q#"..p(u.queuePos))or"")..(F(u.eta,0)>0 and(" ~"..p(u.eta).."s")or"")if t.banner._lastIsArr~=b then t.banner._lastIsArr,t.banner.actionBtn._isDismiss=b,b c.Z(t.banner.actionBtn.text,b and"Dismiss"or a.z)I(t.banner.actionBtn,b and D or a.c)t.banner.actionBtn._osTipTitle=b and a[59]or a[44]t.banner.actionBtn._osTipBody=b and a[8]or a.f end local m,n=(v.PriceZeroLabel and v.PriceZeroLabel(u))or((u.isQuickRide or u.isMageScroll or u.adapterId==ah or u.gifted)and a[56]or d),u.isMageScroll and a[36]or(u.isQuickRide and a[40]or a[37])local h=n..u.driver.." -> "..u.dest.." ("..K(u.price,m)..") · "..k..l if t.banner._lastTxt~=h then t.banner._lastTxt=h c.Z(t.banner.text,h)end j(t.banner.actionBtn,f)if t.banner.stepBar then local b=u.isMageScroll and(e.StepBar.MAGE_RIDER_LABELS or e.StepBar.RIDER_LABELS)or e.StepBar.RIDER_LABELS c.d(t.banner.stepBar,g,b,(g>=5)and"green"or a.o,d)j(t.banner.stepBar,f)end j(t.banner,f)elseif t.banner:IsShown()then j(t.banner.actionBtn)if t.banner.stepBar then c.d(t.banner.stepBar,0,e.StepBar.RIDER_LABELS,a.o,d)j(t.banner.stepBar)end j(t.banner)end if t._lastListY~=M then t._lastListY=M local a=as()if a and a.SetTopOffset then a.SetTopOffset(M)end c.V(t.listFrame)g(t.listFrame,m,t,8,M)c.X(t.listFrame,464,u and 240 or 300)c.V(t.emptyLabel)g(t.emptyLabel,m,t,16,M-16)g(t.emptyLabel,y,t,-16,M-16)end local R,J=t.filterBox and w(t.filterBox:GetText(),"")or"",(C==ap or C==aq)if t._lastFilterQb~=J then t._lastFilterQb=J j(t.mageFilterBtn,not J)if t.pingBtn then c.V(t.pingBtn)x(t.pingBtn,s,J and t.clearFilterBtn or t.mageFilterBtn,r,J and 6 or 4,0)end if t.countLabel then c.V(t.countLabel)g(t.countLabel,s,t.filterCard,J and 280 or 358,0)g(t.countLabel,r,t.filterCard,-8,0)end end if not J and t.mageFilterBtn then I(t.mageFilterBtn,b.mageOnlyFilter and a[77]or D)end if J then j(t.listFrame)j(t.emptyLabel)j(t.moreLabel)local e,g local h=as()if h and h.Refresh then e,g=h.Refresh(C,R,S)end local l=(g and g.totalLocations or 0).." hubs · |cfffbbf24"..(g and g.qrLocations or 0).." Quick|r"if t._lastCountTxt~=l then t._lastCountTxt=l c.Z(t.countLabel,l)end if t.rideActionBtn then local c=O()or ai()if u then local a=v.NextButtonPlan()k(t.rideActionBtn,a,a.title or"Ride",a.sub or"",not a.enabled)elseif e and e.bestIsQr then local b="Quick Ride · "..e.qrCount.." open"i.title,i.sub,i.enabled=a[98]..e.name,b,not c k(t.rideActionBtn,i,a[98]..al(e.name,16).." ("..K(e.qrPrice,a[56])..")",b,c)elseif e and e.canBookNormal then local b=e.qrAvailable and"Cheapest open · normal list"or"No Quick Ride available · normal list"i.title,i.sub,i.enabled=a[85]..e.name,b,not c k(t.rideActionBtn,i,a[85]..al(e.name,14).." ("..K(e.normalBookPrice,e.normalIsFree and a[56]or d)..")",b,c)else k(t.rideActionBtn,a.V,"Select a hub","",f)end A.SetSummonButtonAccent(t.rideActionBtn,(u and u.isMageScroll==f)and a[77]or a.o)ao(t.rideActionBtn,u~=d and b.lastRidePlan and b.lastRidePlan.enabled)end return end local U=as()if U and U.HideAll then U.HideAll()end if t.listFrame:IsShown()then if b.listHovering and t.listFrame.IsMouseOver and not t.listFrame:IsMouseOver()then b.listHovering=h end if not S and b.listHovering and(t._lastListCount or 0)>0 then b.listDirty=f return end end if S then b.listDirty=h end t.listFrame:Show()t.moreLabel:Show()local L,Q=B.GetDrivers("",h),u and 8 or 10 if R~=""then L=B.SmarterFilter and B.SmarterFilter(L,R)or B.GetDrivers(R,h)end local E=#L if b.mageOnlyFilter then local a=0 for b=1,E do if L[b].mageScroll==f then a=a+1 l[a]=L[b]end end for a=a+1,#l do l[a]=d end L,E=l,a end t._lastListCount=E b.driverScrollOffset=P(b.driverScrollOffset,z(0,E-Q))local aa=h if t.driverScroll then t.driverScroll:SetHeight(Q*30-3)aa=t.driverScroll:Update(b.driverScrollOffset,Q,E)end local V,W=aa and 452 or 464,e.db and e.db.rider and e.db.rider.favs W=(not e.IsSecret(W)and type(W)=="table")and W or a.T local ab=next(W)~=d if t.emptyLabel then local d=b.mageOnlyFilter and"No MageSS drivers resting right now. Click Refresh."or a[1]if t._lastEmptyTxt~=d then t._lastEmptyTxt=d c.Z(t.emptyLabel,d)end end j(t.emptyLabel,E==0)local X=E..(E==1 and" driver"or" drivers")if t._lastCountTxt~=X then t._lastCountTxt=X c.Z(t.countLabel,X)end for k=1,10 do local g,i=t.rows[k],(k<=Q)and L[b.driverScrollOffset+k]or d if i then if g._lastW~=V then g._lastW=V g:SetWidth(V)end local o=(i.key==b.selectedDriverKey)if g._lastSel~=o then g._lastSel=o A.ApplyCard(g,o)end local l=h if ab then if W[i.key]then l=f elseif e.AltRealmlessKey then local a=e.AltRealmlessKey(i.key)if a and W[a]then l=f end end end local t=not not i.readOnly local m,k=(not t)and(not b.mageOnlyFilter)and(i.warlockOpen~=h)and(i.mageScroll==f),t and"whisp"or((b.mageOnlyFilter or(i.warlockOpen==h and i.mageScroll==f))and a[99]or"book")if g._lastDrv~=i or g._lastFav~=l or g._lastActMode~=k or g._lastShowS~=m then g._lastDrv,g.driverKey=i,i.key local t,u=(i.mageScroll==f)and((p(F(i.magePrice,0))<=0)and"FREE"or K(i.magePrice))or d,(i.warlockOpen==h)local b,e=(not u)and(a.y.."SUM"..G.." |cffffffff"..K(i.price,i.quickRide and a[56]or d)..G)or d,t and("|cff38bdf8MageSS|r |cffffffff"..t..G)or d local o=(l and"|cfffbbf24*|r "or"")..(b and e and(al(i.name,9).."-"..al(i.dest,9).." "..b.." "..e.." "..(i.state==a[81]and a[61]or n(i.state)))or(b and(i.name.." - "..i.dest.."  "..b.."  "..n(i.state))or(al(i.name,11).."-"..al(i.dest,10)..(e and(" "..e)or"").." "..n(i.state))))..((i.seats~=d and i.seats==0)and" |cfffb7185FULL|r"or"").." Q:"..i.queue.." "..c.u(i)if g._lastLine~=o then g._lastLine=o c.Z(g.text,o)end g.scrollBtn.driver,g.actBtn.driver,g.favBtn.driver,g.blockBtn.driver=i,i,i,i j(g.scrollBtn,m)if g._lastShowS~=m then g._lastShowS=m c.V(g.text)x(g.text,s,g,s,8,0)x(g.text,r,m and g.scrollBtn or g.actBtn,s,-6,0)end if g._lastActMode~=k then g._lastActMode,g.actBtn._isMageAct=k,(k==a[99])c.Z(g.actBtn.text,k=="whisp"and"Whisper"or(k==a[99]and"Scroll"or"Book"))I(g.actBtn,k=="whisp"and q or(k==a[99]and a[77]or N))end if g._lastFav~=l then g._lastFav=l c.Z(g.favBtn.text,l and"Unfav"or"Fav")end end if not g:IsShown()then g:Show()end else g.driverKey,g._lastDrv=d,d if g:IsShown()then j(g)end end end local Y=E>Q and(a[80]..(b.driverScrollOffset+1).."-"..P(E,b.driverScrollOffset+Q).." of "..E)or""if t._lastMoreTxt~=Y then t._lastMoreTxt=Y c.Z(t.moreLabel,Y)end if t.rideActionBtn then if u and v.NextButtonPlan then local b=v.NextButtonPlan()k(t.rideActionBtn,b,b.title or a.a,b.sub or"",not b.enabled)else k(t.rideActionBtn,a.U,a.a,a.b,h)end A.SetSummonButtonAccent(t.rideActionBtn,(u and u.isMageScroll==f)and a[77]or a.o)ao(t.rideActionBtn,u~=d and b.lastRidePlan and b.lastRidePlan.enabled)end end end function b.RefreshDrive()local d=b.panels and b.panels.drive if not d then return end H()local g=(b.driveMode==ak)and ak or a.k if d._lastDriveMode~=g then d._lastDriveMode=g if d.modeOverviewBtn then I(d.modeOverviewBtn,g==a.k and a.E or q)end if d.modeStatsBtn then I(d.modeStatsBtn,g==ak and a.E or q)end j(d.overviewWrap,g==a.k)j(d.statsWrap,g==ak)end if g==ak then au.Refresh()if b.reachModal and b.reachModal:IsShown()then b.RefreshReachModal()end b.SyncCastButton()return end local k,s,l=n().dest,p(F(n().price,0)),n().note k=(not X(k)and ar(k))and aB(k,40)or""if k==""then k=a[73]end l=(not X(l)and ar(l))and aB(l,48)or""local m,t=s>0 and K(s)or"0",z(0,p(F(n().mageScrollPrice,0)))local r=t>0 and K(t)or"FREE"if not af(d.destBox)and d._lastDbDest~=k then d._lastDbDest=k c.Z(d.destBox,k)end if not af(d.priceBox)and d._lastDbPrice~=m then d._lastDbPrice=m c.Z(d.priceBox,m)end if not af(d.noteBox)and d._lastDbNote~=l then d._lastDbNote=l c.Z(d.noteBox,l)end if d.magePriceBox and not af(d.magePriceBox)and d._lastDbMagePrice~=r then d._lastDbMagePrice=r c.Z(d.magePriceBox,r)end if d.warlockToggleBtn then local a=e.IsQuickRideEligible()local b=(d.warlockToggleBtn._osLastCanWl~=a)d.warlockToggleBtn._osLastCanWl=a d.warlockToggleBtn:SetEnabled(a)if a then local a=n().warlockEnabled~=h c.Z(d.warlockToggleBtn.text,a and"ON"or Z)I(d.warlockToggleBtn,a and N or D,b)else c.Z(d.warlockToggleBtn.text,"N/A")I(d.warlockToggleBtn,D,b)end end if d.mageScrollBtn then local b=n().mageScrollEnabled==f c.Z(d.mageScrollBtn.text,b and"ON"or Z)I(d.mageScrollBtn,b and a[77]or D)end if d.mageRestBadge then local b if i and o(i.CanInvite)and not i.CanInvite()then b="|cfffbbf24Not leader|r"else local c=o(e.PlayerIsResting)and e.PlayerIsResting()b=c and a[43]or a[28]end if d.mageRestBadge._osLastTxt~=b then d.mageRestBadge._osLastTxt=b c.Z(d.mageRestBadge,b)end end if d.hudLayoutBtn then local b=ag()c.Z(d.hudLayoutBtn.text,b and"Split HUD"or a[52])I(d.hudLayoutBtn,b and a[77]or q)end c.c(d.qrOptInBtn,"ON",Z)if d.wbSetupBtn then T(d.wbSetupBtn,n().whisperBack)end if d.adChannelBtn then local b=w(n().adChannel,a.x):lower()==a.v c.Z(d.adChannelBtn.text,b and"General"or a.A)I(d.adChannelBtn,b and"warn"or q)end local u=i.CrewList()j(d.crewEmptyLabel,#u==0)for e=1,3 do local a,b=d.crewRows[e],u[e]if b then c.Z(a.text,al(b.name,26))c.Z(a.statusBadge,(b.status=="group")and"|cff34d399In Group|r"or((b.status=="online")and"|cff38bdf8Online|r"or"|cff94a3b8Offline|r"))a.rmBtn.crewName=b.name a:Show()else j(a)end end if d.startServiceBtn then local b=i.state~=ad c.Z(d.startServiceBtn.text,b and"Return to Mini HUD"or a[41])if d.startServiceBtn.sub then c.Z(d.startServiceBtn.sub,b and"Show active shift Mini HUD"or a[14])end end if b.reachModal and b.reachModal:IsShown()then b.RefreshReachModal()end b.SyncCastButton()end function b.RefreshReachModal(p)local e=b.reachModal if not e then return end local function n(b)return b=="ok"and a[53]or(b==a.s and a[24]or(b==a[72]and a[54]or a.q))end local i=p or c.q()local o=(i and M(i.rows))and i.rows or a.T if e.subText then c.Z(e.subText,n(i and i.level)..w(i and i.summary,"Checking connection...")..G)end for h=1,15 do local b,f=e.rows[h],o[h]if b and f then c.Z(b.lbl,w(f.label,""))c.Z(b.val,n(f.level)..w(f.value,"")..G)c.V(b.val)if f.fix then b.fixBtn.fix,b.fixBtn._osTipTitle,b.fixBtn._osTipBody=f.fix,w(f.fix.label,an),a[31]..w(f.label,"issue").."."c.Z(b.fixBtn.text,w(f.fix.label,an))b.fixBtn:Show()x(b.val,r,b.fixBtn,s,-6,0)else b.fixBtn.fix=d j(b.fixBtn)g(b.val,r,b,-8,0)end b:Show()elseif b then b.fixBtn.fix=d j(b.fixBtn)j(b)end end local k=z(1,P(15,#o))c.V(e.fixCard)g(e.fixCard,m,e,14,-(56+k*24))local l=h if i and i.primaryFix then l=f e.primaryFixBtn.fix,e.primaryFixBtn._osTipTitle,e.primaryFixBtn._osTipBody=i.primaryFix,w(i.primaryFix.label,an),"Apply recommended one-click fix."c.Z(e.primaryFixBtn.text,w(i.primaryFix.label,an))e.primaryFixBtn:Show()c.V(e.fixText)g(e.fixText,s,e.fixCard,10,0)x(e.fixText,r,e.primaryFixBtn,s,-8,0)c.Z(e.fixText,"Fix first: "..w(i.primaryFix.label,i.summary))elseif i and i.level~="ok"and i.summary and i.summary~=""then l=f e.primaryFixBtn.fix=d j(e.primaryFixBtn)c.V(e.fixText)g(e.fixText,s,e.fixCard,10,0)g(e.fixText,r,e.fixCard,-10,0)c.Z(e.fixText,i.summary)else e.primaryFixBtn.fix=d j(e.primaryFixBtn)end if l then aw(e.fixCard,E.bannerBg,(i.level==a.s)and E.dangerBorder or((i.level==a[72])and E.warnBorder or a.Z))e.fixCard:Show()c.X(e,380,148+k*24)else j(e.fixCard)c.X(e,380,100+k*24)end end function b.ToggleReachModal()if not b.reachModal then if not o(CreateFrame)then return end local e=c.j("OpenSummonReachModal",380,296)U(e,"|cfff8fafcConnection & Diagnostics|r",a.W,14,-12)e.subText=l(e,"|cff94a3b8Checking network status...|r",C,14,-32,d,d,-14)e.rows={}for b=1,15 do local a=L(e,352,22,14,-52-(b-1)*24)a.fixBtn=g(k(a,an,64,18,function(a)if a.fix then c.s(a.fix)end end,"warn",an,"Run one-click fix."),r,a,-4,0)j(a.fixBtn)a.lbl=l(a,"",t,8,d,d,d,-175)a.val=g(ae(a,t),r,a,-8,0)j(a)e.rows[b]=a end e.fixCard=L(e,352,42,14,-200,E.bannerBg,E.dangerBorder)e.primaryFixBtn=g(k(e.fixCard,an,72,22,function(a)if a.fix then c.s(a.fix)end end,"warn",an,"Run recommended one-click fix."),r,e.fixCard,-8,0)j(e.primaryFixBtn)e.fixText=g(g(ae(e.fixCard,t),s,e.fixCard,10,0),r,e.fixCard,-10,0)c.W(e.fixText,f)c.U(e.fixText,s)g(k(e,"Check again",170,26,function()if i and i.CheckReachabilityNow then i.CheckReachabilityNow()end if B and B.PingAll then B.PingAll()end b.RefreshReachModal(b.RefreshConnectionBadge())end,N,"Check Again","Send a fresh beacon and ping now."),ab,e,14,12)g(k(e,a.l,170,26,function()j(e)end,q,a.l,"Close diagnostics."),a.P,e,-14,12)j(e)b.reachModal=e end if b.reachModal:IsShown()then j(b.reachModal)else b.RefreshReachModal(b.RefreshConnectionBadge())b.reachModal:Show()end end(function()local function n(a)a=z(0,p(F(a,0)))return a<60 and(a.."s")or(a<3600 and(p(a/60).."m")or(p(a/3600).."h"))end local function i(b,c,e)local f=(b~=d and not X(b))and(w(b,""):match(a.J)or"")or""return f~=""and f or((c~=d or e~=d)and i(c,e)or"")end function b.RefreshChannelsModal(Z)local l=b.channelsModal if not l then return end local r=i(l.adapterId,a.p):lower()l.adapterId=r local q,O=(B and o(B.Get))and B.Get(r)or d,not not((B and o(B.IsEnabled))and B.IsEnabled(r))c.Z(l.titleText,"|cfff8fafc"..i(q and q.label,q and q.name,r).." - Channels|r")local P,w,s,H,t=e.Now(),a[53],a[54],a[24],a.q if not Z or not l.lastRefreshAt then l.lastRefreshAt=P end local Q,A=z(0,p(P-l.lastRefreshAt)),e.GetChannelSlotStats()local R,S,T=p(F(A and A.count,0)),p(F(A and A.cap,20)),p(F(A and A.disabled,0))c.Z(l.subText,t.."Updated "..(Q<2 and"just now"or(n(Q).." ago")).." · WoW slots: |r"..(R>=S and H or t)..R.."/"..S..G..(T>0 and(" "..s.."("..T.." disabled)|r")or""))local k,u=(q and o(q.ReachFacts))and q.ReachFacts()or d,(q and o(q.Stats))and q:Stats()or d if not M(k)then k=d end if not M(u)then u=d end local U,I,V,W,C=o(e.GetChannelIdByName)and e.GetChannelIdByName,o(e.GetChannelIdBySubstr)and e.GetChannelIdBySubstr,o(e.IsChannelDisabled)and e.IsChannelDisabled,o(e.GetChanAct)and e.GetChanAct,i(q and o(q.ActiveChannelName)and q.ActiveChannelName()or d,k and k.channel,u and u.channel)if C==""then if r==ah then C=a[22]elseif r=="chat"then local _,b=I and I(a.x)C=i(b,a.A)end end local v,Y,K,L={},{},(r==a.p or r==aa),k and(k.addonConflict or k.wuberConflict or k.wyftConflict)local function D(c,d,b,e,g)if#v>=3 then return end local a=b:lower()if a~=""then if Y[a]then return end Y[a]=f end v[#v+1]={r=c,cl=d,ch=b,mn=e,vc=g}end if K then D("LIVE",L and s or w,C,f)local b=i(k and k.nextChannel,q and o(q.NextChannelName)and q.NextChannelName()or d,u and(u.nextChannel or u.nx))if b~=""then local a=k and not X(k.nextVoice)and k.nextVoice==f D(a and"Most Active"or"NEXT",a and"|cfffbbf24"or"|cff38bdf8",b,h,a)end local c=i(k and k.lookChannel)if c~=""then D("LOOK",t,c)end if O and#v<3 and o(e.ScanChanList)then local b=r==a.p and a.p or aa e.ScanChanList(function(a,c,d)if#v<3 and not d and type(a)=="number"and a>0 then local a=i(c)if a~=""and a:lower():sub(1,#b)==b then D("OTHER",t,a)end end end)end else D("Active","|cff38bdf8",C,f)end local N=#v for h=1,3 do local b,f=l.cards[h],v[h]if f then local h,l=f.ch,0 if h~=""and U then l=p(F(U(h),0))end if l<=0 and r=="chat"and I then local b,c=I(a.x)b=p(F(b,0))if b>0 then l=b local a=i(c)if a~=""then h=a end end end b.channel,b.role,b.chatNum=h,f.r,l c.Z(b.head,f.cl.."["..f.r.."]|r "..(h~=""and h or(t.."(none)|r")))c.Z(b.slot,l>0 and(w.."/"..l..G)or(t.."not joined|r"))local C=not not(h~=""and V and V(h))local u,v,z if not O then u=t.."Disabled|r"elseif aj()then u=w.."Test Mode|r"elseif f.mn then if L then local a=r==aa and"Wyft"or"Wuber"v=a.." & OpenSummons Both Loaded"z="OpenSummons paused its "..a.." sender so both addons do not fight over chat channels. Disable the "..a.." addon and /reload for full OpenSummons control, or keep "..a.." enabled and open for refreshes."elseif k and k.tsuConflict then v="Summoners Union & OpenSummons Both Loaded"z="OpenSummons paused its Summoners Union sender so both addons do not collide. Disable Summoners Union and /reload for full control, or keep it enabled."end u=L and(l>0 and s.."Addon conflict (paused)|r"or H.."Addon conflict|r")or(k and k.tsuConflict)and(s.."TSU active|r")or(k and k.channelCapHit)and(H.."Channels full|r")or(k and k.refusedReason)and(H..i(o(e.RefusalText)and e.RefusalText(k.refusedReason)or k.refusedReason)..G)or(k and k.needsManualJoin)and(s.."Manual /join needed|r")or(l>0)and((k and k.locked)and(w.."Live (locked)|r")or(K and(s.."Joined (checking)|r")or(w.."Joined|r")))or(C and(s..a[74]))or(k and k.loginDeferred and(s.."Joining...|r"))or(s..a[100])else u=l>0 and(w..(f.vc and"Joined (voice)|r"or"Joined|r"))or(s..(C and a[74]or a[100]))end c.Z(b.status,u)if b.helpBtn then if v then b.helpBtn._osTipTitle,b.helpBtn._osTipBody=v,z b.helpBtn:Show()else j(b.helpBtn)end c.V(b.status)g(b.status,m,b,v and 30 or 10,-27)x(b.status,y,b.act,m,-8,0)end local q=(h~=""and W)and W(r,h,60)or d local A,B,D=M(q)and p(F(q.drv,0))or 0,M(q)and p(F(q.rdr,0))or 0,M(q)and e.OptNum(q.age)or d local E=D and(n(D).." ago")or"idle"c.Z(b.act,((A>0 or B>0)and"|cffe2e8f0"or t)..(r=="chat"and(A.." WTS · "..B.." WTB · "..E)or(A.." drv · "..B.." rdr · "..E))..G)b:Show()else b.channel,b.role,b.chatNum=d,d,d if b.helpBtn then j(b.helpBtn)end j(b)end end local E,J,ab=l.extBtn,l.extCard,l.extText if K then local b=r==a.p and a[86]or"Wyft Ch"c.Z(E.text,b)E._osTipTitle=b E._osTipBody="Cross-check external addon channel."c.V(J)g(J,m,l,14,-(60+N*52))c.Z(ab,(l._extRes and l._extRes.aid==r)and l._extRes.text or(t.."Click "..b.." to cross-check external addon.|r"))E:Show()J:Show()c.X(l,400,152+N*52)else j(E)j(J)c.X(l,400,104+N*52)end end function b.ToggleChannelsModal(w)if not b.channelsModal then if not o(CreateFrame)then return end local n=c.j("OpenSummonChannelsModal",400,256)n.titleText=l(n,"|cfff8fafcChannels|r",a.W,14,-12,d,d,-14)n.subText=l(n,"",C,14,-34,d,d,-14)n.cards={}for c=1,3 do local b=L(n,372,48,14,-56-(c-1)*52)b.slot=g(ae(b,t),y,b,-10,-8)b.head=l(b,"",a.N,10,-7,b.slot,m,-8)b.act=g(ae(b,t),y,b,-10,-27)b.status=l(b,"",C,10,-27,b.act,m,-8)b.helpBtn=g(k(b,"?",16,16,d,q),m,b,10,-25)b.helpBtn:Hide()b:Hide()n.cards[c]=b end local v=L(n,372,44,14,-164,E.bannerBg,a.Z)n.extCard=v local z=g(k(v,a[86],76,22,function()local s=n.adapterId or a.p local b=o(e.ReadExternalAddonChannel)and e.ReadExternalAddonChannel(s)or d if not M(b)then b={loaded=h,hint="unavailable"}end local v,l,g,j=(not X(b.loaded))and b.loaded==f,i(b.name),i(b.channel),i(b.hint)if l==""then l=s==aa and"Wyft"or"Wuber"end local t,k,w,x=e.OptNum(b.slot),e.OptNum(b.chatNum),d if(not k or k<=0)and g~=""and o(e.GetChannelIdByName)then k=p(F(e.GetChannelIdByName(g),0))end if not X(b.joined)then w=b.joined end if not X(b.speaking)then x=b.speaking end local r=(k and k>0)and("/"..p(k))or"not joined"local m,q if v and g~=""then local b=((t and t>0)and(" #"..p(t))or"")..(x==f and" · speaking"or(w==h and k and k>0 and" · not joined"or""))..(j~=""and(Q..j)or"")m=a[53]..l.."|r: "..g.." ("..r..")"..b q=l.." channel: "..g.." ("..r..")"..b.."."elseif v then local b=j~=""and j or(l.." loaded (no channel)")m=a[54]..b..G q=b.."."elseif g~=""then local b=j~=""and j or(l.." not loaded")m=a.q..b.."|r · "..g.." ("..r..")"q=b.." ("..g.." "..r..")."else local b=j~=""and j or(l.." not loaded")m=a.q..b..G q=b.."."end n._extRes={aid=s,text=m,res=b}c.Z(n.extText,m)u(q)end,q,a[86],"Cross-check external addon."),r,v,-8,0)local w=x(g(ae(v,t),s,v,10,0),r,z,s,-8,0)c.W(w,f)c.U(w,s)n.extBtn,n.extText=z,w v:Hide()n.refreshBtn=g(k(n,a.u,180,26,function()n.lastRefreshAt=e.Now()b.RefreshChannelsModal()end,N,a.u,"Refresh channels."),ab,n,14,12)n.closeBtn=g(k(n,a.l,180,26,function()j(n)end,q,a.l,"Close channels."),a.P,n,-14,12)n:Hide()b.channelsModal=n end local n,v=b.channelsModal,i(w):lower()if v==""then if n:IsShown()then n:Hide()return end v=n.adapterId or a.p elseif n:IsShown()and n.adapterId==v then n:Hide()return end if not n:IsShown()or n.adapterId~=v then n._extRes=d end n.adapterId,n.lastRefreshAt=v,e.Now()b.RefreshChannelsModal()n:Show()end end)();(function()local H,w,B,F,J,M,O="{rider}","{driver}","{dest}","{price}","{kw}","{paid}","{tip}"local v local i={T={{"ad","Post Ad","adText",180,1,0,"Posted to /Services or /General on Post Ad click.","/Services or /General",{B,F,J,w}},{"whisperBack","Whisper-Back","whisperBackText",180,1,0,"Opt-in reply to matching /Services demand (1x/hr).","/Services auto-reply",{B,F,J,w}},{a.F,"Invite Whisper","inviteText",180,0,0,"Optional whisper on manual Invite click (blank = OFF).","Optional",{H,B,F,w}},{"party","Party Callout","partyText",160,0,0,"Optional /p callout in summon macro (blank = OFF, <=160 B).","Optional",{H,B,F,w}},{a[101],"Driver Thanks","thanksText",180,1,0,"Whispered on Thank click for standard fares.","After summon / payment",{H,B,F,w}},{a[7],"Tip Thanks","tipThanksText",180,1,0,"Sent instead of Driver Thanks when tip >= threshold.","Tip",{H,M,O,F,B,w}},{"riderThanks","Rider Thanks","thanksText",180,1,1,"Whispered to your driver on Thank & Leave click.","Rider Thank & Leave",{w,B,F}},},C={[H]="Rider name (e.g. TestRider).",[w]="Your character name.",[B]="Shift destination (e.g. Orgrimmar).",[F]="Agreed price (e.g. 2g or Free).",[J]="Whisper keyword (e.g. summon).",[M]="Total paid (e.g. 2g 40s).",[O]="Tip above price (e.g. 40s).",},P={0,10,20,50,100},X={72,130,190,250,310},W={52,54,54,54,62},B={},}for a=1,#i.T do i.B[i.T[a][1]]=i.T[a]end function i.a(a)return e.ClampTipPct(a)end function i.b(b)local a=e.DEFAULTS local c=a and(b[6]==1 and a.rider or a.driver)return e.Str(c and c[b[3]],"")end function i.s(c,b)return(not e.IsSecret(c)and type(c)==a[64])and e.Sanitize(c,b)or""end function i.c(b)e.EnsureDB()local c=(b[6]==1 and e.db.rider or n())[b[3]]local d=i.s(c,b[4])return(d==""and b[5]==1)and i.b(b)or d end function i.d()e.EnsureDB()return i.a(n()and n().tipThresholdPct)end function i.e()local b=v and v.editBox:GetText()return(not e.IsSecret(b)and type(b)==a[64])and b or""end function i.f(b,f)local a=v and v.editBox if not a then return end i.sc=1 c.Z(a,b)i.sc=d local e=f~=d and z(0,P(#b,p(f)))or#b if o(a.SetCursorPosition)then pcall(a.SetCursorPosition,a,e)end v._lastCursor,i.tc,i.kb=e,e,b end function i.g(a)if v then i.su=1 c.Z(v.tipPctBox,tostring(a))i.su=d end end function i.h()if not v then return end v.editBox._osEsc,v.tipPctBox._osEsc=f,f c.i{v.editBox,v.tipPctBox}v.editBox._osEsc,v.tipPctBox._osEsc=d,d end function i.i()local b=v and v.editBox if not b then return end local c,a=i.e(),d if o(b.GetCursorPosition)then local g,h=pcall(b.GetCursorPosition,b)local f=g and e.OptNum(h)if f~=d then a=z(0,P(#c,p(f)))end end a=a or#c v._lastCursor,i.tc,i.kb=a,a,c end function i.j()if v and v._drafts then v._drafts[v._activeId or"ad"]=i.e()end end function i.k()if not v then return end local a=v.tipPctBox:GetText()local b=e.OptNum(not e.IsSecret(a)and e.Str(a,"")or d)if b~=d then v._draftTipPct=z(0,P(500,p(b+.5)))elseif v._draftTipPct==d then v._draftTipPct=i.d()end i.pf=v._draftTipPct i.g(v._draftTipPct)end function i.l()local t=v and v._drafts if not t then return end e.EnsureDB()local l,b,g,y=e.Sanitize,i.B[v._activeId or"ad"]or i.T[1],v._draftTipPct~=d and v._draftTipPct or i.d(),i.d()for h=1,#i.T do local d,e=i.T[h],v.menuBtns[h]local f=d[1]==b[1]if e._osSel~=f then e._osSel=f A.ApplyCard(e,f)end local n,o=t[d[1]]or"",i.c(d)local j=l(n,d[4])if j==""and d[5]==1 then j=i.b(d)end local p=j~=o or(d[1]==a[7]and g~=y)local k=(f and a[23]or"|cfff8fafc")..h..". "..d[2]..(p and" |cfffbbf24*|r"or"")..G if e._lt~=k then e._lt=k c.Z(e.text,k)end local m=d[5]==0 and(j~=""and"|cff34d399Optional · ON|r"or"|cff94a3b8Optional · Off|r")or(d[1]==a[7]and(g>0 and("|cfffbbf24Tip >= +"..g.."%|r")or"|cfffbbf24Any tip (>0c)|r")or(a.q..d[8]..G))if e._lm~=m then e._lm=m c.Z(e.meta,m)end end for a=1,5 do I(v.tipPresetBtns[a],g==i.P[a]and"gold"or D)end local w=t[b[1]]or""local o,x=l(w,b[4]),#w if not i.mf then c.Z(v.charCount,(x>b[4]and a[24]or a.q)..x.." / "..b[4].." B"..G)end local h=n()local q,r,u,f=e.PlayerName(),i.s(h and h.dest,40),i.s(h and h.whisperKeyword,20),z(0,p(e.Num(h and h.price,0)))if q==""or q=="Unknown"then q="YourName"end if r==""then r=a[73]end if u==""then u=a[46]end local j,m,k,s if b[1]==a[7]then if f==0 then j,k,m,s=a[56],5000,5000,"Example: +50s on Free"else j,k=f,g==0 and 1000 or p((f*g+99)/100)m=f+k s="Example: +"..K(k,"0c").." on "..K(f,"0c")end else j,m,k=(f==0 and h and h.acceptQuickRides)and a[56]or(f>0 and f or 20000),0,0 s="Sample: "..r..Q..(type(j)==a[64]and j or K(j,"0c"))end c.Z(v.previewSample,s)if o==""and b[5]==0 then c.Z(v.previewText,"|cff94a3b8(Disabled — blank text sends no message)|r")c.Z(v.previewNote,"0 B · Optional message is OFF")else local t={rider="TestRider",driver=q,dest=r,price=j,kw=u,paid=m,tip=k}local n=e.FormatTemplate((o==""and b[5]==1)and i.b(b)or o,t,200)if n==""and b[5]==1 then n=e.FormatTemplate(i.b(b),t,200)end c.Z(v.previewText,n)local h,p=#n,b[1]local s,l=h>(p=="party"and 150 or 156)and" · |cfff59e0bMacro >255 B (trims on long names)|r"or"",o==""and"|cfffbbf24Blank -> restores default on Save|r"or d c.Z(v.previewNote,p==a[7]and((l or(f==0 and"Triggers on any tip (>0c) on Free"or(g==0 and("Triggers on any tip over "..K(f,"0c").." (> 0%)")or("Triggers at "..K(m,"0c").." (+"..g.."% over "..K(f,"0c")..")"))))..Q..h.." B"..s)or(p==a[101]and((l and(l..Q)or"Whisper · ")..h.." B"..s)or(p=="party"and("Macro /p line · "..h.." B"..s)or((l and(l..Q)or"Preview · ")..h.." B / 200 B"))))end end function i.n()local b,c={},{}v._drafts,i.ss=b,c for e=1,#i.T do local a=i.T[e]local d=i.c(a)b[a[1]],c[a[1]]=d,d end local a=i.d()v._draftTipPct,i.sp,i.pf=a,a,a i.g(a)end function i.o(k,l)if not v then return end if not v._drafts then i.n()end if not l and v._activeId then i.j()if v._activeId==a[7]then i.k()end i.h()end local e=i.B[k]or i.T[1]v._activeId,i.mf=e[1],d c.Z(v.editorTitle,a[23]..e[2]..G)c.Z(v.editorWhen,a.q..e[7]..G)i.f(v._drafts[e[1]]or"")for g=1,6 do local a,b=v.chipBtns[g],e[9][g]if b then a._tok=b if a._osLastLbl~=b then a._osLastLbl=b c.Z(a.text,b)end a._osTipTitle,a._osTipBody="Insert "..b,i.C[b]or b j(a,f)else a._tok=d j(a,h)end end local b=e[1]==a[7]j(v.tipCard,b)if b then i.g(v._draftTipPct)end if i.pt~=b then i.pt=b c.X(v.previewCard,392,b and 136 or 200)c.V(v.previewCard)g(v.previewCard,m,v.editorCard,12,b and-266 or-202)c.X(v.previewBubble,372,b and 74 or 138)c.V(v.previewNote)g(v.previewNote,m,v.previewCard,10,b and-106 or-170)g(v.previewNote,y,v.previewCard,-10,b and-106 or-170)end i.l()end function i.p(b)if not v then return end if not v._drafts then i.n()end local a=i.a(b)v._draftTipPct,i.pf=a,a i.g(a)i.l()end function i.q(h)if not v or not h then return end if not v._drafts then i.n()end local j,f,b=i.B[v._activeId or"ad"]or i.T[1],v.editBox,i.e()if(#b+#h)>j[4]then i.mf=1 c.Z(v.charCount,a[24]..#b.." / "..j[4].." B (max)|r")return end i.mf=d local g if v._lastCursor~=d and(b==i.kb or v._lastCursor~=i.tc)then g=z(0,P(#b,p(e.Num(v._lastCursor,#b))))elseif o(f.GetCursorPosition)then local c,h=pcall(f.GetCursorPosition,f)local a=c and e.OptNum(h)g=a~=d and z(0,P(#b,p(a)))or#b else g=#b end if o(f.SetFocus)then pcall(f.SetFocus,f)end local k if o(f.Insert)then if o(f.SetCursorPosition)then pcall(f.SetCursorPosition,f,g)end if pcall(f.Insert,f,h)then local a=i.e()if a~=b then b,k=a,1 if o(f.GetCursorPosition)then local c,i=pcall(f.GetCursorPosition,f)local a=c and e.OptNum(i)g=a~=d and z(0,P(#b,p(a)))or(g+#h)else g=g+#h end v._lastCursor,i.tc,i.kb=g,g,b end end end if not k then b=b:sub(1,g)..h..b:sub(g+1)i.f(b,g+#h)end v._drafts[j[1]]=b i.l()end function i.u()if not v then return end i.h()v._drafts,v._draftTipPct,i.ss,i.pf,i.mf=d,d,d,d,d end function b.RefreshMessagesModal()if not v or not v:IsShown()then return end e.EnsureDB()local a=v._drafts if not a then i.n()i.o(v._activeId or"ad",1)return end local d,c=v._activeId or"ad",af(v.editBox)if c then i.j()end for f=1,#i.T do local b=i.T[f]local e=i.c(b)if a[b[1]]==i.ss[b[1]]and(b[1]~=d or not c)then a[b[1]]=e end i.ss[b[1]]=e end local b=i.d()if v._draftTipPct==i.sp and not af(v.tipPctBox)then v._draftTipPct,i.pf=b,b i.g(b)end i.sp=b local f=i.B[d]or i.T[1]if not c and i.e()~=(a[f[1]]or"")then i.f(a[f[1]]or"")end i.l()end function b.ToggleMessagesModal()if not v then if not o(CreateFrame)then return end v=c.j(a[38],640,510)c.x(a[38])v.titleText=l(v,"|cfff8fafcCustom Messages|r",a.W,14,-12,d,d,-14)v.subText=l(v,"|cff94a3b8Select a message type on the left to customize templates, chips & tips.|r",C,14,-32,d,d,-14)local G,y=L(v,188,414,14,-52),L(v,416,414,210,-52)v.menuCard,v.editorCard,v.cards,v.menuBtns=G,y,{G,y},{}l(G,"|cffc084fcMessage Types|r",a.O,10,-8,d,d,-10)for f=1,#i.T do local e,b=i.T[f],CreateFrame(a.d,d,G,V)c.X(b,168,50)g(b,m,G,10,-24-(f-1)*55)A.ApplyCard(b,h)b._osSel,b.msgId,b.text,b.meta=h,e[1],l(b,"",t,8,-8,d,d,-8),l(b,"",C,8,-26,d,d,-8)c.Y(b,a.g,function()i.o(e[1])end)c.h(b,e[2],e[7])v.menuBtns[f]=b end v.editorTitle,v.charCount,v.editorWhen=l(y,"",a.N,12,-10,d,d,-138),l(y,"",C,286,-11,d,d,-12),l(y,"",C,12,-26,d,d,-12)c.U(v.charCount,r)local function I(i,k,l,n,o,j,e)local b=CreateFrame("EditBox",d,i,V)c.X(b,k,l)g(b,m,i,n,o)b:SetAutoFocus(h)if e then b:SetMultiLine(f)end b:SetFontObject"ChatFontNormal"b:SetTextInsets(j,j,e and 6 or 2,e and 6 or 2)A.PaintBackdrop(b,E.inputBg,a.Z)return b end local B=I(y,392,86,12,-42,6,1)c.Y(B,"OnCursorChanged",i.i)c.Y(B,a[29],function()if i.sc then return end i.mf=d local a=i.e()if a:find"[\r\n]"then i.f(a:gsub("[\r\n]+"," "))else i.i()end i.j()i.l()end)c.Y(B,a.j,function(a)i.j()a._osEsc=f c.C(a)a._osEsc=d i.l()end)c.Y(B,a[18],function(a)if a._osEsc then a._osEsc=d return end if i.e()~=i.kb then i.i()end i.j()i.l()end)c.Y(B,a[17],function(a)a._osEsc=f c.C(a)a._osEsc=d if v._drafts then local a=i.B[v._activeId or"ad"]or i.T[1]local b=i.c(a)v._drafts[a[1]],i.mf=b,d i.f(b)i.l()end end)v.editBox,v.chipsLabel,v.chipBtns=B,l(y,"Insert Placeholder (1-click):",C,12,-134,d,d,-12),{}for b=1,6 do local a=g(k(y,"",94,21,function(a)i.q(a._tok)end,q),m,y,12+((b-1)%4)*99,b<=4 and-150 or-175)if a.HookScript then a:HookScript("OnMouseDown",function()if af(B)then i.i()end end)end a:Hide()v.chipBtns[b]=a end local w=L(y,392,58,12,-202,E.cardSubBg,E.goldBorder)l(w,"Tip Threshold:",t,10,-10,d,d,-220)v.tipMinusBtn=g(k(w,"-5%",38,20,function()i.k()i.p(v._draftTipPct-5)end,q,"-5%","Decrease by 5%."),m,w,178,-6)local F=I(w,44,20,222,-6,4)c.Y(F,"OnEditFocusGained",function()if v._draftTipPct~=d then i.pf=v._draftTipPct end end)c.Y(F,a[29],function(c)if i.su then return end local a=c:GetText()local b=e.OptNum(not e.IsSecret(a)and e.Str(a,"")or d)if b~=d then v._draftTipPct=z(0,P(500,p(b+.5)))i.l()end end)c.Y(F,a.j,function(a)i.k()a._osEsc=f c.C(a)a._osEsc=d i.l()end)c.Y(F,a[18],function(a)if a._osEsc then a._osEsc=d return end i.k()i.l()end)c.Y(F,a[17],function(a)a._osEsc=f c.C(a)a._osEsc=d local b=i.pf~=d and i.pf or i.d()v._draftTipPct=b i.g(b)i.l()end)v.tipPctBox=F l(w,"%",t,269,-10,d,d,-108)v.tipPlusBtn=g(k(w,"+5%",38,20,function()i.k()i.p(v._draftTipPct+5)end,q,"+5%","Increase by 5%."),m,w,288,-6)l(w,"0-500%",C,332,-10,d,d,-8)l(w,"Presets:",C,10,-36,d,d,-326)v.tipPresetBtns={}for a=1,5 do local b=i.P[a]v.tipPresetBtns[a]=g(k(w,b.."%",i.W[a],20,function()i.p(b)end,D,b.."%","Set tip threshold to "..b.."%."),m,w,i.X[a],-32)end w:Hide()v.tipCard=w local H=L(y,392,200,12,-202,E.cardSubBg,a.Z)v.previewHdr,v.previewSample=l(H,"|cffc084fcLive Preview|r",a.O,10,-8,d,d,-260),l(H,"",C,138,-8,d,d,-10)c.U(v.previewSample,r)local J=L(H,372,138,10,-26,E.inputBg,E.btnBorder)v.previewText=l(J,"",t,10,-8,d,d,-10)c.W(v.previewText,f)v.previewNote,v.previewCard,v.previewBubble,i.pt=l(H,"",C,10,-170,d,d,-10),H,J,h v.saveBtn=g(k(v,"Save",144,26,function()if not v._drafts then i.n()end i.j()if v._activeId==a[7]then i.k()end i.h()e.EnsureDB()local c=v._drafts for d=1,#i.T do local a=i.T[d]local b=e.Sanitize(c[a[1]],a[4])if b==""and a[5]==1 then b=i.b(a)end(a[6]==1 and e.db.rider or n())[a[3]]=b c[a[1]],i.ss[a[1]]=b,b end local a=i.a(v._draftTipPct)n().tipThresholdPct=a v._draftTipPct,i.sp,i.pf,i.mf=a,a,a,d i.f(c[v._activeId or"ad"]or"")i.g(a)b.SyncCastButton()b.RefreshSettings()i.l()u"Custom messages saved."end,N,"Save","Save all messages and tip threshold."),ab,v,14,12)v.resetMsgBtn=x(k(v,a[87],144,26,function()if not v._drafts then i.n()end i.h()if v._activeId==a[7]then i.g(v._draftTipPct)end local a=i.B[v._activeId or"ad"]or i.T[1]local b=i.b(a)v._drafts[a[1]],i.mf=b,d i.f(b)i.l()u("Reset "..a[2].." draft to default.")end,D,a[87],"Reset active message draft to default."),s,v.saveBtn,r,8,0)v.resetBtn=x(k(v,"Reset All",144,26,function()if not v._drafts then i.n()end i.h()local a=v._drafts for c=1,#i.T do local b=i.T[c]a[b[1]]=i.b(b)end v._draftTipPct,i.pf,i.mf=20,20,d i.f(a[v._activeId or"ad"]or"")i.g(20)i.l()u"Reset all message drafts to defaults."end,D,"Reset All","Reset all 7 drafts and tip % to defaults."),s,v.resetMsgBtn,r,8,0)v.closeBtn=g(k(v,a.l,152,26,function()i.u()j(v)end,q,a.l,"Discard unsaved changes and close."),a.P,v,-14,12)c.g(v,i.u)v.SelectMessageType=function(a)i.o(a)end v:Hide()b.messagesModal=v end if v:IsShown()then v:Hide()else i.n()i.o(v._activeId or"ad",1)v:Show()end end end)();(function()local v,w,F=d,{},{}local function D(a)return a<=0 and"FREE"or K(a)end local function H()if not v or not v.refreshBtn then return end local d=B.PingCooldownRemaining and B.PingCooldownRemaining()or 0 local b=d>0 and(a[84]..d.."s")or a.u if v.refreshBtn._osLastTxt~=b then v.refreshBtn._osLastTxt=b c.Z(v.refreshBtn.text,b)end end c.D=H function b.RefreshCompetitionModal()if not v then return end e.EnsureDB()H()local l,m,T,A,U,C=e.Str,e.Num,e.OptNum,e.Sanitize,e.IsSecret,e.TruncUtf8 local r,s=n()or a.T,(i and i.state~=ad and o(i.GetShift))and i.GetShift()or d local N=s and s.dest or r.dest local u=(not U(N)and type(N)==a[64])and A(N,40)or""if u==""then u=a[73]end local E,J=r.warlockEnabled~=h and e.IsQuickRideEligible(),r.mageScrollEnabled==f local x,t=not E and J,b.compFilterMode=="all"and"all"or"dest"if v._lf~=t then v._lf=t I(v.destFilterBtn,t=="dest"and a.E or q)I(v.allFilterBtn,t=="all"and a.E or q)end local V,g=B.GetDrivers(t=="all"and""or u,h,x and"mage"or f)or a.T,0 for b=1,#V do local a=V[b]if M(a)and not U(a)then local q=l(a.rawName,"")if q==""then q=l(a.name,"")end if q==""then q=l(a.key,"")end if not e.IsSelf(q)then g=g+1 F[g]=a end end end for a=g+1,#F do F[a]=d end local W,O=z(0,p(m(s and s.price or r.price,0))),z(0,p(m(s and s.magePrice or r.mageScrollPrice,0)))local R,X,k,L=x and O or(E and W or(J and O or 0)),x or E or J,0,0 for e=1,g do local b=F[e]local g,c=l(b.state,""),T(b.seats)if g==a[81]and(c==d or c>0)then local a if x then if b.mageScroll==f then a=z(0,p(m(b.magePrice,0)))end elseif b.warlockOpen~=h then local c=z(0,p(m(b.price,0)))if c>0 or(c==0 and not b.readOnly and(b.quickRide==f or l(b.adapterId,"")==aa))then a=c end end if a~=d then k=k+1 w[k]=a if X and R>0 and a<R then L=L+1 end end end end for a=k+1,#w do w[a]=d end if k>1 then table.sort(w)end local Y=(i and i.state==a[81])and"|cff34d399OPEN|r"or((i and i.state==a.G)and"|cfffbbf24PAUSED|r"or"|cff94a3b8SETUP|r")c.Z(v.yourPriceText,"You ("..Y.."): |cfff8fafc"..C(u,16).."|r · SUM "..(E and(a[23]..K(W,r.acceptQuickRides==f and a[56]or d)..G)or a[75])..(J and(" · MSS |cff38bdf8"..D(O)..G)or""))if g==0 then c.Z(v.marketText,"Market (0 open / 0): No competing drivers found.")elseif k==0 then c.Z(v.marketText,"Market (0 open / "..g.."): No priced open listings.")else local a,b,d=w[1],w[k],k%2==1 and w[(k+1)/2]or p((w[k/2]+w[k/2+1])/2)c.Z(v.marketText,"Market ("..k.." open / "..g.."): Low "..D(a).." · Med "..D(d).." · High "..D(b)..((X and R>0)and(L==0 and" · |cff34d399Lowest|r"or(" · |cfffbbf24"..L.." cheaper|r"))or""))end c.Z(v.countLabel,g..(g==1 and" driver"or" drivers")..Q..k.." open")b.compScrollOffset=P(z(0,b.compScrollOffset or 0),z(0,g-8))local S=(v.compScroll and v.compScroll:Update(b.compScrollOffset,8,g))and 420 or 432 j(v.listFrame,g>0)j(v.emptyLabel,g==0)if g==0 then c.Z(v.emptyLabel,t=="dest"and("No other drivers heard for "..C(u,24)..". Click All or Refresh.")or"No other drivers heard yet. Click Refresh.")end for i=1,8 do local g,e=v.rows[i],F[b.compScrollOffset+i]if e then if g._lw~=S then g._lw=S g:SetWidth(S)end g.driver=e local i,n,b,k,o,q,r=A(l(e.name,""),32),A(l(e.dest,""),32),l(e.state,"?"),T(e.seats),z(0,p(m(e.queue,0))),z(0,p(m(e.price,0))),z(0,p(m(e.magePrice,0)))if i==""then i=A(l(e.key,"?"),32)end local s,t=(x or(e.warlockOpen==h and e.mageScroll==f))and("|cff38bdf8MSS|r "..D(r))or(K(q,(e.quickRide==f or(not e.readOnly and l(e.adapterId,"")==aa))and a[56]or d)..(e.quickRide==f and" |cfffbbf24QR|r"or"")..(e.mageScroll==f and" |cff38bdf8+M|r"or"")),(b==a[81]and k~=d and k<=0)and"|cfffb7185FULL|r"or(b==a[81]and a[61]or(b=="busy"and a[60]or(b==a.G and"|cfffb7185paus|r"or(a.q..b..G))))c.Z(g.nameTxt,C(i,15))c.Z(g.destTxt,C(n,15))c.Z(g.priceTxt,s)c.Z(g.metaTxt,t.." Q:"..o.." "..c.u(e))j(g,f)elseif g.driver~=d or g:IsShown()then g.driver=d c.Z(g.nameTxt,"")c.Z(g.destTxt,"")c.Z(g.priceTxt,"")c.Z(g.metaTxt,"")j(g,h)end end if g>8 then c.Z(v.moreLabel,a[80]..(b.compScrollOffset+1).."-"..P(g,b.compScrollOffset+8).." of "..g..a[70])j(v.moreLabel,f)elseif v.moreLabel:IsShown()then c.Z(v.moreLabel,"")j(v.moreLabel,h)end end function b.ToggleCompetitionModal()if not v then if not o(CreateFrame)then return end v=c.j(a[25],460,444)c.x(a[25])v.titleText,v.subText=l(v,"|cfff8fafcCompetition Prices|r",a.W,14,-12,d,d,-14),l(v,"|cff94a3b8Live network listings (excludes you)|r",C,14,-32,d,d,-14)local n=L(v,432,46,14,-50,E.bannerBg,E.voidPurpleLight)v.yourPriceText,v.marketText,v.summaryCard=l(n,"",t,10,-7,d,d,-10),l(n,"",C,10,-26,d,d,-10),n v.destFilterBtn=g(k(v,a[78],148,22,function()b.compFilterMode,b.compScrollOffset="dest",0 b.RefreshCompetitionModal()end,q,a[78],"Filter to your shift destination."),m,v,14,-102)v.allFilterBtn=x(k(v,"All",84,22,function()b.compFilterMode,b.compScrollOffset="all",0 b.RefreshCompetitionModal()end,q,"All Destinations","Show all destinations."),s,v.destFilterBtn,r,4,0)v.countLabel=l(v,"",C,258,-107,d,d,-14)c.U(v.countLabel,r)v.hdrDriver,v.hdrDest,v.hdrPrice,v.hdrStatus=l(v,"Driver",C,22,-130,d,d,-330),l(v,"Destination",C,134,-130,d,d,-226),l(v,"Price",C,238,-130,d,d,-132),l(v,"Status",C,332,-130,d,d,-22)c.U(v.hdrStatus,r)local i=CreateFrame(R,d,v)c.X(i,432,240)g(i,m,v,14,-146)if i.EnableMouseWheel then i:EnableMouseWheel(f)c.Y(i,a[13],function(_,a)b.compScrollOffset=z(0,(b.compScrollOffset or 0)-(a or 0))b.RefreshCompetitionModal()end)end v.compScroll=g(A.CreateScrollbar(i,8,237,function(a)b.compScrollOffset=a b.RefreshCompetitionModal()end),y,i,0,0)v.listFrame,v.rows=i,{}local function w(b)local a=b.driver return a and(e.Sanitize(e.Str(a.name,"?"),32).." — "..e.Sanitize(e.Str(a.dest,""),32))or""end local function F(l)local b=l.driver if not b then return""end local i,g,m=e.Str,e.Num,e.Sanitize local n,o,j,k=z(0,p(g(b.price,0))),z(0,p(g(b.magePrice,0))),e.OptNum(b.seats),m(i(b.note,""),64)return"SUM: "..(b.warlockOpen==h and"OFF"or K(n,(b.quickRide==f or(not b.readOnly and i(b.adapterId,"")==aa))and a[56]or d))..(b.mageScroll==f and(" · MageSS: "..D(o))or"").." · "..i(b.state,"?").." · Seats: "..(j~=d and tostring(p(j))or"?").." · Q:"..z(0,p(g(b.queue,0))).." · "..c.u(b).." · "..z(0,p(e.Now()-g(b.ts,e.Now()))).."s ago"..(k~=""and("\nNote: "..k)or"")end for b=1,8 do local a=CreateFrame(R,d,i,V)c.X(a,432,27)g(a,m,i,0,-(b-1)*30)A.ApplyCard(a,h)a._lw=432 c.M(a,f)c.h(a,w,F)a.nameTxt,a.destTxt,a.priceTxt,a.metaTxt=l(a,"",t,8,d,a,s,116),l(a,"",t,120,d,a,s,220),l(a,"",t,224,d,a,s,314),l(a,"",t,318,d,d,d,-8)c.U(a.metaTxt,r)a:Hide()v.rows[b]=a end v.emptyLabel=l(v,"",C,24,-172,d,d,-24)v.emptyLabel:Hide()v.moreLabel=l(v,"",C,14,-390,d,d,-14)v.refreshBtn=g(k(v,a.u,212,26,function()local d,c=B.PingAll()if d>0 then u"Refreshed active networks for competition prices."elseif c and c>0 then u(a[49]..c.."s.")end b.RefreshCompetitionModal()end,N,a[62],"Ping active summon networks (20s cooldown)."),ab,v,14,12)v.closeBtn=g(k(v,a.l,212,26,function()j(v)end,q,a.l,"Close competition prices."),a.P,v,-14,12)v:Hide()b.compModal=v end if v:IsShown()then v:Hide()else b.compScrollOffset=0 b.RefreshCompetitionModal()v:Show()end end end)();(function()local h,B=d,{{"All Time","all"},{"30 Days","d30"},{"7 Days","d7"},{"Today","today"}}local function y(a)return p(F(a and a.r,0)).." rides · "..K(a and a.g,"0c")..Q..au.hm(a and a.s)end local function z(b)local a=CreateFrame(R,d,b)c.X(a,420,234)g(a,m,b,0,-52)return a end local function A(a,b,c)return L(a,392,b,14,c)end local function i(e,g,b,h,i,j)local a=l(e,i or"",g,b,h,d,d,-b)if j and a.SetWordWrap then c.W(a,f)end return a end local function v(a,f,h,i,j,b,c,d,l)local e=k(a,f,h,26,i,j)return d and x(e,b,d,l,c,0)or g(e,b,a,c,12)end local function n()if not h then return end local b,g=h.step or 1,o(e.ListImportSources)and e.ListImportSources()or a.T j(h.step1,b==1)j(h.step2,b==2)j(h.step3,b==3)if b==1 then c.Z(h.subText,"|cff94a3b8Select a connection.|r")for i=1,2 do local j,b=h.cards[i],g[i]or{source=i==1 and a.p or aa,label=i==1 and"Wuber"or"Wyft"}local d,e=j.btn,b.found==f d.src=b.source c.Z(j.head,b.label..(b.alreadyImported and" |cff34d399(Imported)|r"or""))c.Z(j.meta,e and y(b.all)or(b.loaded and"No stats"or("Enable "..b.label.." & /reload")))c.Z(d.text,e and"Select"or"No data")d:SetEnabled(e)I(d,e and N or D)d._osTipTitle,d._osTipBody=b.label,e and("Import from "..b.label)or("Enable "..b.label..", /reload, import.")end elseif b==2 then local b=o(e.ScanImportStats)and e.ScanImportStats(h.sel)or d if not b or not b.found then h.step=1 n()return end c.Z(h.subText,"|cff94a3b8Review before importing.|r")c.Z(h.pHead,a.y..b.label.." — Preview|r")for a=1,4 do local d=B[a]c.Z(h.pRows[a],d[1]..": "..y(b[d[2]]))end c.Z(h.pNote,b.alreadyImported and("|cfffbbf24Replaces previous "..b.label.." import (live stats untouched).|r")or"")j(h.pNote,b.alreadyImported==f)c.Z(h.confirmText,"Do you want to import these statistics from "..b.label.." in OpenSummon?")elseif b==3 then local b=h.doneRes or a.T local d=w(b.label,"addon")c.Z(h.subText,"|cff34d399Import complete.|r")c.Z(h.dHead,"|cff34d399Imported from "..d.."!|r")c.Z(h.dSummary,"All Time: "..y(b.all))c.Z(h.dHint,"Merged under "..(b.source==aa and"|cff2dd4bf[WY]|r "or"|cffa855f7[W]|r ")..d..".")end end b.RefreshImportModal=n function b.ToggleImportModal()if not h then if not o(CreateFrame)then return end h=c.j("OpenSummonImportModal",420,286)h.titleText,h.subText=i(h,a.W,14,-12,"|cfff8fafcImport Statistics|r"),i(h,C,14,-32)local m=z(h)h.step1,h.cards=m,{}for d=1,2 do local b=A(m,62,-(d-1)*70)b.btn=g(k(b,"Select",80,24,function(a)if a.src then h.sel,h.step=a.src,2 n()end end,N),r,b,-10,0)c.y(b.btn)b.head,b.meta=l(b,"",a.N,12,-12,b.btn,s,-8),l(b,"",C,12,-34,b.btn,s,-8)h.cards[d]=b end i(m,C,14,-142,"Re-importing replaces prior import (live stats stay).",f)h.refreshBtn,h.closeBtn=v(m,a.u,190,n,q,ab,14),v(m,a.l,190,function()j(h)end,q,a.P,-14)local d=z(h)h.step2,h.pRows=d,{}local x=A(d,112,0)h.pHead=i(x,a.O,12,-8)for a=1,4 do h.pRows[a]=i(x,t,12,-28-(a-1)*16)end h.pNote,h.confirmText=i(x,C,12,-93),i(d,a.M,14,-120,"",f)h.yesBtn=v(d,"Yes",126,function()local d,c if o(e.ApplyImportedStats)then d,c=e.ApplyImportedStats(h.sel)end if d then h.doneRes,h.step=c,3 if J()and b.activeTab==Y then b.RefreshDrive()end u("Imported from "..w(c.label,"addon")..".")n()else u(c==a[71]and"[Test Mode] Disabled in Test Mode."or("Import failed: "..w(c,a.s)))end end,N,ab,14)h.noBtn=v(d,"No",126,function()j(h)end,q,s,7,h.yesBtn,r)h.backBtn=v(d,"Back",126,function()h.step=1 n()end,D,a.P,-14)local p=z(h)h.step3=p local y=A(p,132,0)h.dHead,h.dSummary,h.dHint=i(y,a.W,12,-14),i(y,a.M,12,-46),i(y,C,12,-76,"",f)h.anotherBtn=v(p,"Import Another",190,function()h.step=1 n()end,q,ab,14)h.doneBtn=v(p,"Done",190,function()j(h)end,N,a.P,-14)j(h)b.importModal=h end if h:IsShown()then j(h)else h.step,h.sel,h.doneRes=1,d,d n()h:Show()end end function b.ToggleResetStatsModal()local h=b.resetStatsModal if not h then if not o(CreateFrame)then return end h=c.j("OpenSummonResetStatsModal",340,126)h.titleText=l(h,"|cfff8fafcReset Statistics|r",a.W,14,-12,d,d,-14)h.promptText=l(h,"Are you sure you want to reset your statistics?",a.M,14,-44,d,d,-14)c.W(h.promptText,f)h.confirmBtn=g(k(h,"Yes, reset",150,26,function()j(h)if o(e.ResetDriverStats)then e.ResetDriverStats()end if J()and b.activeTab==Y then b.RefreshDrive()end end,a.c,"Reset Statistics","Clear local driver stats."),ab,h,14,12)h.cancelBtn=g(k(h,a.z,150,26,function()j(h)end,q,a.z,"Keep statistics."),a.P,h,-14,12)j(h)b.resetStatsModal=h end if h:IsShown()then j(h)else h:Show()end end end)()function b.RefreshNetworks()local k=b.panels and b.panels.networks if not k then return end H()local function l(b,h,c)if not b or b.isStub then return d end local g=w(b.label or b.name,b.id)if not h then return{label="Enable "..g,kind="enable_nets",target=b.id}end if o(b.NeedsManualJoin)and b.NeedsManualJoin()then local c=o(b.ActiveChannelName)and b.ActiveChannelName()or""local d=(ar(c)and c~="")and c or(b.id==ah and a[22]or b.id)if e.GetChannelIdByName(d)<=0 then return{label="Join "..d,kind="join",target=d}end end if c and M(c.rows)then local d,e=w(b.id,""):lower(),g:lower()for h=1,#c.rows do local g=c.rows[h]if g and g.fix and g.level~="ok"then local c,h=w(g.label,""):lower(),w(g.fix.target,""):lower()if(g.adapterId and g.adapterId==b.id)or(d~=""and(c:find(d,1,f)or h==d))or(d==a[97]and(c:find("opensummon",1,f)or c:find("opensum",1,f)))or(e~=""and c:find(e,1,f))then return g.fix end end end end return d end local i,n,q=e.db.stats or a.T,B.List(),c.q()for r=1,8 do local b,f=k.rows[r],n[r]if f then local n,k,t,u=B.IsEnabled(f.id),o(f.Stats)and f:Stats()or a.T,w(f.label or f.name,f.id),(not f.isStub)and a.S[f.id]or d c.Z(b.title,t..(u and(" "..u)or"").."  "..(n and"|cff34d399ON|r"or a[75]))if f.isStub then c.Z(b.meta,f.stubNote or"Stub")elseif f.id=="chat"then c.Z(b.meta,"RX: "..(k.rx or 0).."  Seen: "..(k.seen or 0).."  Ads: "..(i.chatAdsSeen or 0).."  /Services: "..(i.servicesPosts or 0)..((F(i.generalPosts,0)>0)and("  Gen: "..p(F(i.generalPosts,0)))or""))elseif f.id==a[97]or f.id==a.p or f.id==aa or f.id==ah then local g=o(f.ReachFacts)and f.ReachFacts()or d local l=(o(f.ActiveChannelName)and f.ActiveChannelName())or(g and g.channel)or""local j,m=(ar(l)and l~="")and l or(f.id==ah and a[22]or d),(o(f.NeedsManualJoin)and f.NeedsManualJoin())or(g and g.needsManualJoin)or h local p,i=n and((g and g.joined)or(j and j~=""and e.GetChannelIdByName(j)>0)),""if n and j and j~=""then if g and g.channelCapHit then i="  |cfffb7185Channels full|r"elseif g and g.refusedReason then i="  |cfffb7185"..e.RefusalText(g.refusedReason)..G elseif p then i="  Ch: "..j elseif m then i="  |cfff59e0bFix: /join "..j..G elseif e.IsChannelDisabled(j)then i="  |cfff59e0bDisabled slot|r"elseif g and g.loginDeferred then i="  |cfff59e0bJoining...|r"else i="  |cfff59e0bNot joined|r"end end local q=(f.id==ah and not(n and(m or(g and(g.refusedReason or g.channelCapHit)))))and(i~=""and" · Passive; ignores flag sync"or"  Passive; ignores flag sync")or""c.Z(b.meta,"RX:"..(k.rx or 0).." TX:"..(k.tx or 0).." Seen:"..(k.seen or 0)..i..q)else c.Z(b.meta,"RX: "..(k.rx or 0).."  TX: "..(k.tx or 0).."  Seen: "..(k.seen or 0).."  Dropped: "..(k.dropped or 0))end b.aid,b.toggleBtn.adapterId=f.id,f.id c.Z(b.toggleBtn.text,n and"Disable"or"Enable")b.toggleBtn._osTipBody=f.id==ah and"Enable or disable Summoners Union (Passive; ignores flag sync)."or a[9]local v=not f.isStub if v then b.chBtn.adapterId,b.chBtn._osTipTitle=f.id,t.." - Channels"b.chBtn:Show()else b.chBtn.adapterId=d j(b.chBtn)end local r=l(f,n,q)local s=r~=d and-188 or(v and-128 or-88)if b._lastRI~=s then b._lastRI=s c.V(b.title)g(b.title,m,b,10,-8)g(b.title,y,b,s,-8)c.V(b.meta)g(b.meta,m,b,10,-27)g(b.meta,y,b,s,-27)end if r then b.fixBtn.fix,b.fixBtn._osTipTitle,b.fixBtn._osTipBody=r,w(r.label,"Fix Network"),a[31]..t.."."b.fixBtn:Show()else b.fixBtn.fix=d j(b.fixBtn)end b:Show()else b.aid,b.chBtn.adapterId,b.fixBtn.fix=d,d,d j(b)end end end do local f={}function b.RefreshBlocklist()local h=b.panels and b.panels.blocklist if not h then return end H()local i=ax.List()b.blockScrollOffset=P(b.blockScrollOffset,z(0,#i-9))local l,g,q=e.Epoch(),0,e.db.rider.letDown for a,b in pairs((not X(q)and M(q))and q or a.T)do if e.FairSort.IsLetDownActive(b,l)then g=g+1 f[g]=a end end for a=g+1,#f do f[a]=d end if g>1 then table.sort(f)end c.Z(h.letDownLabel,g>0 and("Active let-downs ("..g.."): "..aC(f,", ",1,g))or"Active let-downs (24h local penalty): none.")j(h.emptyLabel,#i==0)for e=1,9 do local d,a=h.rows[e],i[b.blockScrollOffset+e]if a then c.Z(d.text,a.name.." |cffa855f7["..a.role.."]|r"..((a.note and a.note~="")and(" - "..a.note)or""))d.unblockBtn.entryKey,d.unblockBtn.entryName=a.key,a.name d:Show()else j(d)end end local k=#i-(b.blockScrollOffset+9)c.Z(h.moreLabel,k>0 and("+"..k.." more blocked (scroll wheel)")or("Total blocked: "..#i))end end function c.z()local a=b.panels and b.panels.settings and b.panels.settings.testModeBtn if not a then return end local d=aj()c.Z(a.text,d and"ON"or Z)I(a,d and"warn"or D)end local av={};(function()local B,J,t,ac,K,V,i,ad,ae,af=e,b,q,N,D,"gold",d,"Sound_EnableSoundWhenGameIsInBG","Finish combat before changing WoW audio settings.","Focus Sound — active during shift or ride"local W,Y,E={"Master","Dialog","SFX"},{0,.25,.5,.75,1},{"Request","Arrived",a.z}local function M(a,b)return z(b,P(1,p(F(a,1)*100+.5)/100))end local function ag(a)return p(z(0,P(1,a))*100+.5).."%"end local function ah(b,a)for a=a,5 do if Y[a]>b+.005 then return Y[a]end end return Y[a]end local function Q(a)return B.GetAudioCVar(a)end local function R()B.SyncFocusSound()end local function aj(a,b)B.PreviewSound(a,n().soundChannel,b)end local function Z(a)return"sound"..(E[a]and a>1 and E[a]or"Preset")end local function ak(a,b)if b==d then c.Z(a.text,"--")I(a,K)else T(a,b)end end local function v()if not i then return end H()local b,e=n(),i.activeEvent or 1 T(i.soundsBtn,b.sounds)T(i.flashBtn,b.soundFlash~=h)local g,j,f=B.NormalizeSoundChannel(b.soundChannel),w(b[Z(e)],t):lower(),d for a=1,3 do local b=i.chanBtns[a]I(b,b.channel==g and V or K)I(i.eventBtns[a],a==e and ac or K)end for c=1,#i.presetBtns do local a=i.presetBtns[c]local b=a.presetKey==j if b then f=1 end I(a,b and V or K)end if not f and i.presetBtns[1]then I(i.presetBtns[1],V)end c.Z(i.focusTitle,a.y..af..G..(B.IsFocusSoundActive()and" |cff34d399(Active)|r"or""))T(i.focusBtn,b.focusSound)T(i.muteOtherBtn,b.focusSoundMuteOther~=h)c.Z(i.focusVolBtn.text,ag(M(b.focusSoundVolume,.1)))ak(i.bgSoundBtn,Q(ad))for e=1,3 do local a=i.cvarRows[e]local b=Q(a.cvar)c.Z(a.valBtn.text,b==d and"--"or ag(b))ak(a.enBtn,Q(a.enCvar))end end J.RefreshSoundsModal=v function av.rf()if i and i:IsShown()then v()end end function av.cv(_,a)if B._focusAudioBusy or not(i and i:IsShown())or X(a)or(ar(a)and a~=""and not a:lower():find("sound",1,f))then return end v()end local function am(a)H()local b=M(n().focusSoundVolume,.1)n().focusSoundVolume=M(a and(b+a)or ah(b,2),.1)R()v()end local function aa(c,e)local a=Q(c)if a==d then if O()or ai()then u(ae)end return end local b if type(a)=="boolean"then b=a~=f else b=e and M(a+e,0)or ah(a,1)end local g,h=B.SetAudioCVar(c,b)if not g and h=="combat"then u(ae)end v()end local function A(b,c,e,f,g,a)return l(b,c,g,a or 10,e,d,d,f or-(a or 10))end local function S(d,b,e,f)local c=L(d,420,b,14,e)return c,A(c,a.y..f..G,b==150 and-7 or-6,-10,a.O)end local function U(b,j,e,l,c,i)local a=j==0 A(b,e,-24,a and-274 or-64,d,a and 10 or 214)return g(k(b,"ON",48,18,function()H()local b=n()b[c]=a and(b[c]~=f)or(not a and b[c]==h)if i then i()end v()end,t,e,l),a and m or y,b,a and 152 or-10,-21)end local function al(a,f,b,h,c)local d=g(k(a,"+",26,18,function()c(.1)end,t,b,"+10%"),y,a,-10,f)local e=x(k(a,"100%",66,18,function()c()end,t,b,"Cycle "..h),r,d,s,-4,0)return x(k(a,"-",26,18,function()c(-.1)end,t,b,"-10%"),r,e,s,-4,0),e,d end function J.ToggleSoundsModal()if not i then if not o(CreateFrame)then return end local b=c.j("OpenSummonSoundsModal",448,532)b.titleText=A(b,"|cfff8fafcAlert Sounds & Focus Audio|r",-12,-14,a.W,14)b.subText=A(b,"|cff94a3b8Choose alert cue, Focus Sound & WoW client volume.|r",-32,-14,C,14)local l=S(b,66,-48,"Addon Alerts")b.soundsBtn=U(l,0,a.H,"Toggle alerts.","sounds",J.RefreshSettings)b.flashBtn=U(l,1,"Flash Taskbar","Flash icon.","soundFlash")A(l,"Channel:",-46,-310)b.chanBtns={}for a=1,3 do local c=W[a]local d=g(k(l,c,92,18,function()H()n().soundChannel=c v()end,t),m,l,122+(a-1)*98,-43)d.channel,b.chanBtns[a]=c,d end local z=S(b,150,-120,"Alert Sound — click to select & preview")b.activeEvent,b.eventBtns=1,{}for a=1,3 do local c=E[a]local d=g(k(z,c,130,20,function()b.activeEvent=a v()end,t),m,z,10+(a-1)*135,-24)b.eventBtns[a]=d end local D=B.SOUND_PRESETS b.presetBtns={}for a=1,P(12,#D)do local e=D[a]local c,h=w(e.key,t):lower(),w(e.label,"Default")local f=g(k(z,h,94,26,function()H()local a=b.activeEvent n()[Z(a)]=c v()aj(c,(E[a]or E[1]):lower())end,t,d,"Preview."),m,z,10+((a-1)%4)*102,-50-p((a-1)/4)*32)f.presetKey,b.presetBtns[a]=c,f end local q,F=S(b,84,-276,af)b.focusTitle=F b.focusBtn=U(q,0,"Focus Sound","Shift/ride audio.","focusSound",R)b.muteOtherBtn=U(q,1,"Mute Music/Amb.","Mute music/amb.","focusSoundMuteOther",R)A(q,"Focus Volume:",-46,-148)b.focusVolDown,b.focusVolBtn,b.focusVolUp=al(q,-43,"Focus Volume","25/50/75/100%",am)A(q,"Auto-enables BG sound while active & restores on stop/logout.",-66,-10,C)local e=S(b,114,-366,"WoW Client Audio (Global)")A(e,"Sound in Background",-24,-148)b.bgSoundBtn=g(k(e,"ON",48,18,function()aa(ad)end,t,"BG Sound"),y,e,-10,-21)b.cvarRows={}for c=1,3 do local a=W[c]local d,f,g,h="Sound_Enable"..(c==1 and"AllSound"or a),a.." Volume","Sound_"..a.."Volume",-43-(c-1)*23 A(e,f,h-3,-200)local i,j,l=al(e,h,f,"0/25/50/75/100%",function(a)aa(g,a)end)local m=x(k(e,"ON",48,18,function()aa(d)end,t,a.." Sound","Toggle WoW "..a.." audio."),r,i,s,-6,0)b.cvarRows[c]={key=a:lower(),cvar=g,enCvar=d,enBtn=m,downBtn=i,valBtn=j,upBtn=l}end b.cards={l,z,q,e}b.testBtn=g(k(b,"Test",136,26,function()H()aj(d,(E[b.activeEvent]or E[1]):lower())end,ac),ab,b,14,12)b.resetBtn=x(k(b,"Reset",136,26,function()H()local a=n()a.sounds,a.soundFlash,a.soundChannel,a.focusSound,a.focusSoundVolume,a.focusSoundMuteOther,b.activeEvent=f,f,W[1],h,1,f,1 for b=1,3 do a[Z(b)]=t end R()J.RefreshSettings()v()u"Sound settings reset."end,K),s,b.testBtn,r,6,0)b.closeBtn=g(k(b,a.l,136,26,function()j(b)end,t),a.P,b,-14,12)c.Y(b,"OnShow",v)b:Hide()i,J.soundsModal=b,b end if i:IsShown()then i:Hide()else v()i:Show()end end end)()function b.RefreshSettings()local d=b.panels and b.panels.settings if not d then return end H()local g,i,j=e.db.driver,e.db.rider,e.db.history or a.T T(d.autoInviteBtn,g.autoInvite~=h)T(d.whisperBackBtn,g.whisperBack)T(d.autoThankBtn,i.autoThank~=h)T(d.soundsBtn,g.sounds)T(d.autoPauseBtn,g.autoPause)T(d.autoLeaveBtn,i.autoLeaveOnCancel)T(d.partyCalloutBtn,g.partyCallout)T(d.minimapBtn,e.db.ui.showMinimap~=h)if d.mapPinsBtn then T(d.mapPinsBtn,e.db.ui.showMapPins~=h)end if d.driverAutoTradeBtn then T(d.driverAutoTradeBtn,g.autoTrade~=h)end if d.riderAutoTradeBtn then T(d.riderAutoTradeBtn,i.autoTrade~=h)end if d.autoAcceptMageScrollBtn then T(d.autoAcceptMageScrollBtn,i.autoAcceptMageScroll~=h)end if d.mapIconSizeBtn then local a=w(e.db.ui.mapIconSize,"large"):lower()c.Z(d.mapIconSizeBtn.text,a=="small"and"Small Pin"or(a=="logo"and"Logo"or"Large Pin"))end local k,l=e.DetectRuleset()or"",w(g.ruleset,"")c.Z(d.rulesetBtn.text,l~=""and l or(k~=""and("Auto ("..k..")")or"Auto"))if d.seatsModeBtn then local a=w(g.seatsMode,"auto"):lower()c.Z(d.seatsModeBtn.text,a:sub(1,1):upper()..a:sub(2))if d.seatsBox and not af(d.seatsBox)then c.Z(d.seatsBox,tostring(p(F(g.seats,3))))end if d.seatsBox and d.seatsBox.SetEnabled then d.seatsBox:SetEnabled(a=="manual")end end if not af(d.minShardsBox)then c.Z(d.minShardsBox,tostring(p(F(g.minShards,1))))end if not af(d.adCooldownBox)then c.Z(d.adCooldownBox,tostring(p(F(g.adCooldown,900))))end if not af(d.kwBox)then c.Z(d.kwBox,w(g.whisperKeyword,a[46]))end if d.aggWhispBtn then T(d.aggWhispBtn,g.aggressiveWhispers==f)end if d.aggWordsBox and not af(d.aggWordsBox)then local b=w(g.aggressiveWords,"")c.Z(d.aggWordsBox,b~=""and b or a[16])end c.z()if d.historyLabel then c.Z(d.historyLabel,"Local history: "..p(F(j.rides,0)).." rides | "..p(F(j.summons,0)).." summons")end if b.messagesModal and b.messagesModal:IsShown()then b.RefreshMessagesModal()end av.rf()end do local function g(c,d)if c==S then b.RefreshRide(d)elseif c==Y then b.RefreshDrive()elseif c==a[50]then b.RefreshNetworks()elseif c==a.t then b.RefreshBlocklist()elseif c==a.B then b.RefreshSettings()end end function b.RefreshAll()if not J()then return end c.t()b.RefreshTestBadge()b.RefreshConnectionBadge()g(b.activeTab,f)end function b.SetDriveMode(c)b.driveMode=(c==ak)and ak or a.k if not b.frame then b.Create()end if b.panels and b.panels.drive then if J()and b.activeTab==Y then b.RefreshDrive()else b.ShowTab(Y)end end end function b.SetRideMode(c)b.rideMode=(c==ap or c==aq or c==a[63])and c or a.n b.qbScrollOffset,b.listHovering,b.listDirty=0,h,h local d=as()if d then d.hovering,d.dirty=h,h end if b.panels and b.panels.ride then if J()and b.activeTab==S then b.RefreshRide(f)else b.ShowTab(S)end end end function b.OpenDriversFiltered(g,i,k)if not b.frame then b.Create()end b.rideMode,b.selectedDriverKey,b.mageOnlyFilter=a.n,i,(k==f)local e=b.panels and b.panels.ride if e and e.filterBox and g~=d then local a=w(g,"")e._suppressFilterChange=f c.Z(e.filterBox,a)e._suppressFilterChange=h j(e.filterHint,a=="")b.driverScrollOffset=0 end b.ShowTab(S)end function b.ShowTab(d)if not b.frame then b.Create()end if not b.frame then return end local a=w(d,S):lower()if not b.panels[a]then a=S end local h=b.frame:IsShown()b.activeTab=a H()e.db.ui.activeTab=a if a==Y and i and i.RequestCrewExternalRefresh then i.RequestCrewExternalRefresh()end for c,b in pairs(b.panels)do if c==a then b:Show()else j(b)end end b.frame:Show()b.SyncRiderHud()c.t()if not h then b.RefreshTestBadge()b.RefreshConnectionBadge()end g(a,f)end function b.Toggle()if not b.frame then b.Create()end if not b.frame then return end if b.frame:IsShown()then j(b.frame)b.SyncCastButton()b.SyncRiderHud()else b.ShowTab(e.db and e.db.ui and e.db.ui.activeTab or S)end end end do local a={TOPLEFT=f,TOP=f,TOPRIGHT=f,LEFT=f,CENTER=f,RIGHT=f,BOTTOMLEFT=f,BOTTOM=f,BOTTOMRIGHT=f}function c.A(f)if not f then return end local b=e.db and e.db.ui f:SetScale(e.ClampScale(M(b)and b.scaleMain or 1))local j,h,i=(M(b)and not X(b.point)and ar(b.point)and a[b.point])and b.point or W,e.OptNum(M(b)and b.x or d)or 0,e.OptNum(M(b)and b.y or d)or 0 if math.abs(h)>12000 or math.abs(i)>12000 then j,h,i=W,0,0 end c.V(f)g(f,j,UIParent,h,i)end function c.B(c,g)if not c or not o(c.GetPoint)then return end local h,b,_,_,i,j=pcall(c.GetPoint,c,1)if not h or X(b)or not ar(b)or not a[b]then return end local d,f=e.OptNum(i),e.OptNum(j)if not d or not f or math.abs(d)>12000 or math.abs(f)>12000 then return end if g then return{b,d,f}end H()e.db.ui.point,e.db.ui.x,e.db.ui.y=b,p(d+.5),p(f+.5)end end local aE={};(function()local i,I,C,Z,q,aa,v,ad,F,J=b,CreateFrame,UIParent,{.5,.75,1,1.25,1.5},{1,1,1},{1,1,1},{},{"Main ","Driver ","Rider "}local function w(a)return e.ClampScale(a)end local function n(a,b)if a and a.SetScale then a:SetScale(b)end end local function ae(b,c)local a=ac(b,"GetScale")or c or 1 return a>0 and a or 1 end local function af()H()local a=e.db.ui return w(a.scaleMain),w(a.scaleDriver),w(a.scaleRider)end local function K(a,b,d,e)c.V(a)g(a,b,C,d,e)end local function M(a,b)a:SetFrameLevel(b)end local function Q(a,b)if o(a)then local f,c,d=pcall(a,b)c,d=f and e.OptNum(c),f and e.OptNum(d)if c and d then return c,d end end end local function ah(a,b,f)if not a then return end local c,e,g=ae(a,f),Q(a.GetCenter,a)local d=b and w(b)or c if b then n(a,d)end if e then K(a,W,(e*c-(ac(C,"GetWidth")or 1024)*.5)/d,(g*c-(ac(C,"GetHeight")or 768)*.5)/d)end end local function T()local a=i.resizeBar for b=1,3 do local d=p(w(q[b])*100+.5).."%"if v[b]then local a=v[b].pill c.Z(a.text,d)a._osTipTitle=d end if a then local e,f=a._b[b],ad[b]..d c.Z(e.text,f)e._osTipTitle=f end end end local function B(b)local a=F if a then F=d if a.h then c.Y(a.h,"OnUpdate",d)end if not b then ah(a.f,d,a.s)end end end local function G(b)B(not b)if not i.resizeMode then return end i.resizeMode=h for a=1,3 do j(v[a])end j(i.resizeMage)j(i.resizeBar)local a=i.frame if b then H()local b=e.db.ui b.scaleMain,b.scaleDriver,b.scaleRider=w(q[1]),w(q[2]),w(q[3])if a then c.B(a)end i.ApplyAllScales()u"HUD scales saved."elseif a then n(a,aa[1]or 1)if J then K(a,J[1],J[2],J[3])else c.A(a)end end end aE.c=G local function an()local b=F if not b then return end if O()or not i.resizeMode then G()return end if not b.f or not b.f:IsShown()then B()return end if o(IsMouseButtonDown)then local c,b=pcall(IsMouseButtonDown,a.e)if c and not X(b)and not b then B()return end end local e,f=Q(GetCursorPosition)if not e then return end local g,h=e/b.u+b.x-b.l,b.t-(f/b.u-b.y)local d=w((g*b.w+h*b.H)/(b.w*b.w+b.H*b.H))if d~=b.s then b.s,q[b.k]=d,d n(b.f,d)if b.k==2 and i.resizeMage and i.resizeMage:IsShown()then n(i.resizeMage,d)end c.V(b.f)x(b.f,m,C,ab,b.l/d,b.t/d)T()end end local function ai(b,a)a=w(a)q[b]=a ah(b==1 and i.frame or v[b],a)if b==2 and i.resizeMage and i.resizeMage:IsShown()then n(i.resizeMage,a)end T()end local function aj(a)if O()or not i.resizeMode then return end B()local c,b=q[a]or 1,.5 for a=1,5 do if Z[a]>c+.005 then b=Z[a]break end end ai(a,b)end local function Y(e,h,l,m,n,t,u)local b,o,j=I(a.d,d,e),(ac(e,a.D)or 1)+10,"Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"c.X(b,18,18)g(b,a.P,e,t,u)c.M(b,f)M(b,o)if b.SetNormalTexture then b:SetNormalTexture(j.."Up")if b.SetHighlightTexture then b:SetHighlightTexture(j.."Highlight")end if b.SetPushedTexture then b:SetPushedTexture(j.."Down")end elseif b.CreateTexture then local a=b:CreateTexture(d,"OVERLAY")if a then c.X(a,18,18)g(a,W,b)a:SetTexture(j.."Up")end end c.Y(b,"OnMouseDown",function(_,f)if(f and f~=a.e)or O()or not i.resizeMode then return end B()local d,g,o=ac(C,"GetEffectiveScale")or 1,Q(GetCursorPosition)d=d>0 and d or 1 if not g then return end local e=ae(h)local j,k=(ac(h,"GetLeft")or 0)*e,(ac(h,"GetTop")or 0)*e F={k=l,f=h,h=b,w=m,H=n,u=d,l=j,t=k,x=j+m*e-g/d,y=o/d-(k-n*e),s=e}c.Y(b,"OnUpdate",an)end)local function p()if F and F.h==b then B()end end c.Y(b,"OnMouseUp",p)c.g(b,p)local q=x(k(e,"100%",54,20,function()aj(l)end),r,b,s,-4,0)M(q,o)e.handle,e.pill=b,q end local function ak(e,i,j,k,l,n,o,f)local b=I(a.d,d,e)c.X(b,i,j)g(b,m,e,k,l)b.text=U(b,n,a.W,0,0,W)A.ApplySummonButton(b)if f then A.SetSummonButtonAccent(b,f)end if b.sub then c.Z(b.sub,o)end c.M(b,h)end local function al(f,i,j,h,k,l)local b=e.StepBar local d=(b and o(b.Create))and b.Create(f,i,5,h)if d then g(d,m,f,10,j)c.d(d,3,l or(h and b.DRIVER_LABELS or b.RIDER_LABELS),a.o,k)end end local function am(e,f,h)local b=I(R,d,e,V)c.X(b,416,f)g(b,m,e,0,h)A.ApplyPanelFrame(b,a.Z)return b end local function ao()if not o(I)then return end local b=i.frame if not i.resizeOverlay and b then local e=I(R,d,b)c.X(e,80,24)g(e,a.P,b,-10,10)c.M(e,h)M(e,(ac(b,a.D)or 1)+20)Y(e,b,1,520,580,0,0)e:Hide()i.resizeOverlay,v[1]=e,e end local function n(g,h,i,k,m,n,o,p,q,r)local b=c.j(g,416,352,a.r,f)ak(b,416,66,0,0,h,i,k)local e=am(b,214,-72)l(L(e,396,30,10,-10,E.inputBg,a.Z),m,a.M,8,d,d,d,-8)al(e,396,-60,f,n,o)U(e,p,t,10,-106)U(e,q,t,10,-142)l(L(am(b,62,-290),400,46,8,-8,E.cardBg,a.L),r,t,6,-4,d,d,-6)j(b)return b end if not i.resizeDriver then local a=n("OpenSummonResizeDriver","Summon: DemoRider","Click or press keybind",d,"|cffc084fc[SUM]|r |cff34d399AVAILABLE · Orgrimmar · 2g|r","In group - click Summon",d,"Whisper: ON | QR: ON | Post ad Services","Pause · 12 Shards · Stop Service","#1 |cff38bdf8[NORM]|r[|cff38bdf8OS|r] DemoRider · 2g · joined")Y(a,a,2,416,352,-4,4)i.resizeDriver,v[2]=a,a end if not i.resizeMage then i.resizeMage=n("OpenSummonResizeMage","Invite DemoMage","MageSS · Click to invite",a[77],"|cff38bdf8[MSS]|r |cff34d399AVAILABLE · Orgrimmar · FREE|r","In group - waiting for MageSS scroll",e.StepBar and e.StepBar.MAGE_DRIVER_LABELS,"MageSS: ON | Post ad Services","Pause · Resting · 3 Seats · Stop Service","#1 |cff38bdf8[MageSS]|r[|cff38bdf8OS|r] DemoMage · FREE · joined")end if not i.resizeRider then local b=c.j("OpenSummonResizeRider",420,168,a.r)ak(b,400,62,10,-10,"Accept Summon","Click to accept portal")l(b,"|cff38bdf8[NORMAL]|r Orgrimmar (2g) · Portal up",a.M,12,-79,d,d,-70)al(b,400,-104,h)Y(b,b,3,420,168,-4,4)c.V(b.pill)g(b.pill,y,b,-10,-76)b:Hide()i.resizeRider,v[3]=b,b end if not i.resizeBar then local b=c.j("OpenSummonResizeBar",400,78)K(b,a.Q,0,-40)c.g(b,function()if i.resizeMode then G()end end)l(b,"Resize HUDs — Drag corners (20-200%) or click % (50-150%)",t,10,-8,d,d,-10)b._b={}for a,c in ipairs{"mainBtn","driverBtn","riderBtn"}do b[c]=g(k(b,ad[a].."100%",122,20,function()aj(a)end),m,b,11+(a-1)*128,-26)b._b[a]=b[c]end b.saveBtn=g(k(b,"Save / Done",122,20,function()G(f)end,N),m,b,11,-50)b.resetBtn=g(k(b,"Reset 100%",122,20,function()if not O()and i.resizeMode then B()for a=1,3 do ai(a,1)end end end,D),m,b,139,-50)b.cancelBtn=g(k(b,a.z,122,20,function()G()end),m,b,267,-50)b:Hide()i.resizeBar=b end end function i.ApplyAllScales()local e,d,g=af()n(i.frame,e)if O()then i.castScaleDirty,i.castButtonDirty=f,f return end local a,b=i.miniHud,i.mageMiniHud i.castScaleDirty=h n(i.riderHud,g)n(a,d)n(i.castBtn,d)n(b,d)n(i.mageCastBtn,d)if a and a.queueDrawer then c.p(a,a.queueDrawer._lastH or 80)end if b and b.queueDrawer then c.p(b,b.queueDrawer._lastH or 80)end end function i.ToggleResizeMode()if i.resizeMode then G()return end if O()then u"Finish combat before resizing HUDs."return end H()local a=i.frame or i.Create()if not a then return end local b,d,g=af()aa,q,J={b,d,g},{b,d,g},c.B(a,f)ao()i.resizeMode=f if not a:IsShown()then i.ShowTab(e.db.ui.activeTab or S)end n(a,b)local h,k=ag(),ac(C,"GetWidth")or 1024 local l=h and z(8+208*q[2]-k*.5,P(260,k*.5-8-636*q[2]))or 260 for c,d in ipairs{{l,0},{-260,-180}}do local a,b=v[c+1],q[c+1]if a then n(a,b)K(a,W,d[1]/b,d[2]/b)a:Show()end end if i.resizeMage then if h and v[2]then n(i.resizeMage,q[2])c.V(i.resizeMage)x(i.resizeMage,m,v[2],y,12,0)i.resizeMage:Show()else j(i.resizeMage)end end j(v[1],f)j(i.resizeBar,f)T()end end)()do local function G(i)i.modeListBtn=g(k(i,"List",152,24,function()b.SetRideMode(a.n)end,q,"List","Browse all active summon drivers."),m,i,8,-6)i.modeMapBtn=x(k(i,"Map",152,24,function()b.SetRideMode(aq)end,q,"Map","View active summon hubs on the Azeroth map."),s,i.modeListBtn,r,4,0)i.modeQuickBtn=x(k(i,a[55],152,24,function()b.SetRideMode(ap)end,q,a[55],"Fair-price Quick Ride hub list."),s,i.modeMapBtn,r,4,0)local G=CreateFrame(R,d,i)c.X(G,464,404)g(G,m,i,8,-40)U(G,"|cfff8fafcChoose how to find a summon|r",a.W,0,-10,a.Q)local K,O=A.WOW.iconQuick,(M(C_Spell)and o(C_Spell.GetSpellTexture)and C_Spell.GetSpellTexture)or(o(GetSpellTexture)and GetSpellTexture)or d if O then local b,a=pcall(O,698)a=b and e.Plain(a,d)or d if a and a~=""then K=a end end local P={{key="list",title="List",sub="Browse every active driver and price",mode=a.n,icon=A.WOW.iconList,accent=a.o,w=396,h=90,y=-42},{key="map",title="Map",sub="Pick a hub on the Azeroth map",mode=aq,icon=A.WOW.iconMap,accent=a.o,w=396,h=90,y=-144},{key="quick",title=a[55],sub="Fair-price hubs · Free or 10s - 2g",mode=ap,icon=K,accent="gold",w=464,h=126,y=-250},}G.btns={}for h=1,#P do local e,f=P[h],CreateFrame(a.d,d,G)c.X(f,e.w,e.h)g(f,a.Q,G,0,e.y)c.Y(f,a.g,function()b.SetRideMode(e.mode)end)c.h(f,e.title,e.sub)A.ApplyChoiceCard(f,e.accent,e)G.btns[e.key]=f end G:Hide()i.chooseWrap=G local H=L(i,464,34,8,-34)i.filterCard=H i.filterBox=g(am(H,146,22),m,H,8,-6)i.filterHint=U(i.filterBox,"|cff64748bWhere to or driver?|r",t,8,-5)c.Y(i.filterBox,a[29],function(a)if w(a:GetText(),"")~=""then j(i.filterHint)else i.filterHint:Show()end if not i._suppressFilterChange then b.driverScrollOffset,b.qbScrollOffset=0,0 b.RefreshRide(f)end end)c.Y(i.filterBox,a.j,function(a)c.C(a)b.RefreshRide(f)end)i.clearFilterBtn=x(k(H,"X",20,22,function()i._suppressFilterChange=f c.Z(i.filterBox,"")i._suppressFilterChange=h if i.filterHint then i.filterHint:Show()end b.driverScrollOffset,b.qbScrollOffset=0,0 b.RefreshRide(f)end,D,"Clear Filter","Reset destination search."),s,i.filterBox,r,2,0)i.mageFilterBtn=x(k(H,"Mage friendly",96,22,function()b.mageOnlyFilter=not(b.mageOnlyFilter==f)b.driverScrollOffset=0 b.RefreshRide(f)end,D,"Mage Friendly","Filter driver list to Resting drivers offering MageSS (Mage Scroll Service)."),s,i.clearFilterBtn,r,4,0)i.pingBtn=x(k(H,a.u,74,22,function()local d,c=B.PingAll()if d>0 then u"Refreshed active networks for drivers."elseif c and c>0 then u(a[49]..c.."s.")end b.RefreshRide(f)end,q,a[62],"Refresh active summon networks (20s cooldown)."),s,i.mageFilterBtn,r,4,0)i.countLabel=l(H,"",C,358,d,H,r,-8)c.U(i.countLabel,r)local p=L(i,464,58,8,-72,E.bannerBg,E.voidPurpleLight)p.actionBtn=g(k(p,a.z,58,18,function(a)if a._isDismiss then if v.EndRide then v.EndRide()end else v.Cancel()end end,a.c,a[44],a.f),y,p,-6,-4)p.actionBtn:Hide()p.text=l(p,"",t,10,-7,d,d,-70)p.stepBar=(e.StepBar and o(e.StepBar.Create))and e.StepBar.Create(p,444,5,f)or d if p.stepBar then g(p.stepBar,ab,p,10,2)p.stepBar:Hide()end p:Hide()i.banner=p local n=CreateFrame(R,d,i)c.X(n,464,300)g(n,m,i,8,-72)local function J()b.listHovering=f end local function I()if n.IsMouseOver and n:IsMouseOver()then return end b.listHovering=h if b.listDirty then b.listDirty=h if n:IsShown()then b.RefreshRide(f)end end end c.M(n,f)c.Y(n,a[65],J)c.Y(n,a.C,I)c.Y(n,a.I,function()b.listHovering,b.listDirty=h,h end)if n.EnableMouseWheel then n:EnableMouseWheel(f)c.Y(n,a[13],function(_,a)b.driverScrollOffset=z(0,b.driverScrollOffset-(a or 0))b.RefreshRide(f)end)end i.listFrame,i.rows=n,{}i.driverScroll=g(A.CreateScrollbar(n,8,297,function(a)b.driverScrollOffset=a b.RefreshRide(f)end),y,n,0,0)if i.driverScroll.HookScript then i.driverScroll:HookScript(a.C,I)end for j=1,10 do local e=CreateFrame(a.d,d,n,V)c.X(e,464,27)g(e,m,n,0,-(j-1)*30)A.ApplyCard(e,h)e._lastW,e._lastSel,e._lastFav,e._lastLine,e._lastShowS=464,h,h,"",h c.Y(e,a[65],J)c.Y(e,a.C,I)c.Y(e,a.g,function(c)local a=c.driverKey if not a or b.selectedDriverKey==a then return end local d=b.selectedDriverKey b.selectedDriverKey=a for c=1,10 do local b=i.rows[c]if b and b.driverKey then if b.driverKey==d and b._lastSel~=h then b._lastSel=h A.ApplyCard(b,h)elseif b.driverKey==a and b._lastSel~=f then b._lastSel=f A.ApplyCard(b,f)end end end end)e.blockBtn=g(k(e,"Block",42,20,function(a)if a.driver then ax.Add(a.driver.name,"driver","","ride_row")end end,D,"Block Driver","Hide driver locally."),r,e,-6,0)e.favBtn=x(k(e,"Fav",42,20,function(a)if a.driver then v.ToggleFav(a.driver.name)b.RefreshRide(f)end end,q,"Favorite","Pin driver locally."),r,e.blockBtn,s,-4,0)e.actBtn=x(k(e,"Book",56,20,function(d)local c=d.driver if not c then return end if c.readOnly then local a=B.Get"chat"if a and a.OpenWhisper then a.OpenWhisper(c.name,c.dest)end elseif d._isMageAct or b.mageOnlyFilter or c.warlockOpen==h then if v.BookMageScroll then local d,b=v.BookMageScroll(c)if not d and(b=="invalid"or b=="no_adapter"or b=="send_failed")then u(a[30]..w(b,a.s))end end else local b,d=v.BookDriver(c)if not b then u(a[30]..w(d,a.s))end end end,N,"Book / Scroll / Whisper","Book driver, request MageSS (Mage Scroll Service), or whisper [Chat] listing."),r,e.favBtn,s,-4,0)e.scrollBtn=x(k(e,"S",22,20,function(c)local b=c.driver if b and v.BookMageScroll then local d,c=v.BookMageScroll(b)if not d and(c=="invalid"or c=="no_adapter"or c=="send_failed")then u(a[30]..w(c,a.s))end end end,a[77],"Book MageSS","Request Mage Scroll Service (Scroll of Liminal Passage)."),r,e.actBtn,s,-4,0)e.scrollBtn:Hide()for _,b in ipairs{e.scrollBtn,e.actBtn,e.favBtn,e.blockBtn}do if b.HookScript then b:HookScript(a[65],J)b:HookScript(a.C,I)end end e.text=l(e,"",t,8,d,e.actBtn,s,-6)e:Hide()i.rows[j]=e end i.emptyLabel=l(i,a[1],C,16,-94,d,d,-16)i.moreLabel=l(i,"",C,16,-380,d,d,-16)local F=CreateFrame(a.d,"OpenSummonRideActionBtn",i)c.X(F,436,46)g(F,m,i,22,-408)F.text=U(F,a.a,a.W,0,0,W)c.h(F,function()return(b.lastRidePlan and b.lastRidePlan.title)or a.a end,function()return(b.lastRidePlan and b.lastRidePlan.sub)or"Select bookings with fair drivers."end)A.ApplySummonButton(F)if F.sub then c.Z(F.sub,a.b)end c.Y(F,a.g,function()if F._osDimmed then return end if v.active then local d=v.NextButtonPlan and v.NextButtonPlan()if d and d.kind==a[42]and not aj()then if b.frame then j(b.frame)end b.SyncRiderHud()return end c.e()return end if b.rideMode==ap or b.rideMode==aq then local b=as()local a=b and b.lastLoc if a and a.bestIsQr then v.QuickRideLocation(a.key,a.qrPrice)elseif a and a.canBookNormal then v.QuickBookLocation(a.key,a.normalBookPrice)end return end b.SetRideMode(ap)end)i.rideActionBtn=F end local function I(v)local F,Q,T,M=e.EnsureDB,e.Str,e.Num,e.Sanitize v.modeOverviewBtn=g(k(v,"Setup",230,24,function()b.driveMode=a.k b.RefreshDrive()end,q,"Setup","Configure Warlock shift, MageSS (Mage Scroll Service), and Clicker Crew."),m,v,8,-6)v.modeStatsBtn=g(k(v,"Statistics",230,24,function()b.driveMode=ak b.RefreshDrive()end,q,"Statistics","View local driver statistics and earnings by service."),m,v,242,-6)local H=CreateFrame(R,d,v)c.X(H,480,428)g(H,m,v,0,-34)v.overviewWrap=H local w=L(H,464,150,8,0)v.shiftTitle=l(w,"|cffc084fcWarlock Summon Setup|r",a.O,10,-7,d,d,-140)local V=l(w,"Warlock:",t,336,-8,d,d,-68)c.U(V,r)v.warlockToggleBtn=g(k(w,"ON",54,18,function()if not e.IsQuickRideEligible()then return end F()i.SetWarlockEnabled(not(n().warlockEnabled~=h))end,N,"Warlock Summons",function()return e.IsQuickRideEligible()and"Enable or disable Warlock Ritual of Summoning on this shift."or"Requires Warlock (level 20+)."end),y,w,-10,-5)c.y(v.warlockToggleBtn)l(w,"Destination:",t,10,-30,d,d,-368)v.destBox=g(am(w,224,20),m,w,100,-26)v.currentLocBtn=x(k(w,"Current Location",122,20,function()local a=e.Places.Current()if a and a~=""then c.Z(v.destBox,a)i.UpdateShiftFields(a,d,d)else u"Could not read your current zone."end end,q,"Use Current Location","Fill Destination with your current WoW zone or subzone."),s,v.destBox,r,6,0)l(w,"Price:",t,10,-54,d,d,-368)v.priceBox=g(am(w,100,20),m,w,100,-50)l(w,"e.g. 1g, 50s, 0",C,206,-54,d,d,-140)v.compBtn=g(k(w,a[4],124,20,function()b.ToggleCompetitionModal()end,q,a[4],a[2]),y,w,-10,-50)l(w,"Note:",t,10,-78,d,d,-368)v.noteBox=g(am(w,352,20),m,w,100,-74)l(w,"Quick Rides:",t,10,-102,d,d,-368)l(w,"Free or 10s - 2g",C,100,-102,d,d,-92)v.qrOptInBtn=g(k(w,Z,76,20,function()F()i.SetAcceptQuickRides(not(n().acceptQuickRides==f))c.c(v.qrOptInBtn,"ON",Z)end,D,"Quick Rides",c.b),y,w,-10,-98)c.y(v.qrOptInBtn)l(w,"Whisper back:",t,10,-126,d,d,-368)v.wbSetupBtn=g(k(w,Z,54,20,function()F()n().whisperBack=not n().whisperBack b.RefreshDrive()end,D,a[93],"Opt-in auto-whisper to matching /Services demand (1x/player/hr, >=8s gap)."),m,w,100,-122)l(w,"Post Ad:",t,172,-125,d,d,-130)v.adChannelBtn=g(k(w,a.A,114,20,function()F()n().adChannel=(Q(n().adChannel,a.x):lower()==a.v)and a.x or a.v c.n()b.RefreshDrive()end,q,"Post Ad Channel","Toggle Mini HUD Post Ad between /Services and /General (/General enforces a 10m anti-spam floor and 60s cross-channel gap)."),y,w,-10,-122)local B=L(H,464,86,8,-156)l(B,"|cff38bdf8MageSS (Mage Scroll Service)|r",a.O,10,-7,d,d,-190)v.mageRestBadge=l(B,"",t,280,-8,d,d,-70)c.U(v.mageRestBadge,r)v.mageScrollBtn=g(k(B,Z,54,18,function()F()i.SetMageScrollEnabled(not(n().mageScrollEnabled==f))end,D,a[15],"Allow Mages to teleport to you with Scroll of Liminal Passage while you are Resting."),y,B,-10,-5)local J=ae(B,C)g(J,m,B,10,-26)g(J,y,B,-10,-26)J:SetWidth(444)c.W(J,f)c.U(J,s)c.Z(J,"Mages can teleport with a scroll towards a City or Inn, wanna help? (Scroll of Liminal Passage)")local function O(b)local c,a=e.ParseMoney(b),b:lower()local g=a==""or a:find"^0+%.?0*%s*[gsc]?$"~=d or a:find"^0+%s*g%s+0+%s*s$"~=d or a:find("free",1,f)~=d or a:find("ask",1,f)~=d return c,(c>0 or g)end local function P()F()local a=z(0,p(T(n().mageScrollPrice,0)))local d=a>0 and K(a)or"FREE"v._lastDbMagePrice=d c.Z(v.magePriceBox,d)b.RefreshDrive()end local function X()F()local b=M(v.magePriceBox:GetText(),24)local c,d=O(b)if not d then u(a[32]..b..a[11])P()return h end i.SetMageScrollPrice(c)P()return f end l(B,"Price:",t,10,-60,d,d,-368)v.magePriceBox=g(am(B,94,20,X,P),m,B,100,-57)v.mageFreeBtn=g(k(B,"FREE",52,20,function()F()v.magePriceBox._osEsc=f c.C(v.magePriceBox)v.magePriceBox._osEsc=d i.SetMageScrollPrice(0)v._lastDbMagePrice="FREE"c.Z(v.magePriceBox,"FREE")end,q,"Free MageSS","Set MageSS (Mage Scroll Service) price to FREE (0c)."),m,B,200,-57)l(B,"HUD:",t,260,-60,d,d,-170)v.hudLayoutBtn=g(k(B,a[52],156,20,function()F()i.SetHudLayout(ag()and a[88]or"split")end,q,"Driver HUD Layout","All-in-One uses one Mini HUD. Split HUD adds a separate blue MageSS HUD beside the Warlock HUD."),y,B,-10,-57)local I=L(H,464,124,8,-248)l(I,"|cffc084fcClicker Crew|r",a.O,10,-7,d,d,-112)v.inviteCrewBtn=g(k(I,"Invite Crew",96,20,function()local a,b=i.InviteCrew()if a and a>0 then u("Invited "..a.." crew member(s).")elseif b then u("Invite Crew failed: "..b)end end,q,"Invite Crew","Invite listed clicker crew to party/raid."),y,I,-10,-5)local function S()local b,d=i.AddCrew(v.crewBox:GetText())if b then c.Z(v.crewBox,"")else u("Crew add failed: "..Q(d,a.s))end end v.crewBox=g(am(I,386,20),m,I,10,-27)c.Y(v.crewBox,a.j,function(a)S()c.C(a)end)v.addCrewBtn=x(k(I,"Add",52,20,S,q,"Add Crew","Add clicker character name (max 3)."),s,v.crewBox,r,6,0)v.crewEmptyLabel=l(I,"Add up to 3 clicker names (Friends/Guild for pre-invite online status).",C,12,-62,d,d,-12)v.crewRows={}for e=1,3 do local b=L(I,444,20,10,-52-(e-1)*23,E.cardSubBg,E.btnBorder)b.rmBtn=g(k(b,"x",20,16,function(a)if a.crewName then i.RemoveCrew(a.crewName)end end,a.c,"Remove Crew","Remove clicker from list."),r,b,-3,0)b.statusBadge=x(ae(b,t),r,b.rmBtn,s,-8,0)b.statusBadge:SetWidth(60)c.U(b.statusBadge,r)b.text=l(b,"",t,8,d,b.statusBadge,s,-8)b:Hide()v.crewRows[e]=b end local G=CreateFrame(a.d,d,H)c.X(G,436,44)g(G,m,H,22,-378)G.text=U(G,a[41],a.W,0,0,W)c.h(G,"Start / Return","Open the Mini HUD as your only active shift window.")A.ApplySummonButton(G)if G.sub then c.Z(G.sub,a[14])end c.Y(G,a.g,function()F()local q=e.IsQuickRideEligible()local g,k=(n().warlockEnabled~=h and q),(n().mageScrollEnabled==f)if not g and not k then u(q and"Enable Warlock Summons or MageSS (Mage Scroll Service) in Drive Setup first."or"Warlock Summons require a Warlock (level 20+). Enable MageSS (Mage Scroll Service) to host Resting Mages.")return end if not g and k and i and o(i.CanInvite)and not i.CanInvite()then local m="Only the party leader (or solo) can start MageSS."u(m)if UIErrorsFrame and o(UIErrorsFrame.AddMessage)then pcall(UIErrorsFrame.AddMessage,UIErrorsFrame,m,1,.25,.25)end return end local l,r,s,t=M(v.destBox:GetText(),40),M(v.priceBox:GetText(),24),M(v.noteBox:GetText(),48),M(v.magePriceBox:GetText(),24)if l==""then u"Enter a Destination or click Current Location first."return end local m if g then local a,b=O(r)if not b then u("Invalid Price '"..r.."' — use e.g. 1g, 1g 50s, or 0 for free.")return end m=a end local p if k then local b,c=O(t)if not c then u(a[32]..t..a[11])return end p=b end v.magePriceBox._osEsc=f c.i{v.destBox,v.priceBox,v.noteBox,v.crewBox,v.magePriceBox}v.magePriceBox._osEsc=d v._lastDbDest,v._lastDbPrice,v._lastDbNote,v._lastDbMagePrice=d,d,d,d if p~=d then i.SetMageScrollPrice(p)end if b.frame then j(b.frame)end if i.state==ad then i.Open(l,m,d,s)elseif not i.UpdateShiftFields(l,m,s)then b.SyncCastButton()end end)v.startServiceBtn=G au.Build(v)end local function J(e)e.rows={}for h=1,8 do local f=L(e,464,48,8,-8-(h-1)*53)f.toggleBtn=g(k(f,"Toggle",72,24,function(a)if not a.adapterId then return end if O()or ai()then u"Finish combat/restriction before toggling networks."return end B.SetEnabled(a.adapterId,not B.IsEnabled(a.adapterId))end,q,"Toggle Adapter",a[9]),r,f,-10,0)f.chBtn=x(k(f,"CH",34,24,function(c)local a=c.adapterId or f.aid if a then b.ToggleChannelsModal(a)end end,q,"Channels","Inspect live/next channels, WoW slots, and activity."),r,f.toggleBtn,s,-6,0)j(f.chBtn)f.fixBtn=x(k(f,an,54,24,function(a)if a.fix then c.s(a.fix)end end,"warn","Fix Network","Run one-click fix for this network."),r,f.chBtn,s,-6,0)j(f.fixBtn)f.title=l(f,"",a.N,10,-8,d,d,-188)f.meta=l(f,"",C,10,-27,d,d,-188)f._lastRI=-188 j(f)e.rows[h]=f end end local function Q(e)local n,h={"both","driver","rider"},L(e,464,62,8,-6)U(h,"Name:",t,8,-13)e.nameBox=g(am(h,156,22),m,h,50,-8)U(h,"Role:",t,214,-13)e.roleBtn=g(k(h,"both",68,22,function()b.blockRoleIdx=(b.blockRoleIdx%#n)+1 c.Z(e.roleBtn.text,n[b.blockRoleIdx])end,q,"Block Role","Cycle both / driver / rider."),m,h,248,-8)e.addBtn=g(k(h,"Add Block",132,22,function()local a,d=ax.Add(e.nameBox:GetText(),n[b.blockRoleIdx]or"both",e.noteBox:GetText(),"manual")if a then c.Z(e.nameBox,"")c.Z(e.noteBox,"")else u("Block failed: "..w(d,"invalid"))end end,N,"Add Block","Add player to local blocklist (silent drop)."),m,h,324,-8)U(h,"Note:",t,8,-39)e.noteBox=g(am(h,266,22),m,h,50,-34)e.clearLetDownBtn=g(k(h,a[76],132,22,function()v.ClearLetDown()u"Cleared local let-down penalties."b.RefreshBlocklist()end,D,a[76],"Clear active 24h let-down penalties."),m,h,324,-34)e.letDownLabel=l(e,"",C,10,-76,d,d,-10)local i=CreateFrame(R,d,e)c.X(i,464,290)g(i,m,e,8,-96)if i.EnableMouseWheel then i:EnableMouseWheel(f)c.Y(i,a[13],function(_,a)b.blockScrollOffset=z(0,b.blockScrollOffset-(a or 0))b.RefreshBlocklist()end)end e.rows={}for b=1,9 do local a=L(i,464,28,0,-(b-1)*32)a.unblockBtn=g(k(a,"Unblock",66,20,function(a)if a.entryKey or a.entryName then ax.Remove(a.entryKey or a.entryName)end end,q,"Unblock","Remove from blocklist."),r,a,-6,0)a.text=l(a,"",t,8,d,a.unblockBtn,s,-6)j(a)e.rows[b]=a end e.emptyLabel=l(e,"Blocklist is empty.",C,16,-110,d,d,-16)e.moreLabel=l(e,"",C,24,-418,d,d,-24)end local function T(o)local s,v,j={"","EU-PvE","EU-PvP","EU-RP","EU-RP-PvP","EU-HC","US-PvE","US-PvP","US-RP","US-RP-PvP","US-HC"},{"auto","raid","manual"},L(o,464,436,8,-2)l(j,"OpenSummons Settings (saved locally per account):",a.N,12,-6,d,d,-12)local function r(c,f,o,r,a,i)l(j,o,t,c==0 and 12 or 237,f-3,d,d,c==0 and-288 or-63)local p=k(j,"ON",46,17,function()if ar(a)then local b=i<2 and e.db.rider or n()if i%2==1 then b[a]=b[a]==h else b[a]=not b[a]end else i(not a())end b.RefreshSettings()end,q,o,r)return c==0 and g(p,m,j,181,f)or g(p,y,j,-12,f)end o.autoInviteBtn=r(0,-22,"Auto-Invite Riders","Invite incoming riders automatically when Available.",function()return n().autoInvite~=h end,function(a)i.SetAutoInvite(a)if b.panels and b.panels.drive then c.c(b.panels.drive.qrOptInBtn,"ON",Z)end end)o.whisperBackBtn=r(1,-22,"Whisper-Back /Services","Reply once/hr to matching public requests (opt-in).",function()return not not n().whisperBack end,function(a)n().whisperBack=a if b.miniHud and b.miniHud:IsShown()then aA()end end)o.autoThankBtn=r(0,-41,"Auto-Thank Driver (Rider)","Whisper thanks on Thank & Leave click.","autoThank",1)o.soundsBtn=r(1,-41,"Alert Sounds & Flash","Sound & flash on request, invite, summon.","sounds",2)o.autoPauseBtn=r(0,-60,"Auto-Pause Driver Shift","Auto-pause on combat, death, shards, AFK, taxi, instance.",function()return not not n().autoPause end,function(a)n().autoPause=a i.EvaluateAutoPause()end)o.autoLeaveBtn=r(1,-60,"Auto-Leave Party on Cancel","Leave group automatically when clicking Cancel.","autoLeaveOnCancel",0)o.partyCalloutBtn=r(0,-79,"Party Callout in Macro","Append /p callout trimmed first to <=255B.",function()return not not n().partyCallout end,function(a)n().partyCallout=a b.SyncCastButton()end)o.minimapBtn=r(1,-79,"Show Minimap Button","Show/hide minimap icon (/os minimap).",function()return e.db.ui.showMinimap~=h end,function(a)if e.MinimapButton then e.MinimapButton.SetShown(a)else e.db.ui.showMinimap=a end end)o.mapPinsBtn=r(0,-98,"Show World Map Pins","Show OpenSummons logo pins on World Map (/os mappins).",function()return e.db.ui.showMapPins~=h end,function(a)e.db.ui.showMapPins=a if e.WorldMapPins and e.WorldMapPins.Refresh then e.WorldMapPins.Refresh()end end)l(j,a[89],t,237,-101,d,d,-112)o.mapIconSizeBtn=g(k(j,"Large Pin",94,17,function()H()local a=w(e.db.ui.mapIconSize,"large"):lower()e.db.ui.mapIconSize=(a=="small")and"logo"or((a=="logo")and"large"or"small")if e.WorldMapPins and e.WorldMapPins.Refresh then e.WorldMapPins.Refresh()end b.RefreshSettings()end,q,a[89],"Cycle World Map pin style: Large Pin / Small Pin / Logo."),y,j,-12,-98)o.driverAutoTradeBtn=r(0,-117,"Auto-Open Trade (Driver)","Automatically open trade when a paid rider arrives (never puts gold or accepts).","autoTrade",3)o.riderAutoTradeBtn=r(1,-117,"Auto-Open Trade (Rider)","Automatically open trade with your driver after arriving (never puts gold or accepts).","autoTrade",1)o.autoAcceptMageScrollBtn=r(0,-136,"Auto-Teleport (MageSS)","ON: auto-accepts MageSS scroll teleport popup. OFF: click Accept Summon manually.","autoAcceptMageScroll",1)l(j,a[90],t,12,-162,d,d,-108)o.rulesetBtn=g(k(j,"Auto",78,20,function()H()local d,c=w(n().ruleset,""),s[1]for a=1,#s do if s[a]:lower()==d:lower()then c=s[(a%#s)+1]break end end n().ruleset=c if e.ClearOtherRuleset then e.ClearOtherRuleset()end if B and B.RemoveDriver then for _,b in ipairs(B.GetDrivers("",f))do local c=b.rawName or b.name for _,a in ipairs{a[97],a.p,aa,ah}do B.RemoveDriver(a,c)end end end if B and B.PingAll then B.PingAll(f)end if i.IsBroadcasting()then B.BroadcastShift(i.GetShift())end b.RefreshSettings()end,q,a[90],"Cycle Auto / EU-PvE..US-HC ruleset code."),y,j,-12,-158)l(j,"Seats Mode",t,12,-186,d,d,-168)o.seatsModeBtn=g(k(j,"Auto",78,20,function()H()local c,a=w(n().seatsMode,"auto"):lower(),v[1]for b=1,#v do if v[b]==c then a=v[(b%#v)+1]break end end i.SetSeatsMode(a)b.RefreshSettings()end,q,"Seats Mode","Auto detects party (5) / raid (40); Manual uses the count beside it."),y,j,-62,-182)local A={}local function x(...)local a=am(...)A[#A+1]=a return a end o.seatsBox=g(x(j,42,20,function(c)local a=p(F(c:GetText(),-1))if a>=0 then i.SetSeats(a)end b.RefreshSettings()end),y,j,-12,-182)local function E()H()n().minShards=z(0,p(F(o.minShardsBox:GetText(),1)))i.EvaluateAutoPause()end local function G()H()n().adCooldown=z(300,P(1800,p(F(o.adCooldownBox:GetText(),900))))end local function I()H()local a=aB(o.kwBox:GetText(),20)if a~=""then n().whisperKeyword=a end end local function J()H()local b=aB(o.aggWordsBox:GetText(),120)n().aggressiveWords=b~=""and b or a[16]end U(j,"Min Shards:",t,12,-210)o.minShardsBox=g(x(j,38,20,function()E()b.RefreshSettings()end),m,j,84,-207)U(j,"CD(s):",t,132,-210)o.adCooldownBox=g(x(j,52,20,function()G()b.RefreshSettings()end),m,j,170,-207)U(j,"Whisper word:",t,232,-210)o.kwBox=g(x(j,134,20,function()I()b.RefreshSettings()b.SyncCastButton()end),y,j,-12,-207)l(j,"Aggressive whispers:",t,12,-234,d,d,-334)o.aggWhispBtn=g(k(j,Z,44,20,function()H()n().aggressiveWhispers=not(n().aggressiveWhispers==f)b.RefreshSettings()end,D,"Aggressive Whispers","Also accept whispers containing any comma-separated word below (ignores '?' and thanks/cancel)."),m,j,132,-231)l(j,"Words:",t,184,-234,d,d,-240)o.aggWordsBox=g(x(j,224,20,function()J()b.RefreshSettings()end),y,j,-12,-231)l(j,a.w,t,12,-262,d,d,-154)o.customMsgsBtn=g(k(j,a.w,134,22,function()b.ToggleMessagesModal()end,q,a.w,"Edit ad, whisper-back, invite, party & thank-you messages."),y,j,-12,-258)l(j,a.H,t,12,-288,d,d,-154)o.soundsModalBtn=g(k(j,"Sounds...",134,22,function()b.ToggleSoundsModal()end,q,a.H,"Configure alert cue, audio channel, Focus Sound & WoW volume (/os sounds)."),y,j,-12,-284)l(j,a[45],t,12,-314,d,d,-154)o.resizeHudsBtn=g(k(j,a[45],134,22,function()b.ToggleResizeMode()end,q,a[45],"Resize Main Panel, Driver HUD, and Rider HUD with live previews (/os resize)."),y,j,-12,-310)o.saveBtn=g(k(j,a[91],112,24,function()c.i(A)E()G()I()J()u"Settings saved."b.RefreshAll()end,N,a[91],"Apply numeric and keyword settings."),m,j,12,-340)o.historyLabel=l(j,"",a.O,136,-346,d,d,-12)l(j,a[33],t,12,-376,d,d,-108)o.testModeBtn=g(k(j,Z,78,20,function()e.TestMode.SetEnabled(not aj())end,D,a[33],"Seed local synthetic drivers to test UI without sending network traffic (/os testmode)."),y,j,-12,-372)l(j,"Keybindings: ESC -> Key Bindings -> AddOns -> OpenSummons",C,12,-402,d,d,-12)end function b.Create()if b.frame or not o(CreateFrame)then return b.frame end local e=CreateFrame(R,"OpenSummonMainFrame",UIParent,V)c.X(e,520,580)c.A(e)c.F(e,a.r)e:SetMovable(f)c.M(e,f)c.L(e,f)c.R(e,a.e)c.Y(e,a.i,function(a)a._dragging=f a:StartMoving()end)c.Y(e,a.m,function(a)a._dragging=h a:StopMovingOrSizing()if not b.resizeMode then c.B(a)end end)c.g(e,function(a)local d=a._dragging a._dragging=h c.f(a)if d and not b.resizeMode then c.B(a)end end)A.ApplyWindowChrome(e)A.ApplyHeader(e)local i=CreateFrame(R,d,e,V)c.X(i,48,18)if e._osHeader and e._osHeader.title then x(i,s,e._osHeader.title,r,8,0)else g(i,m,e,240,-30)end aw(i,E.warnBg,E.warnBorder)i.text=U(i,"|cfffbbf24[TEST]|r",t,0,0,W)i:Hide()b.testBadge=i b.connBtn=g(k(e,"..",24,24,function()b.ToggleReachModal()end,"warn","Connection Status",a[6]),y,e,-74,-27)g(k(e,"X",24,24,function()j(e)b.SyncCastButton()b.SyncRiderHud()end,a.c,a.l,"Hide OpenSummons."),y,e,-44,-27)local l=e:CreateTexture(d,"BACKGROUND",d,-3)A.SetSolid(l,{.06,.055,.048,1})g(l,m,e,18,-61)g(l,y,e,-18,-61)l:SetHeight(34)local n=e:CreateTexture(d,"BORDER",d,1)A.SetSolid(n,{.62,.52,.3,.9})g(n,m,e,18,-95)g(n,y,e,-18,-95)n:SetHeight(1)b.tabs,b.panels={},{}local q={{S,"Ride",26,54,"Browse drivers and book summons."},{Y,"Drive",86,58,"Run a Warlock shift, crew, and queue."},{a[50],"Networks",150,78,"Enable or disable summon networks."},{a.t,"Blocklist (0)",322,96,"Manage local blocklist and let-downs."},{a.B,"Settings",424,68,"Configure alerts, ruleset, and templates."},}for h=1,#q do local a=q[h]b.tabs[a[1]]=g(k(e,a[2],a[4],32,function()b.ShowTab(a[1])end,"tab",a[2],a[5]),m,e,a[3],-62)local f=CreateFrame(R,d,e)c.X(f,480,462)g(f,m,e,20,-98)f:Hide()b.panels[a[1]]=f end G(b.panels.ride)local p=as()if p and p.Build then p.Build(b.panels.ride)end I(b.panels.drive)J(b.panels.networks)Q(b.panels.blocklist)T(b.panels.settings)e:Hide()b.frame=e az(h)if ag()then az(f)end b.SyncRiderHud()c.t()b.RefreshTestBadge()b.RefreshConnectionBadge()return e end end do local a=h local function d()a=h local d=b.compModal and b.compModal:IsShown()if not(J()or(b.reachModal and b.reachModal:IsShown())or d)then return end c.r()if J()and b.activeTab==S then b.RefreshRide()end if d then b.RefreshCompetitionModal()end end e.On("DRIVERS_CHANGED",function()if b.channelsModal and b.channelsModal:IsShown()then b.RefreshChannelsModal()end if a then return end if not(J()or(b.reachModal and b.reachModal:IsShown())or(b.compModal and b.compModal:IsShown()))then return end a=f e.After(.2,d)end)end e.On("DEMAND_CHANGED",function()if J()and b.activeTab==S and(b.rideMode==ap or b.rideMode==aq)then b.RefreshRide()end end)e.On("RIDER_CHANGED",function()local c=as()if c then c._cache=d end local a=v.active and(v.active.id or v.active)or d if a and a~=b.lastRideId and J()then j(b.frame)end b.lastRideId=a b.SyncRiderHud()if J()and b.activeTab==S then b.RefreshRide(f)end av.rf()end)e.On("DRIVER_CHANGED",function()c.r()if J()and b.activeTab==Y then b.RefreshDrive()else b.SyncCastButton()end if b.compModal and b.compModal:IsShown()then b.RefreshCompetitionModal()end av.rf()end)e.On("NETWORKS_CHANGED",function()c.r(f)if J()and b.activeTab==a[50]then b.RefreshNetworks()end if b.channelsModal and b.channelsModal:IsShown()then b.RefreshChannelsModal()end end)e.On("TESTMODE_CHANGED",function()if not aj()then b.selectedReqId,b.selectedMageReqId=d,d end b.SyncCastButton()b.SyncRiderHud()c.z()if J()then b.RefreshAll()else b.RefreshTestBadge()end if b.compModal and b.compModal:IsShown()then b.RefreshCompetitionModal()end end)e.On("BLOCKLIST_CHANGED",function()c.t()if J()then if b.activeTab==a.t then b.RefreshBlocklist()elseif b.activeTab==S then b.RefreshRide(f)end end if b.compModal and b.compModal:IsShown()then b.RefreshCompetitionModal()end end)e.On("DB_READY",function()b.lastRideId=v.active and(v.active.id or v.active)or d if b.frame then c.A(b.frame)end b.ApplyAllScales()b.SyncCastButton()b.SyncRiderHud()if J()then b.RefreshAll()end if b.compModal and b.compModal:IsShown()then b.RefreshCompetitionModal()end av.rf()end)do local function e(d,e)if not d then return end b.castButtonDirty=f if d.combatText and d._osLastCbtTxt~=a.K then d._osLastCbtTxt=a.K c.Z(d.combatText,a.K)end if d.combatLabel and e then d.combatLabel:Show()end c.a(d,f)ao(d,h)end local function g(a,b)if a and a._stopDragOnRegen then a._stopDragOnRegen=h c.f(a)at(f,b)end end local function k(a)if not a then return end if a.combatLabel then j(a.combatLabel)end c.a(a,h)if b.castButtonDirty then a._osLastMacro=d end end ay("PLAYER_REGEN_DISABLED",function()if b.resizeMode then aE.c()end e(b.castBtn,b.castBtn and(b.castBtn:IsShown()or(not ag()and i and i.state~=ad)))e(b.mageCastBtn,b.mageCastBtn and b.mageCastBtn:IsShown())if b.riderHud and b.riderHud.actionBtn then b.riderBtnDirty=f c.a(b.riderHud.actionBtn,f)ao(b.riderHud.actionBtn,h)end if J()and b.activeTab==S then b.RefreshRide(f)end end)ay("PLAYER_REGEN_ENABLED",function()g(b.miniHud)g(b.mageMiniHud,f)if b.riderHud and b.riderHud._stopDragOnRegen then b.riderHud._stopDragOnRegen,b.riderHud._dragging=d,d c.f(b.riderHud)end if b.castScaleDirty then b.ApplyAllScales()end k(b.castBtn)k(b.mageCastBtn)if b.castButtonDirty or(i and i.state~=ad)then b.SyncCastButton()end if b.riderBtnDirty and b.riderHud and b.riderHud.actionBtn then b.riderHud.actionBtn._osLastMacro=d end b.SyncRiderHud()if J()and b.activeTab==S then b.RefreshRide(f)end av.rf()end)end ay("CVAR_UPDATE",av.cv)ay("PLAYER_UPDATE_RESTING",function()if J()and b.activeTab==Y then b.RefreshDrive()elseif i and i.state~=ad and ag()then b.SyncCastButton()else if b.miniHud and b.miniHud:IsShown()then aA()end if b.mageMiniHud and b.mageMiniHud:IsShown()then aA(f)end end end)ay("ADDON_RESTRICTION_STATE_CHANGED",function()b.SyncCastButton()b.SyncRiderHud()if J()and b.activeTab==S then b.RefreshRide(f)end end)ay("PLAYER_MOUNT_DISPLAY_CHANGED",function()if i and i.state~=ad then b.SyncCastButton()end end)e.Every(1,function()local g,j=(b.miniHud and b.miniHud:IsShown()),(b.mageMiniHud and b.mageMiniHud:IsShown())if g or j then c.n()end if g and i and(i.lastCompleted~=d or i.lastCompletedSum~=d)then at()end if j and i and i.lastCompletedMss~=d then at(h,f)end if i and i.HasPendingQuickRide and i.HasPendingQuickRide()and not O()and not ai()then b.SyncCastButton(f)end local k=e.Now()if(k-b.lastReachTick)>=5 then b.lastReachTick=k if g or j then c.o()end if J()and b.activeTab==Y and b.driveMode==ak then au.Refresh()end local a=(b.connBtn and J())and b.RefreshConnectionBadge()or d if b.reachModal and b.reachModal:IsShown()then b.RefreshReachModal(a)end if b.channelsModal and b.channelsModal:IsShown()then b.RefreshChannelsModal(f)end end if b.compModal and b.compModal:IsShown()then c.D()end if J()and b.activeTab==S and b.panels and b.panels.ride and b.panels.ride.pingBtn then local d,f=b.panels.ride.pingBtn,B.PingCooldownRemaining and B.PingCooldownRemaining()or 0 local e=f>0 and(a[84]..f.."s")or a.u if d._osLastTxt~=e then d._osLastTxt=e c.Z(d.text,e)end end end)function b.HandleSlash(d)local c=w(d,""):lower():match(a.J)or""if c==""or c=="show"or c=="toggle"then b.Toggle()elseif c==a[81]or c=="available"then local b=i.Open()u(b==a[81]and("Now AVAILABLE ("..i.GetShift().dest..").")or("Shift "..b:upper()..(i.pauseReason and(" ("..i.pauseReason..")")or"").."."))elseif c=="pause"then if i.state==ad then u(a[5])else i.Pause"manual"u"Driver shift PAUSED."end elseif c=="resume"then if i.state==ad then u(a[5])else local a=i.Resume()u("Driver shift "..a:upper()..(i.pauseReason and(" ("..i.pauseReason..")")or"")..".")end elseif c=="close"or c=="unavailable"then i.Close()u"Now UNAVAILABLE."elseif c=="mini"then if i and i.state~=ad then if b.frame then j(b.frame)end b.SyncCastButton()else b.ShowTab(Y)end elseif c=="hud"or c:sub(1,4)=="hud "then H()local d=c:sub(5):match(a.J)or""if d~=""and d~="split"and d~=a[88]then u"Usage: /os hud [split|allinone]"return end local e=i.SetHudLayout((d~="")and d or(ag()and a[88]or"split"))u("Driver HUD layout: "..(e=="split"and"Split HUD"or a[52])..".")if J()and b.activeTab==Y then b.RefreshDrive()else b.SyncCastButton()end elseif c=="qb"or c=="locations"then b.SetRideMode(ap)elseif c=="map"then b.SetRideMode(aq)elseif c=="reach"then b.ToggleReachModal()elseif c=="resize"then b.ToggleResizeMode()elseif c=="sounds"then b.ToggleSoundsModal()elseif c=="testmode"then e.TestMode.SetEnabled(not aj())elseif c=="mappins"then H()e.db.ui.showMapPins=not(e.db.ui.showMapPins~=h)if e.WorldMapPins and e.WorldMapPins.Refresh then e.WorldMapPins.Refresh()end if J()then b.RefreshSettings()end u("World Map pins "..(e.db.ui.showMapPins and"shown."or"hidden."))elseif c=="fairness"then H()local b=e.db.stats or a.T u("Zero-VIP Guarantee: every driver sorts strictly by local prefs, availability, price, queue, and hourly TieHash (ignored VIP: "..(b.ignoredVigFlags or 0).." flags / "..(b.ignoredVigProofs or 0).." proofs). See FAIRNESS.md.")elseif c==a[50]or c==Y or c==S then b.ShowTab(c)elseif c==ak then b.SetDriveMode(ak)elseif c==a.t or c=="block"then b.ShowTab(a.t)elseif c==a.B or c=="config"then b.ShowTab(a.B)elseif c=="minimap"then if e.MinimapButton and e.MinimapButton.Toggle then u("Minimap button "..(e.MinimapButton.Toggle()and"shown."or"hidden."))if J()then b.RefreshSettings()end end elseif c=="status"then H()local a,b=i.GetShift(),B.GetDrivers""u("Shift="..i.state.." Dest="..a.dest.." Shards="..e.ShardCount().." Drivers="..#b.." IgnoredProofs="..(e.db.stats.ignoredVigProofs or 0))else u"Commands: /os [toggle, ride, qb, map, drive, stats, mini, hud, reach, resize, sounds, testmode, mappins, networks, blocklist, settings, minimap, fairness, available, pause, resume, unavailable, status]"end end b.Helpers={MakeLabel=U,MakeClip=l,MakeCard=L,MakeBtn=k,MakeBox=am,HasFocusSafe=af,SetShown=j}_G.BINDING_HEADER_OPENSUMMON="OpenSummons"_G.BINDING_NAME_OPENSUMMON_TOGGLE="Toggle OpenSummons Window"rawset(_G,"BINDING_NAME_CLICK OpenSummonCastButton:LeftButton","Driver Summon / Next Action")rawset(_G,"BINDING_NAME_CLICK OpenSummonMageCastButton:LeftButton","Driver MageSS / Next Action")rawset(_G,"BINDING_NAME_CLICK OpenSummonRiderHudBtn:LeftButton","Rider Action / MageSS Teleport")_G.SLASH_OPENSUMMON1,_G.SLASH_OPENSUMMON2,_G.SLASH_OPENSUMMON3="/os","/opensummon","/opensummons"if not M(_G.SlashCmdList)then _G.SlashCmdList={}end _G.SlashCmdList["OPENSUMMON"]=b.HandleSlash ay("PLAYER_LOGIN",function()b.Create()end)
+-- UI/MainWindow.lua
+-- Primary OpenSummons interface: Ride/Drive/Networks/Blocklist/Settings tabs,
+-- Driver Mini HUD + Queue Drawer + secure Cast Buttons, Rider Floating HUD,
+-- diagnostic/config/stats/messages/competition modals, live Resize Mode,
+-- WoW/bus event wiring, keybindings, and the /os slash router.
+
+local _, OS = ...
+
+-- ==== Module State & Core Aliases ====
+
+local UI = {
+  activeTab = "ride",
+  rideMode = "choose",
+  driveMode = "overview",
+  statsPeriod = "all",
+  mageOnlyFilter = false,
+  compFilterMode = "dest",
+  driverScrollOffset = 0,
+  blockScrollOffset = 0,
+  queueScrollOffset = 0,
+  mageQueueScrollOffset = 0,
+  compScrollOffset = 0,
+  selectedReqId = nil,
+  selectedMageReqId = nil,
+  selectedDriverKey = nil,
+  blockRoleIdx = 1,
+  castButtonDirty = false,
+  riderBtnDirty = false,
+  castScaleDirty = false,
+  resizeMode = false,
+  lastRideId = nil,
+  lastReachTick = 0,
+  listHovering = false,
+  listDirty = false,
+}
+OS.MainWindow = UI
+
+local UITheme = OS.UITheme
+local PALETTE = UITheme.PALETTE
+local PaintBackdrop = UITheme.PaintBackdrop
+local ApplyButtonStyle = UITheme.ApplyButtonStyle
+local SetButtonAttention = UITheme.SetButtonAttention
+local SetButtonDim = UITheme.SetSummonButtonDim
+local SafeNum = UITheme.SafeNum
+
+local floor, max, min, tconcat = math.floor, math.max, math.min, table.concat
+local AdapterHost, Driver, Rider, Block = OS.AdapterHost, OS.Driver, OS.Rider, OS.Block
+local Str, Num, Sanitize, FormatMoney, TruncUtf8 = OS.Str, OS.Num, OS.Sanitize, OS.FormatMoney, OS.TruncUtf8
+local IsSecret, EnsureDB = OS.IsSecret, OS.EnsureDB
+local Print, InCombat, IsRestricted, IsTestMode = OS.Print, OS.InCombat, OS.IsRestricted, OS.IsTestMode
+
+local EMPTY = {}
+local CYAN_BORDER = { 0.22, 0.741, 0.973, 0.7 }
+local ADAPTER_TAGS = {
+  native = "[|cff38bdf8OS|r]",
+  wuber = "[|cffa855f7W|r]",
+  wyft = "[|cff2dd4bfWY|r]",
+  sumunion = "[|cff34d399U|r]",
+  chat = "[|cff94a3b8Chat|r]",
+  whisper = "[|cff94a3b8Whisp|r]",
+}
+
+-- ==== Core Predicates & Widget Helpers ====
+
+local function isFunc(v)
+  return type(v) == "function"
+end
+
+local function isTable(v)
+  return type(v) == "table"
+end
+
+local function getDriverDb()
+  return OS.db and OS.db.driver
+end
+
+local function createFs(parent, font)
+  return parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
+end
+
+local function setShown(widget, shown)
+  if not widget then return end
+  if shown then
+    if not widget:IsShown() then widget:Show() end
+  else
+    if widget:IsShown() then widget:Hide() end
+  end
+end
+
+local function isMainShown()
+  return UI.frame and UI.frame:IsShown()
+end
+
+local function anchor(widget, point, rel, x, y)
+  widget:SetPoint(point, rel, point, x or 0, y or 0)
+  return widget
+end
+
+local function anchorRel(widget, point, rel, relPoint, x, y)
+  widget:SetPoint(point, rel, relPoint, x or 0, y or 0)
+  return widget
+end
+
+local function repoint(widget, point, rel, x, y)
+  widget:ClearAllPoints()
+  widget:SetPoint(point, rel, point, x or 0, y or 0)
+  return widget
+end
+
+local function setToggleVisual(btn, enabled)
+  btn.text:SetText(enabled and "ON" or "OFF")
+  ApplyButtonStyle(btn, enabled and "primary" or "subtle")
+end
+
+local function hasFocusSafe(editBox)
+  if not editBox or not isFunc(editBox.HasFocus) then return false end
+  local ok, focused = pcall(editBox.HasFocus, editBox)
+  return not not (ok and not IsSecret(focused) and focused)
+end
+
+local function qrEligibleTooltip()
+  local ddb = getDriverDb()
+  return (ddb and ddb.autoInvite == false)
+    and "Auto-invite must be enabled"
+    or "Opt in to the Quick Ride pool (Free or 10s - 2g)."
+end
+
+local function syncQuickRideBtn(btn, onLabel, offLabel)
+  if not btn then return end
+  local ddb = getDriverDb()
+  local canQr = OS.IsQuickRideEligible() and not (ddb and ddb.autoInvite == false)
+  local active = canQr and ddb and ddb.acceptQuickRides == true
+  local changed = (btn._osLastCanQr ~= canQr)
+  btn._osLastCanQr = canQr
+  -- SetEnabled must precede ApplyButtonStyle so Theme reads the updated state.
+  btn:SetEnabled(canQr)
+  btn.text:SetText(active and onLabel or offLabel)
+  ApplyButtonStyle(btn, active and "gold" or "subtle", changed)
+end
+
+local function setStepBarState(bar, step, labels, accent, caption)
+  if not bar or not bar.SetState then return end
+  local cap = caption or ""
+  if bar.currentStep == step
+    and bar.accent == accent
+    and bar._osLastStep == step
+    and bar._osLastAccent == accent
+    and bar._osLastCaption == cap
+    and bar._osLastLabels == labels then
+    return
+  end
+  bar._osLastStep = step
+  bar._osLastAccent = accent
+  bar._osLastCaption = cap
+  bar._osLastLabels = labels
+  bar:SetState(step, labels, accent, caption)
+end
+
+local function runRiderNextAction()
+  local plan = Rider.NextButtonPlan()
+  if not plan or not plan.enabled then return end
+  if plan.kind == "summon" then
+    Rider.AcceptPendingSummon()
+  elseif plan.kind == "invite" then
+    Rider.AcceptPendingInvite()
+  elseif plan.kind == "trade" then
+    Rider.OpenTradeWithDriver()
+  elseif plan.kind == "mage_scroll" then
+    if not IsTestMode() and isMainShown() then
+      setShown(UI.frame)
+      UI.SyncRiderHud()
+    elseif Rider.OnMageScrollClicked then
+      Rider.OnMageScrollClicked()
+    end
+  elseif plan.kind == "thanks" then
+    Rider.ThankAndLeave()
+  end
+end
+
+local function safeStopMoving(frame)
+  if frame and frame.StopMovingOrSizing then
+    pcall(frame.StopMovingOrSizing, frame)
+  end
+end
+
+local function hookOnHide(frame, handler)
+  if frame.HookScript then
+    frame:HookScript("OnHide", handler)
+  else
+    frame:SetScript("OnHide", handler)
+  end
+end
+
+local function clearFocusAll(boxes)
+  for _, box in ipairs(boxes) do
+    if box and isFunc(box.ClearFocus) then
+      pcall(box.ClearFocus, box)
+    end
+  end
+end
+
+local function findQueueEntry(reqId)
+  local queue = Driver and Driver.queue
+  if not reqId or not isTable(queue) then return nil end
+  for i = 1, #queue do
+    if queue[i].id == reqId then return queue[i] end
+  end
+  return nil
+end
+
+local function setBtnTexts(btn, title, sub)
+  if btn.text and btn._osLastTitle ~= title then
+    btn._osLastTitle = title
+    btn.text:SetText(title)
+  end
+  if btn.sub and btn._osLastSub ~= sub then
+    btn._osLastSub = sub
+    btn.sub:SetText(sub)
+  end
+end
+
+-- Deduplicates Escape-key frame names while guarding against tainted/secret entries.
+local function addSpecialFrame(frameName)
+  local frames = UISpecialFrames
+  if not IsSecret(frames) and isTable(frames) then
+    for i = 1, #frames do
+      local entry = frames[i]
+      if not IsSecret(entry) and entry == frameName then return end
+    end
+    frames[#frames + 1] = frameName
+  end
+end
+
+local function enableDisabledMotion(btn)
+  if btn and btn.SetMotionScriptsWhileDisabled then
+    btn:SetMotionScriptsWhileDisabled(true)
+  end
+end
+
+local attachTooltip
+do
+  local function onTipEnter(widget)
+    UITheme.SetButtonHover(widget, true)
+    if not GameTooltip or not widget._osTipTitle then return end
+    local title = isFunc(widget._osTipTitle) and widget._osTipTitle(widget) or widget._osTipTitle
+    local body = isFunc(widget._osTipBody) and widget._osTipBody(widget) or widget._osTipBody
+    if not title or title == "" then return end
+    GameTooltip:SetOwner(widget, "ANCHOR_TOP")
+    GameTooltip:AddLine(title, 0.753, 0.518, 0.988)
+    if body and body ~= "" then
+      GameTooltip:AddLine(body, 0.85, 0.88, 0.94, true)
+    end
+    GameTooltip:Show()
+  end
+
+  local function onTipLeave(widget)
+    UITheme.SetButtonHover(widget, false)
+    if GameTooltip then GameTooltip:Hide() end
+  end
+
+  local function onTipHide(widget)
+    UITheme.SetButtonHover(widget, false)
+    if GameTooltip and isFunc(GameTooltip.IsOwned) then
+      local ok, owned = pcall(GameTooltip.IsOwned, GameTooltip, widget)
+      if ok and not IsSecret(owned) and owned then GameTooltip:Hide() end
+    end
+  end
+
+  attachTooltip = function(widget, title, body)
+    if not widget then return end
+    widget._osTipTitle = title
+    widget._osTipBody = body
+    widget:SetScript("OnEnter", onTipEnter)
+    widget:SetScript("OnLeave", onTipLeave)
+    widget:SetScript("OnHide", onTipHide)
+  end
+end
+
+local formatAdapterBadges
+do
+  local ADAPTER_BADGE_INNER = {
+    native = "|cff38bdf8OS|r",
+    wuber = "|cffa855f7W|r",
+    wyft = "|cff2dd4bfWY|r",
+    sumunion = "|cff34d399U|r",
+    chat = "|cff94a3b8Chat|r",
+    whisper = "|cff94a3b8Whisp|r",
+  }
+  local badgeBuf = {}
+
+  formatAdapterBadges = function(entry)
+    local sources = entry.sources
+    if not sources then
+      return ADAPTER_TAGS[entry.adapterId]
+        or (entry.adapterId and ("[" .. entry.adapterId .. "]") or "[?]")
+    end
+    local count = #sources
+    if count == 1 then
+      local src = sources[1]
+      return ADAPTER_TAGS[src] or ("[" .. src .. "]")
+    end
+    if count == 0 then return "[?]" end
+    for i = 1, count do
+      local src = sources[i]
+      badgeBuf[i] = ADAPTER_BADGE_INNER[src] or src
+    end
+    return "[" .. tconcat(badgeBuf, "+", 1, count) .. "]"
+  end
+end
+
+-- ==== Primitive UI Builders (Exported via UI.Helpers) ====
+
+local function makeLabel(parent, text, font, x, y, point)
+  local fs = createFs(parent, font or "GameFontHighlightSmall")
+  anchor(fs, point or "TOPLEFT", parent, x, y)
+  fs:SetText(text or "")
+  return fs
+end
+
+local function makeClip(parent, text, font, x, y, rightRef, rightPoint, rightOff, wrap)
+  local fs = createFs(parent, font or "GameFontHighlightSmall")
+  if y ~= nil then
+    anchor(fs, "TOPLEFT", parent, x or 8, y)
+    anchorRel(
+      fs,
+      "TOPRIGHT",
+      rightRef or parent,
+      rightRef and (rightPoint or "TOPLEFT") or "TOPRIGHT",
+      rightOff or -8,
+      rightRef and 0 or y
+    )
+  else
+    anchor(fs, "LEFT", parent, x or 8, 0)
+    anchorRel(
+      fs,
+      "RIGHT",
+      rightRef or parent,
+      rightRef and (rightPoint or "LEFT") or "RIGHT",
+      rightOff or -8,
+      0
+    )
+  end
+  fs:SetWordWrap(wrap == true)
+  fs:SetJustifyH("LEFT")
+  fs:SetText(text or "")
+  return fs
+end
+
+local function makeCard(parent, w, h, x, y, bg, border)
+  local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  card:SetSize(w, h)
+  anchor(card, "TOPLEFT", parent, x, y)
+  PaintBackdrop(card, bg or PALETTE.cardBg, border or PALETTE.stoneBorder)
+  return card
+end
+
+local function makeBtn(parent, text, w, h, onClick, variant, tipTitle, tipBody)
+  local btn = CreateFrame("Button", nil, parent, variant == "tab" and nil or "BackdropTemplate")
+  btn:SetSize(w, h)
+  local fs = createFs(btn, "GameFontHighlightSmall")
+  fs:SetPoint("CENTER", 0, 0)
+  fs:SetText(text)
+  btn.text = fs
+  if onClick then btn:SetScript("OnClick", onClick) end
+  attachTooltip(btn, tipTitle or text, tipBody)
+  if variant == "tab" then
+    UITheme.ApplyTab(btn, false)
+  else
+    ApplyButtonStyle(btn, variant or "default")
+  end
+  return btn
+end
+
+local makeBox
+do
+  local function blurBox(box)
+    box:ClearFocus()
+  end
+
+  makeBox = function(parent, w, h, onCommit, onEscapeReset)
+    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    box:SetSize(w, h)
+    box:SetAutoFocus(false)
+    if box.SetFontObject then box:SetFontObject("ChatFontNormal") end
+    box:SetTextInsets(6, 6, 2, 2)
+    PaintBackdrop(box, PALETTE.inputBg, PALETTE.stoneBorder)
+    box:SetScript("OnEscapePressed", function(self)
+      self._osEsc = true
+      blurBox(self)
+      self._osEsc = nil
+      local resetFn = onEscapeReset or (onCommit and UI.RefreshSettings)
+      if resetFn then resetFn() end
+    end)
+    if onCommit then
+      local committed
+      box:SetScript("OnEnterPressed", function(self)
+        committed = false
+        blurBox(self)
+        if not committed then onCommit(self) end
+      end)
+      box:SetScript("OnEditFocusLost", function(self)
+        if self._osEsc then
+          self._osEsc = nil
+          return
+        end
+        committed = true
+        onCommit(self)
+      end)
+    else
+      box:SetScript("OnEnterPressed", blurBox)
+    end
+    return box
+  end
+end
+
+-- ==== Driver Summon Macro Builder ====
+
+do
+  local cachedSummonSpell
+  local macroLines, macroVars = {}, {}
+
+  local function getSummonSpellName()
+    if cachedSummonSpell then return cachedSummonSpell end
+    local getter = (isTable(C_Spell) and isFunc(C_Spell.GetSpellName)) and C_Spell.GetSpellName
+      or (isFunc(GetSpellInfo) and GetSpellInfo or nil)
+    if getter then
+      local ok, name = pcall(getter, 698)
+      if ok and not IsSecret(name) and type(name) == "string" and name ~= "" then
+        cachedSummonSpell = Sanitize(name, 48)
+        return cachedSummonSpell
+      end
+    end
+    return "Ritual of Summoning"
+  end
+
+  local function safeBoolCall(fn)
+    if not isFunc(fn) then return false end
+    local ok, res = pcall(fn)
+    return not not (ok and not IsSecret(res) and res)
+  end
+
+  function UI.BuildSummonMacro(rider)
+    local n = 1
+    macroLines[1] = "/stopmacro [combat]"
+    if safeBoolCall(IsMounted) then
+      n = n + 1
+      macroLines[n] = "/dismount"
+    end
+    if rider then
+      local unit = Driver and Driver.FindUnitToken
+        and Driver.FindUnitToken(OS.Plain(rider.rawRider) or rider.rider) or nil
+      if unit then
+        n = n + 1
+        macroLines[n] = "/target [@" .. unit .. "]"
+      else
+        local clean = Sanitize(rider.rider, 48):gsub("[%[%];]", "")
+        if clean ~= "" then
+          n = n + 1
+          macroLines[n] = "/targetexact " .. clean
+        end
+      end
+    end
+    n = n + 1
+    macroLines[n] = "/cast " .. getSummonSpellName()
+    local macro = tconcat(macroLines, "\n", 1, n)
+
+    if rider and getDriverDb() and getDriverDb().partyCallout then
+      local ddb = OS.db.driver
+      local rawTpl = ddb.partyText
+      local tpl = (not IsSecret(rawTpl) and type(rawTpl) == "string") and Sanitize(rawTpl, 160) or ""
+      if tpl ~= "" then
+        macroVars.rider = rider.rider
+        macroVars.driver = OS.PlayerName()
+        macroVars.dest = Str(ddb.dest, "")
+        macroVars.price = (rider.isQuickRide or rider.adapterId == "sumunion" or rider.adapterId == "wyft")
+          and FormatMoney(rider.price, "Free")
+          or (OS.OptNum(rider.price) or floor(Num(ddb.price, 0)))
+        local callout = OS.FormatTemplate(tpl, macroVars)
+        local prefix = safeBoolCall(IsInRaid) and "/ra " or "/p "
+        -- Trim optional party callout first so core /target + /cast lines always fit <= 255 B.
+        local avail = 255 - #macro - (#prefix + 1)
+        if callout ~= "" and avail > 0 then
+          local trimmed = TruncUtf8(callout, avail)
+          if trimmed ~= "" then
+            macro = macro .. "\n" .. prefix .. trimmed
+          end
+        end
+      end
+    end
+    return #macro > 255 and TruncUtf8(macro, 255) or macro
+  end
+end
+
+-- ==== Driver Mini HUD, Queue Drawer & Secure Cast Buttons ====
+
+local function isSplitHud()
+  return getDriverDb() and getDriverDb().hudLayout == "split"
+end
+
+local function formatWaitClock(sec)
+  local clamped = max(0, floor(Num(sec, 0)))
+  return string.format("Wait %02d:%02d", floor(clamped / 60), clamped % 60)
+end
+
+local function isGeneralAdChannel()
+  return getDriverDb() and Str(getDriverDb().adChannel, ""):lower() == "general"
+end
+
+local updatePostAdButtons, updateReachabilityButtons
+do
+  local function setPostAdBtnText(hud, text)
+    if hud and hud.postAdBtn and hud.postAdBtn._osLastTxt ~= text then
+      hud.postAdBtn._osLastTxt = text
+      hud.postAdBtn.text:SetText(text)
+    end
+  end
+
+  updatePostAdButtons = function(targetHud)
+    local mainHud = targetHud or UI.miniHud
+    local mageHud = targetHud and nil or UI.mageMiniHud
+    if not ((mainHud and mainHud.postAdBtn) or (mageHud and mageHud.postAdBtn)) then return end
+    local chat = AdapterHost.Get("chat")
+    local cd = (chat and isFunc(chat.AdCooldownRemaining) and chat.AdCooldownRemaining()) or 0
+    local label = cd > 0 and formatWaitClock(cd) or (isGeneralAdChannel() and "Post ad General" or "Post ad Services")
+    setPostAdBtnText(mainHud, label)
+    setPostAdBtnText(mageHud, label)
+  end
+
+  local function applyReachBtn(hud, summary, fixText, label, style)
+    if hud and hud.reachBtn then
+      hud.lastReachSummary = summary
+      hud.lastReachFix = fixText
+      if hud.reachBtn._osLastTxt ~= label then
+        hud.reachBtn._osLastTxt = label
+        hud.reachBtn.text:SetText(label)
+      end
+      ApplyButtonStyle(hud.reachBtn, style)
+    end
+  end
+
+  updateReachabilityButtons = function(targetHud)
+    local mainHud = targetHud or UI.miniHud
+    local mageHud = targetHud and nil or UI.mageMiniHud
+    if not ((mainHud and mainHud.reachBtn) or (mageHud and mageHud.reachBtn))
+      or not Driver or not Driver.ReachabilityStatus then
+      return
+    end
+    local st = Driver.ReachabilityStatus()
+    local summary = st.summary or "Checking"
+    local fixText = st.fixText or "Open live reachability & network diagnostics."
+    local label = (st.level == "ok") and "Visible" or ((st.level == "bad") and "Fix" or "Check")
+    local style = (st.level == "ok") and "success" or ((st.level == "bad") and "danger" or "default")
+    applyReachBtn(mainHud, summary, fixText, label, style)
+    applyReachBtn(mageHud, summary, fixText, label, style)
+  end
+end
+
+local function positionQueueDrawer(hud, height)
+  local drawer = hud and hud.queueDrawer
+  if not drawer then return end
+  drawer:ClearAllPoints()
+  local bottom = SafeNum(hud, "GetBottom")
+  if bottom and bottom < (height + 12) then
+    local scale = SafeNum(hud, "GetScale") or 1
+    if scale <= 0 then scale = 1 end
+    local left = SafeNum(hud, "GetLeft")
+    local uiWidth = (SafeNum(UIParent, "GetWidth") or 1024) / scale
+    if left and (left + 416) > (uiWidth - 428) and left >= 420 then
+      anchorRel(drawer, "TOPRIGHT", hud, "TOPLEFT", -4, 0)
+    else
+      anchorRel(drawer, "TOPLEFT", hud, "TOPRIGHT", 4, 0)
+    end
+  else
+    anchorRel(drawer, "TOP", hud, "BOTTOM", 0, -4)
+  end
+end
+
+local refreshQueueDrawer, refreshMiniHud
+do
+  local function matchesLaneFilter(entry, lane)
+    return entry and (not lane or ((lane == "mss") == (entry.isMageScroll == true)))
+  end
+
+  local qBuf = {}
+
+  local function setQueueActionBtn(btn, label, style, tipBody, action, disabled)
+    if btn._osLastLbl ~= label then
+      btn._osLastLbl = label
+      btn.text:SetText(label)
+    end
+    btn._qAction = action
+    btn._osTipTitle = label
+    btn._osTipBody = tipBody
+    -- Update enabled state before styling so disabled buttons receive muted chrome.
+    btn:SetEnabled(not disabled)
+    ApplyButtonStyle(btn, style)
+    setShown(btn, true)
+  end
+
+  refreshQueueDrawer = function(forceReposition, isMage)
+    local hud = UI[isMage and "mageMiniHud" or "miniHud"]
+    if not hud or not hud.queueDrawer then return end
+    local drawer = hud.queueDrawer
+    local split = isSplitHud()
+    local queue = (Driver and Driver.queue) or EMPTY
+    local lane = isMage and "mss" or (split and "sum" or nil)
+
+    local list, count, completed
+    if lane then
+      count = 0
+      for i = 1, #queue do
+        local entry = queue[i]
+        if matchesLaneFilter(entry, lane) then
+          count = count + 1
+          qBuf[count] = entry
+        end
+      end
+      for i = count + 1, #qBuf do qBuf[i] = nil end
+      list = qBuf
+      completed = Driver and Driver[lane == "mss" and "lastCompletedMss" or "lastCompletedSum"] or nil
+    else
+      list = queue
+      count = #queue
+      completed = Driver and Driver.lastCompleted
+    end
+
+    local scrollKey = isMage and "mageQueueScrollOffset" or "queueScrollOffset"
+    local selectedId = UI[isMage and "selectedMageReqId" or "selectedReqId"]
+    local total = count + (completed and 1 or 0)
+    if not hud:IsShown() or total == 0 then
+      UI[scrollKey] = 0
+      drawer._lastH = nil
+      setShown(drawer)
+      return
+    end
+
+    UI[scrollKey] = max(0, min(UI[scrollKey], max(0, total - 3)))
+    local offset = UI[scrollKey]
+    local visible = min(3, total)
+    local showMore = (total > 3)
+    local height = 30 + visible * 50
+    if forceReposition or drawer._lastH ~= height then
+      drawer._lastH = height
+      drawer:SetSize(416, height)
+      positionQueueDrawer(hud, height)
+    end
+
+    for idx = 1, 3 do
+      local row = drawer.rows[idx]
+      local pos = offset + idx
+      local entry = (pos <= count and list[pos]) or (pos == count + 1 and completed or nil)
+      if entry then
+        local stage = Str(entry.stage, entry.status)
+        local freeLabel = (entry.isQuickRide or entry.isMageScroll
+          or entry.adapterId == "sumunion" or entry.adapterId == "wyft") and "Free" or nil
+        local isSelected = (stage ~= "completed") and (entry.id == selectedId)
+        PaintBackdrop(
+          row,
+          isSelected and PALETTE.cardSelected or PALETTE.cardBg,
+          entry.isQuickRide and PALETTE.goldBorder or (isSelected and PALETTE.voidPurpleLight or CYAN_BORDER)
+        )
+        row.reqId = entry.id
+        row.rawR = entry.rawRider or entry.rider
+        row.dest = entry.dest
+        row._c = (stage == "completed")
+        row._thanked = (entry.thanked == true)
+
+        local stageLabel, tipCopper, isTip = stage, 0, false
+        if row._c then
+          local now = OS.Now()
+          local rem = max(0, math.ceil(30 - (now - (entry.completedAt or now))))
+          stageLabel = "|cff34d399completed|r" .. (rem > 0 and (" · " .. rem .. "s") or "")
+          local tipInfo = (Driver and isFunc(Driver.TipInfo)) and Driver.TipInfo(entry) or nil
+          if isTable(tipInfo) then
+            isTip = (tipInfo.isTip == true)
+            tipCopper = max(0, floor(Num(tipInfo.tip, 0)))
+          end
+        end
+
+        local kindTag = entry.isMageScroll and "|cff38bdf8[MageSS]|r"
+          or (entry.isQuickRide and "|cfffbbf24[QUICK]|r" or "|cff38bdf8[NORM]|r")
+        local riderName = TruncUtf8(Str(entry.rider, ""), (row._c and tipCopper > 0) and 12 or 16)
+        local priceStr = FormatMoney(entry.price, freeLabel)
+          .. ((row._c and tipCopper > 0) and (" |cfffbbf24(+" .. FormatMoney(tipCopper, "0c") .. " tip)|r") or "")
+        local rowText = "#" .. pos .. " " .. kindTag .. (ADAPTER_TAGS[entry.adapterId] or "")
+          .. " " .. riderName .. " · " .. priceStr .. " · " .. stageLabel
+        if row._osLastRowTxt ~= rowText then
+          row._osLastRowTxt = rowText
+          row.text:SetText(rowText)
+        end
+
+        if stage == "completed" then
+          if entry.thanked == true then
+            setQueueActionBtn(row.btn1, "Thanked", "subtle", "Thank-you whisper already sent.", "thank", true)
+          elseif isTip then
+            setQueueActionBtn(
+              row.btn1,
+              "Thank Tip",
+              "gold",
+              "Send tip thank-you whisper (tipped " .. FormatMoney(tipCopper, "0c") .. ").",
+              "thank"
+            )
+          else
+            setQueueActionBtn(
+              row.btn1,
+              "Thank",
+              "primary",
+              "Send thank-you whisper to " .. TruncUtf8(Str(entry.rider, ""), 20) .. ".",
+              "thank"
+            )
+          end
+          setQueueActionBtn(row.btn2, "Dismiss", "subtle", "Dismiss completed entry.", "dismiss")
+          setShown(row.btn3, false)
+        elseif stage == "queued" or entry.status == "pending" then
+          setQueueActionBtn(row.btn1, "Accept", "primary", "Accept request.", "accept")
+          setQueueActionBtn(row.btn2, "Decline", "default", "Decline request.", "decline")
+          setQueueActionBtn(row.btn3, "Block", "danger", "Block rider locally.", "block")
+        elseif stage == "accepted" or stage == "invited" then
+          setQueueActionBtn(row.btn1, "Invite", "primary", "Send party invite.", "invite")
+          setQueueActionBtn(row.btn2, "Whisper", "default", "Open manual whisper.", "whisper")
+          setQueueActionBtn(row.btn3, "Decline", "subtle", "Decline request.", "decline")
+        elseif stage == "arrived" then
+          if floor(Num(entry.price, 0)) > 0 then
+            setQueueActionBtn(row.btn1, "Paid", "primary", "Mark payment received (manual/crew).", "paid")
+            setQueueActionBtn(row.btn2, "Trade", "default", "Open trade window.", "trade")
+          else
+            setQueueActionBtn(
+              row.btn1,
+              "Done",
+              "primary",
+              freeLabel and "Mark free summon complete." or "Mark summon complete.",
+              "done"
+            )
+            setQueueActionBtn(row.btn2, "Whisper", "default", "Open manual whisper.", "whisper")
+          end
+          setQueueActionBtn(row.btn3, "Kick", "danger", "Remove from group.", "kick")
+        else
+          setQueueActionBtn(row.btn1, "Done", "primary", "Mark summon complete.", "done")
+          setQueueActionBtn(row.btn2, "Trade", "default", "Open trade window.", "trade")
+          setQueueActionBtn(row.btn3, "Kick", "danger", "Remove from group.", "kick")
+        end
+        setShown(row, true)
+      else
+        row.reqId = nil
+        row._c = false
+        row._thanked = false
+        setShown(row, false)
+      end
+    end
+
+    if showMore then
+      local moreTxt = "Showing " .. (offset + 1) .. "-" .. min(total, offset + visible) .. " of " .. total .. " (scroll wheel)"
+      if drawer.moreLabel._osLastTxt ~= moreTxt then
+        drawer.moreLabel._osLastTxt = moreTxt
+        drawer.moreLabel:SetText(moreTxt)
+      end
+      drawer.moreLabel:Show()
+    else
+      setShown(drawer.moreLabel)
+    end
+    drawer:Show()
+  end
+
+  local function pickActiveEntry(lane, selectedId)
+    local queue = Driver and Driver.queue
+    if not isTable(queue) or #queue == 0 then return nil end
+    local plan = (Driver.NextButtonPlan and Driver.NextButtonPlan(nil, selectedId, lane)) or nil
+    local planned = plan and plan.reqId and findQueueEntry(plan.reqId)
+    if matchesLaneFilter(planned, lane) then return planned end
+    local selected = selectedId and findQueueEntry(selectedId)
+    if matchesLaneFilter(selected, lane) then return selected end
+    for i = 1, #queue do
+      if matchesLaneFilter(queue[i], lane) then return queue[i] end
+    end
+    return nil
+  end
+
+  local function formatMageHudStatus(testTag, state, shift, mageOn)
+    local prefix = testTag .. "|cff38bdf8[MSS]|r "
+    local dest = Str(shift.dest, "")
+    local price = FormatMoney(shift.magePrice, "Free")
+    local resting = isFunc(OS.PlayerIsResting) and OS.PlayerIsResting()
+    local canInvite = (not Driver or not isFunc(Driver.CanInvite) or Driver.CanInvite())
+    if mageOn and not canInvite and (state == "open" or (state == "paused" and Driver.pauseReason == "not_leader")) then
+      return prefix .. "|cfffbbf24PAUSED (Not leader) · " .. dest .. " · " .. price .. "|r"
+    end
+    if mageOn and state == "open" and resting then
+      return prefix .. "|cff34d399AVAILABLE · " .. dest .. " · " .. price .. "|r"
+    elseif mageOn and ((state == "open" and not resting) or (state == "paused" and Driver.pauseReason == "not_resting")) then
+      return prefix .. "|cfff59e0bNOT RESTING · " .. dest .. " · " .. price .. "|r"
+    elseif mageOn and state == "paused" then
+      return prefix .. "|cfffbbf24PAUSED"
+        .. (Driver.pauseReason and (" (" .. Driver.pauseReason .. ")") or "")
+        .. " · " .. dest .. " · " .. price .. "|r"
+    end
+    return prefix .. "|cff94a3b8UNAVAILABLE · " .. dest .. " · " .. price .. "|r"
+  end
+
+  refreshMiniHud = function(isMage, skipStatus)
+    local hud = UI[isMage and "mageMiniHud" or "miniHud"]
+    if not hud then return end
+    EnsureDB()
+    local ddb = getDriverDb()
+    local state = Driver and Driver.state or "closed"
+    local shift = Driver and Driver.GetShift and Driver.GetShift() or EMPTY
+    local testTag = IsTestMode() and "|cfffbbf24[TEST] |r" or ""
+    local split = isSplitHud()
+    local warlockOn = (ddb and ddb.warlockEnabled ~= false and OS.IsQuickRideEligible())
+    local mageOn = (ddb and ddb.mageScrollEnabled == true)
+
+    if isMage then
+      hud.statusText:SetText(formatMageHudStatus(testTag, state, shift, mageOn))
+      if hud.mageToggleBtn then
+        hud.mageToggleBtn.text:SetText("MageSS: " .. (mageOn and "ON" or "OFF"))
+        ApplyButtonStyle(hud.mageToggleBtn, mageOn and "blue" or "subtle")
+      end
+    else
+      local wbOn = not not (ddb and ddb.whisperBack)
+      local showMageRow = not not (not split and mageOn)
+      if hud._lastMageRow ~= showMageRow and not InCombat() then
+        hud._lastMageRow = showMageRow
+        local extra = showMageRow and 18 or 0
+        hud:SetSize(416, 214 + extra)
+        if hud.statusCard then hud.statusCard:SetSize(396, 30 + extra) end
+        if hud.statusText and hud.statusCard then
+          hud.statusText:ClearAllPoints()
+          hud.statusText:SetFontObject(showMageRow and "GameFontHighlightSmall" or "GameFontHighlight")
+          if showMageRow then
+            anchor(hud.statusText, "TOPLEFT", hud.statusCard, 8, -6)
+            anchor(hud.statusText, "TOPRIGHT", hud.statusCard, -84, -6)
+          else
+            anchor(hud.statusText, "LEFT", hud.statusCard, 8, 0)
+            anchor(hud.statusText, "RIGHT", hud.statusCard, -84, 0)
+          end
+        end
+        if hud.stepBar then repoint(hud.stepBar, "TOPLEFT", hud, 10, -60 - extra) end
+        if hud.wbBtn then repoint(hud.wbBtn, "TOPLEFT", hud, 10, -100 - extra) end
+        if hud.pauseBtn then repoint(hud.pauseBtn, "TOPLEFT", hud, 10, -136 - extra) end
+        if hud.stopBtn then repoint(hud.stopBtn, "TOPRIGHT", hud, -10, -136 - extra) end
+        if hud.queueDrawer and hud.queueDrawer:IsShown() then
+          positionQueueDrawer(hud, hud.queueDrawer._lastH or 80)
+        end
+      end
+
+      local dest = Str(shift.dest, "")
+      local priceStr = FormatMoney(shift.price, (ddb and ddb.acceptQuickRides) and "Free" or nil)
+      local sumPrefix = testTag .. "|cffc084fc[SUM]|r "
+      if state == "open" and warlockOn then
+        hud.statusText:SetText(sumPrefix .. "|cff34d399AVAILABLE · " .. dest .. " · " .. priceStr .. "|r")
+      elseif state == "paused" and warlockOn then
+        hud.statusText:SetText(
+          sumPrefix .. "|cfffbbf24PAUSED"
+            .. (Driver.pauseReason and (" (" .. Driver.pauseReason .. ")") or "")
+            .. " · " .. dest .. " · " .. priceStr .. "|r"
+        )
+      elseif state ~= "closed" and not warlockOn then
+        hud.statusText:SetText(sumPrefix .. "|cff94a3b8UNAVAILABLE · " .. dest .. "|r")
+      else
+        hud.statusText:SetText(sumPrefix .. "|cff94a3b8UNAVAILABLE|r")
+      end
+
+      if hud.mageStatusText then
+        if showMageRow and hud._lastMageRow then
+          hud.mageStatusText:SetText(formatMageHudStatus("", state, shift, true))
+          setShown(hud.mageStatusText, true)
+        else
+          setShown(hud.mageStatusText, false)
+        end
+      end
+
+      hud.wbBtn.text:SetText("Whisper: " .. (wbOn and "ON" or "OFF"))
+      ApplyButtonStyle(hud.wbBtn, wbOn and "primary" or "subtle")
+      syncQuickRideBtn(hud.qrBtn, "QR: ON", "QR: OFF")
+    end
+
+    if not skipStatus then
+      updateReachabilityButtons(hud)
+      updatePostAdButtons(hud)
+    end
+    hud.pauseBtn.text:SetText(state == "paused" and "Resume" or "Pause")
+    local seatsLabel = tostring(shift.seats or 0) .. " Seats"
+    if isMage or not warlockOn then
+      local resting = isFunc(OS.PlayerIsResting) and OS.PlayerIsResting()
+      hud.shardsText:SetText((resting and "|cff34d399Resting|r" or "|cfff59e0bNot resting|r") .. " · " .. seatsLabel)
+    else
+      hud.shardsText:SetText(
+        "|cffc084fc" .. OS.ShardCount() .. " Shards|r · " .. seatsLabel
+          .. ((mageOn and not split) and " · |cff38bdf8MageSS|r" or "")
+      )
+    end
+
+    if hud.stepBar and OS.StepBar and isFunc(OS.StepBar.DriverStep) then
+      local active = pickActiveEntry(
+        isMage and "mss" or (split and "sum" or nil),
+        UI[isMage and "selectedMageReqId" or "selectedReqId"]
+      )
+      local step, caption = OS.StepBar.DriverStep(active, Driver and Driver.tradeState)
+      local labels = (isMage or (active and active.isMageScroll))
+        and (OS.StepBar.MAGE_DRIVER_LABELS or OS.StepBar.DRIVER_LABELS)
+        or OS.StepBar.DRIVER_LABELS
+      setStepBarState(hud.stepBar, step, labels, (step >= 5) and "green" or "purple", caption)
+    end
+    refreshQueueDrawer(false, isMage)
+  end
+end
+
+local ensureCastBtn
+-- Keep buildQueueDrawer and ensureMiniHud as strict siblings inside this do...end
+-- so neither captures the other's locals (nesting spikes Lua 5.1 upvalues past 60).
+do
+  local function postAdClick()
+    local chat = AdapterHost.Get("chat")
+    local postFn = chat and chat.PostAd
+    if not postFn then return end
+    local chanName = isGeneralAdChannel() and "General" or "Services"
+    local ok, reason, rem = postFn()
+    if ok and reason ~= "test_mode" then
+      Print("Posted ad to /" .. chanName .. ".")
+    elseif reason == "cooldown" and rem then
+      Print(chanName .. " cooldown: " .. formatWaitClock(rem))
+    elseif reason == "general_only" then
+      Print("Post Ad (General) requires an active /General channel.")
+    elseif reason == "services_only" then
+      Print(
+        OS.IsChannelDisabled("Services")
+          and "Post Ad only works in capital cities where the /Services channel is active."
+          or "Post Ad only works in capital cities with the /Services channel (/join Services in a city)."
+      )
+    elseif reason == "combat" or reason == "restricted" then
+      Print("Finish combat before posting an ad.")
+    elseif reason ~= "test_mode" then
+      Print("Could not post to /" .. chanName .. " right now.")
+    end
+    updatePostAdButtons()
+  end
+
+  local function postAdTipTitle()
+    return isGeneralAdChannel() and "Post ad General" or "Post ad Services"
+  end
+
+  local function postAdTipBody()
+    return isGeneralAdChannel()
+      and "Post ad template to /General (10m anti-spam cooldown floor). You can switch to Services in Drive setup."
+      or "Post ad template to /Services (cooldown enforced). You can switch to General in Drive setup."
+  end
+
+  local function stopMiniDrag(reposition, isMage)
+    local hud = UI[isMage and "mageMiniHud" or "miniHud"]
+    if not hud then return end
+    local wasDragging = hud._dragging
+    hud._dragging = false
+    if InCombat() then
+      if wasDragging then hud._stopDragOnRegen = true end
+      return
+    end
+    hud._stopDragOnRegen = false
+    if wasDragging or reposition then safeStopMoving(hud) end
+    if reposition then refreshQueueDrawer(true, isMage) end
+  end
+
+  local function buildQueueDrawer(parentHud, globalName, isMage)
+    local function onQueueActionClick(btn)
+      local action, row, drv = btn._qAction, btn._qRow, OS.Driver
+      if not (action and row) then return end
+      local lane = row._isMss and "mss" or (isSplitHud() and "sum" or nil)
+      if action == "dismiss" then
+        if drv and drv.DismissCompleted then drv.DismissCompleted(lane, row.reqId) end
+        return
+      end
+      local reqId = row.reqId
+      if not reqId then return end
+      if action == "thank" then
+        if row._thanked then return end
+        if drv and drv.ThankCompleted then
+          local ok, err = drv.ThankCompleted(reqId, lane)
+          if not ok then
+            if err == "combat" or err == "restricted" then
+              Print("Finish combat before sending thank-you whisper.")
+            elseif err ~= "already_thanked" then
+              Print("Could not send thank-you whisper: " .. Str(err, "error"))
+            end
+          end
+        end
+      elseif action == "accept" then
+        drv.AcceptById(reqId)
+      elseif action == "decline" then
+        drv.Decline(reqId, "busy")
+      elseif action == "invite" then
+        drv.OnInviteClicked(reqId)
+      elseif action == "paid" then
+        drv.MarkPaid(reqId)
+      elseif action == "trade" then
+        drv.OpenTradeWith(reqId)
+      elseif action == "done" then
+        drv.MarkDone(reqId)
+      elseif action == "kick" then
+        drv.KickRider(reqId)
+      elseif action == "whisper" then
+        local chat = AdapterHost.Get("chat")
+        if chat and chat.OpenWhisper then chat.OpenWhisper(row.rawR, row.dest) end
+      elseif action == "block" then
+        local entry = findQueueEntry(reqId)
+        local rawName = row.rawR
+        local isCrew = false
+        local key = OS.Key(rawName)
+        local crew = getDriverDb() and getDriverDb().crew
+        if isTable(crew) then
+          for i = 1, #crew do
+            if OS.Key(crew[i]) == key then
+              isCrew = true
+              break
+            end
+          end
+        end
+        if entry and key ~= "" and key ~= OS.Key(OS.PlayerName()) and not isCrew then
+          drv.Decline(reqId, "blocked")
+        end
+        Block.Add(rawName, "rider", "", "queue_row")
+      end
+    end
+
+    local drawer = CreateFrame("Frame", globalName, parentHud, "BackdropTemplate")
+    drawer:SetSize(416, 80)
+    anchorRel(drawer, "TOP", parentHud, "BOTTOM", 0, -4)
+    drawer:SetFrameStrata("DIALOG")
+    drawer:SetClampedToScreen(true)
+    if drawer.EnableMouseWheel then
+      drawer:EnableMouseWheel(true)
+      drawer:SetScript("OnMouseWheel", function(_, delta)
+        local scrollKey = isMage and "mageQueueScrollOffset" or "queueScrollOffset"
+        UI[scrollKey] = max(0, UI[scrollKey] - (delta or 0))
+        refreshQueueDrawer(false, isMage)
+      end)
+    end
+    UITheme.ApplyPanelFrame(drawer, PALETTE.stoneBorder)
+    drawer.rows = {}
+
+    for idx = 1, 3 do
+      local row = CreateFrame("Button", nil, drawer, "BackdropTemplate")
+      row:SetSize(400, 46)
+      anchor(row, "TOPLEFT", drawer, 8, -6 - (idx - 1) * 50)
+      UITheme.ApplyCard(row, false)
+      row._isMss = isMage
+      row:SetScript("OnClick", function(self)
+        if self.reqId and not self._c then
+          if isMage then
+            UI.selectedMageReqId = self.reqId
+          else
+            if Driver then
+              Driver.pendingSummonReqId = nil
+              Driver.pendingSummonAt = 0
+            end
+            UI.selectedReqId = self.reqId
+          end
+          if UI[isMage and "mageCastBtn" or "castBtn"] then
+            UI.SyncCastButton()
+          else
+            refreshQueueDrawer(false, isMage)
+          end
+        end
+      end)
+      row.text = makeClip(row, "", "GameFontHighlightSmall", 6, -4, nil, nil, -6)
+      row.btn1 = anchor(makeBtn(row, "Accept", 126, 20, onQueueActionClick, "primary", "Action", "Contextual queue action."), "BOTTOMLEFT", row, 6, 4)
+      row.btn1._qRow = row
+      enableDisabledMotion(row.btn1)
+      row.btn2 = anchorRel(makeBtn(row, "Decline", 126, 20, onQueueActionClick, "default", "Action", "Contextual queue action."), "LEFT", row.btn1, "RIGHT", 5, 0)
+      row.btn2._qRow = row
+      row.btn3 = anchorRel(makeBtn(row, "Block", 126, 20, onQueueActionClick, "subtle", "Action", "Contextual queue action."), "LEFT", row.btn2, "RIGHT", 5, 0)
+      row.btn3._qRow = row
+      row:Hide()
+      drawer.rows[idx] = row
+    end
+
+    drawer.clearBtn = anchor(
+      makeBtn(drawer, "Clear", 66, 18, function()
+        if Driver and Driver.ClearLog then
+          local cleared = Driver.ClearLog(isMage and "mss" or (isSplitHud() and "sum" or nil))
+          if cleared > 0 then
+            Print("Cleared " .. cleared .. " finished/stale driver log " .. (cleared == 1 and "entry." or "entries."))
+          end
+        end
+      end, "subtle", "Clear Log", "Clear completed and stale ungrouped rows (keeps active party riders)."),
+      "BOTTOMRIGHT", drawer, -8, 4
+    )
+    drawer.moreLabel = createFs(drawer, "GameFontDisableSmall")
+    anchor(drawer.moreLabel, "BOTTOMLEFT", drawer, 8, 7)
+    anchorRel(drawer.moreLabel, "RIGHT", drawer.clearBtn, "LEFT", -6, 0)
+    drawer.moreLabel:SetWordWrap(false)
+    drawer.moreLabel:SetJustifyH("LEFT")
+    drawer.moreLabel:Hide()
+    drawer:Hide()
+    parentHud.queueDrawer = drawer
+    return drawer
+  end
+
+  local function ensureMiniHud(isMage)
+    local hudKey = isMage and "mageMiniHud" or "miniHud"
+    if UI[hudKey] or not isFunc(CreateFrame) then return UI[hudKey] end
+    local mainHud = isMage and (UI.miniHud or ensureMiniHud(false)) or nil
+    local hud = CreateFrame("Frame", isMage and "OpenSummonMageMiniHud" or "OpenSummonMiniHud", UIParent, "BackdropTemplate")
+    hud:SetSize(416, 214)
+    if isMage and mainHud then
+      anchorRel(hud, "TOPLEFT", mainHud, "TOPRIGHT", 12, 0)
+    else
+      anchor(hud, "CENTER", UIParent, 260, -40)
+    end
+    hud:SetFrameStrata("DIALOG")
+    hud:SetMovable(true)
+    hud:EnableMouse(true)
+    hud:SetClampedToScreen(true)
+    -- Leave 72px top clearance so the floating secure Cast Button stays onscreen.
+    hud:SetClampRectInsets(0, 0, 72, 0)
+    hookOnHide(hud, function() stopMiniDrag(false, isMage) end)
+    UITheme.ApplyPanelFrame(hud, PALETTE.stoneBorder)
+
+    local statusCard = makeCard(hud, 396, 30, 10, -10, PALETTE.inputBg, PALETTE.stoneBorder)
+    hud.statusCard = statusCard
+    hud.reachBtn = anchor(
+      makeBtn(
+        statusCard, "Check", 74, 22,
+        function() UI.ToggleReachModal() end,
+        "default",
+        function() return "Reachability: " .. (hud.lastReachSummary or "Checking") end,
+        function() return hud.lastReachFix or "Open live reachability & network diagnostics." end
+      ),
+      "RIGHT", statusCard, -4, 0
+    )
+    hud.statusText = makeClip(statusCard, "", "GameFontHighlight", 8, nil, statusCard, "RIGHT", -84)
+    if not isMage then
+      hud._lastMageRow = false
+      hud.mageStatusText = makeClip(statusCard, "", "GameFontHighlightSmall", 8, -26, nil, nil, -84)
+      hud.mageStatusText:Hide()
+    end
+
+    hud.stepBar = (OS.StepBar and isFunc(OS.StepBar.Create)) and OS.StepBar.Create(hud, 396, 5, true) or nil
+    if hud.stepBar then anchor(hud.stepBar, "TOPLEFT", hud, 10, -60) end
+
+    if isMage then
+      hud.mageToggleBtn = anchor(
+        makeBtn(hud, "MageSS: OFF", 195, 28, function()
+          EnsureDB()
+          Driver.SetMageScrollEnabled(not (getDriverDb().mageScrollEnabled == true))
+        end, "subtle", "MageSS (Mage Scroll Service)", "Enable or disable MageSS (Mage Scroll Service) on this shift."),
+        "TOPLEFT", hud, 10, -100
+      )
+      hud.postAdBtn = anchorRel(
+        makeBtn(hud, "Post ad Services", 195, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
+        "LEFT", hud.mageToggleBtn, "RIGHT", 6, 0
+      )
+    else
+      hud.wbBtn = anchor(
+        makeBtn(hud, "Whisper: OFF", 144, 28, function()
+          EnsureDB()
+          getDriverDb().whisperBack = not getDriverDb().whisperBack
+          refreshMiniHud()
+          if isMainShown() then
+            if UI.activeTab == "drive" then
+              UI.RefreshDrive()
+            elseif UI.activeTab == "settings" then
+              UI.RefreshSettings()
+            end
+          end
+        end, "subtle", "Whisper Back", "Opt-in auto-whisper for matching /Services demand (1x/player/hr, >=8s gap)."),
+        "TOPLEFT", hud, 10, -100
+      )
+      hud.qrBtn = anchorRel(
+        makeBtn(hud, "QR: OFF", 98, 28, function()
+          EnsureDB()
+          Driver.SetAcceptQuickRides(not (getDriverDb().acceptQuickRides == true))
+        end, "subtle", "Quick Rides", qrEligibleTooltip),
+        "LEFT", hud.wbBtn, "RIGHT", 6, 0
+      )
+      enableDisabledMotion(hud.qrBtn)
+      hud.postAdBtn = anchorRel(
+        makeBtn(hud, "Post ad Services", 142, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
+        "LEFT", hud.qrBtn, "RIGHT", 6, 0
+      )
+    end
+
+    hud.pauseBtn = anchor(
+      makeBtn(hud, "Pause", 84, 28, function()
+        if Driver.state == "paused" then Driver.Resume() else Driver.Pause("manual") end
+      end, "default", "Pause / Resume", "Pause or resume taking new riders."),
+      "TOPLEFT", hud, 10, -136
+    )
+    hud.stopBtn = anchor(
+      makeBtn(hud, "Stop Service", 108, 28, function() Driver.Close() end, "danger", "Stop Service", "Close shift, decline queued riders, and hide Mini HUD."),
+      "TOPRIGHT", hud, -10, -136
+    )
+
+    local shardsText = createFs(hud, "GameFontHighlight")
+    anchorRel(shardsText, "LEFT", hud.pauseBtn, "RIGHT", 4, 0)
+    anchorRel(shardsText, "RIGHT", hud.stopBtn, "LEFT", -4, 0)
+    shardsText:SetWordWrap(false)
+    shardsText:SetJustifyH("CENTER")
+    hud.shardsText = shardsText
+
+    hud.grip = anchor(
+      makeBtn(hud, "::", 34, 28, nil, "subtle", isMage and "Drag MageSS HUD" or "Drag Mini HUD", "Drag to reposition (disabled in combat)."),
+      "BOTTOMLEFT", hud, 10, 10
+    )
+    hud.grip:RegisterForDrag("LeftButton")
+    hud.grip:SetScript("OnDragStart", function()
+      if not InCombat() then
+        hud._dragging = true
+        hud._stopDragOnRegen = false
+        hud:StartMoving()
+      end
+    end)
+    hud.grip:SetScript("OnDragStop", function() stopMiniDrag(true, isMage) end)
+
+    hud.setupBtn = anchorRel(
+      makeBtn(hud, "Setup", 175, 28, function()
+        UI.driveMode = "overview"
+        UI.ShowTab("drive")
+      end, "default", "Drive Setup", "Edit Destination, Price, Note, and Clicker Crew."),
+      "LEFT", hud.grip, "RIGHT", 6, 0
+    )
+    hud.compBtn = anchorRel(
+      makeBtn(hud, "Check competition", 175, 28, function() UI.ToggleCompetitionModal() end, "default", "Check competition", "See other active summon drivers and compare prices."),
+      "LEFT", hud.setupBtn, "RIGHT", 6, 0
+    )
+
+    buildQueueDrawer(hud, isMage and "OpenSummonMageQueueDrawer" or "OpenSummonQueueDrawer", isMage)
+    hud:Hide()
+    UI[hudKey] = hud
+    UI.ApplyAllScales()
+    return hud
+  end
+
+  ensureCastBtn = function(isMage)
+    local btnKey = isMage and "mageCastBtn" or "castBtn"
+    if UI[btnKey] or not isFunc(CreateFrame) then return UI[btnKey] end
+    if isMage and (InCombat() or IsRestricted()) then
+      UI.castButtonDirty = true
+      return nil
+    end
+    local hud = ensureMiniHud(isMage)
+    if not hud or InCombat() or IsRestricted() then
+      UI.castButtonDirty = true
+      return nil
+    end
+
+    local cb = CreateFrame(
+      "Button",
+      isMage and "OpenSummonMageCastButton" or "OpenSummonCastButton",
+      UIParent,
+      "SecureActionButtonTemplate"
+    )
+    cb:SetSize(416, 66)
+    anchorRel(cb, "BOTTOM", hud, "TOP", 0, 6)
+    cb:SetFrameStrata("DIALOG")
+    if hud.GetFrameLevel and cb.SetFrameLevel then
+      cb:SetFrameLevel((SafeNum(hud, "GetFrameLevel") or 1) + 4)
+    end
+    cb:RegisterForClicks("LeftButtonUp")
+    if cb.SetAttribute then
+      cb:SetAttribute("type", "macro")
+      cb:SetAttribute("useOnKeyDown", false)
+      cb:SetAttribute("macrotext", "")
+      cb._osLastMacro = ""
+    end
+    cb.text = makeLabel(cb, isMage and "MageSS" or "Summon Portal", "GameFontNormalLarge", 0, 0, "CENTER")
+    attachTooltip(
+      cb,
+      function()
+        local plan = UI[isMage and "lastMagePlan" or "lastDrivePlan"]
+        return (plan and plan.title) or (isMage and "MageSS" or "Summon Portal")
+      end,
+      function()
+        local plan = UI[isMage and "lastMagePlan" or "lastDrivePlan"]
+        return (plan and plan.sub) or (
+          isMage
+            and "Shown while hosting MageSS in Split HUD (bindable in Key Bindings)."
+            or "Shown while driving (bindable in Key Bindings)."
+        )
+      end
+    )
+    UITheme.ApplySummonButton(cb)
+    if isMage then UITheme.SetSummonButtonAccent(cb, "blue") end
+
+    local combatOverlay = CreateFrame("Frame", nil, cb)
+    combatOverlay:SetAllPoints(cb)
+    local combatText = anchor(createFs(combatOverlay, "GameFontNormalSmall"), "BOTTOM", combatOverlay, 0, 4)
+    combatText:SetText("|cfff59e0bPaused during combat|r")
+    setShown(combatOverlay)
+    cb.combatLabel = combatOverlay
+    cb.combatText = combatText
+    cb.boundReqId = nil
+    cb.actionMode = "idle"
+
+    -- Snapshot bound request on PreClick so PostClick matches the exact click target.
+    cb:SetScript("PreClick", function(self, _, down)
+      self._hasClick = false
+      self._clickReqId = nil
+      self._clickMode = nil
+      if down == true or InCombat() or IsRestricted() then return end
+      self._hasClick = true
+      self._clickReqId = self.boundReqId
+      self._clickMode = self.actionMode
+      if not isMage and self.actionMode == "summon" and self.boundReqId and Driver and findQueueEntry(self.boundReqId) then
+        Driver.pendingSummonReqId = self.boundReqId
+        Driver.pendingSummonAt = OS.Now()
+      end
+    end)
+    cb:SetScript("PostClick", function(self, _, down)
+      local reqId, mode = self.boundReqId, self.actionMode
+      if self._hasClick then
+        reqId, mode = self._clickReqId, self._clickMode
+        self._hasClick = false
+        self._clickReqId = nil
+        self._clickMode = nil
+      end
+      if down == true or InCombat() or IsRestricted() or not reqId or not findQueueEntry(reqId) then
+        return
+      end
+      if mode == "thanks" then
+        Driver.OnThanksClicked(reqId)
+      elseif mode == "invite" then
+        Driver.OnInviteClicked(reqId)
+      elseif not isMage and mode == "summon" then
+        Driver.OnSummonClicked(reqId)
+      elseif mode == "trade" then
+        Driver.OpenTradeWith(reqId)
+      end
+    end)
+
+    setShown(cb)
+    UI[btnKey] = cb
+    UI.ApplyAllScales()
+    return cb
+  end
+end
+
+do
+  local IDLE_CAST_PLAN = {
+    mode = "idle",
+    title = "Unavailable",
+    sub = "Start Summon Service in Drive",
+    macro = "",
+    reqId = nil,
+  }
+
+  local function syncOneCast(cb, hud, wantShow, isMage, skipMini, inCombat, restricted, forceMacro)
+    local blocked = inCombat or restricted
+    local showHud = wantShow or (inCombat and cb ~= nil and cb:IsShown())
+    if isMage and inCombat and not (cb and cb:IsShown()) then showHud = false end
+
+    local refreshedHud = false
+    if hud then
+      setShown(hud, showHud)
+      if showHud and not skipMini then
+        refreshMiniHud(isMage, true)
+        refreshedHud = true
+      elseif not showHud and hud.queueDrawer then
+        setShown(hud.queueDrawer)
+      end
+    end
+
+    if not cb then
+      if blocked and wantShow then UI.castButtonDirty = true end
+      return refreshedHud
+    end
+
+    if cb.combatText then
+      local cbtText = inCombat and "|cfff59e0bPaused during combat|r" or "|cfff59e0bPaused (restricted)|r"
+      if cb._osLastCbtTxt ~= cbtText then
+        cb._osLastCbtTxt = cbtText
+        cb.combatText:SetText(cbtText)
+      end
+    end
+    setShown(cb.combatLabel, blocked and showHud)
+    SetButtonDim(cb, blocked and showHud)
+
+    if inCombat then
+      SetButtonAttention(cb, false)
+      UI.castButtonDirty = true
+      return refreshedHud
+    end
+
+    if not wantShow or restricted then
+      if not wantShow then
+        if isMage then UI.lastMagePlan = nil else UI.lastDrivePlan = nil end
+      else
+        UI.castButtonDirty = true
+      end
+      cb.boundReqId = nil
+      cb.actionMode = "idle"
+      if cb.SetAttribute and cb._osLastMacro ~= "" then
+        cb._osLastMacro = ""
+        cb:SetAttribute("macrotext", "")
+      end
+      if restricted and wantShow then setBtnTexts(cb, "Paused (restricted)", "") end
+      SetButtonAttention(cb, false)
+      setShown(cb, wantShow and restricted)
+      return refreshedHud
+    end
+
+    local lane = isMage and "mss" or (isSplitHud() and "sum" or nil)
+    local selectedId = UI[isMage and "selectedMageReqId" or "selectedReqId"]
+    local plan = (Driver and Driver.NextButtonPlan)
+      and Driver.NextButtonPlan((not isMage) and UI.BuildSummonMacro or nil, selectedId, lane)
+      or IDLE_CAST_PLAN
+    if isMage then UI.lastMagePlan = plan else UI.lastDrivePlan = plan end
+    cb.boundReqId = plan.reqId
+    cb.actionMode = plan.mode
+    if cb.SetAttribute then
+      local macro = IsTestMode() and "" or (plan.macro or "")
+      if forceMacro or cb._osLastMacro ~= macro then
+        cb._osLastMacro = macro
+        cb:SetAttribute("macrotext", macro)
+      end
+    end
+    setBtnTexts(cb, plan.title or "", plan.sub or "")
+    -- Tip-thanks gold takes precedence over MageSS blue and Quick Ride invite gold.
+    UITheme.SetSummonButtonAccent(
+      cb,
+      (plan.mode == "thanks" and plan.isTip == true) and "gold"
+        or ((isMage or plan.isMageScroll == true) and "blue"
+        or ((plan.mode == "invite" and plan.isQuickRide == true) and "gold" or "purple"))
+    )
+    SetButtonAttention(
+      cb,
+      not blocked and (plan.mode == "invite" or plan.mode == "summon" or plan.mode == "trade" or plan.mode == "thanks")
+    )
+    setShown(cb, true)
+    return refreshedHud
+  end
+
+  function UI.SyncCastButton(skipMini)
+    local inCombat, restricted, split = InCombat(), IsRestricted(), isSplitHud()
+    if not UI.castBtn and not inCombat and isFunc(ensureCastBtn) then ensureCastBtn(false) end
+    if split and not UI.mageCastBtn and not inCombat and isFunc(ensureCastBtn) then ensureCastBtn(true) end
+    if not inCombat and UI.castScaleDirty then UI.ApplyAllScales() end
+
+    local isOpen = not not (Driver and Driver.state ~= "closed")
+    if not isOpen then
+      UI.selectedReqId = nil
+      UI.selectedMageReqId = nil
+    end
+
+    local showMain, showMage = isOpen, false
+    if isOpen and split then
+      local ddb = getDriverDb()
+      local wlOn = not not (ddb and ddb.warlockEnabled ~= false and OS.IsQuickRideEligible())
+      local msOn = not not (ddb and ddb.mageScrollEnabled == true)
+      local hasSum, hasMss = false, false
+      local queue = Driver and Driver.queue
+      if isTable(queue) then
+        for i = 1, #queue do
+          if queue[i].isMageScroll then hasMss = true else hasSum = true end
+        end
+      end
+      showMain = (wlOn or hasSum or (not wlOn and not msOn))
+      showMage = (msOn or hasMss)
+    end
+
+    local forceMacro = UI.castButtonDirty
+    if not inCombat and not restricted then UI.castButtonDirty = false end
+    local mainRefreshed = syncOneCast(UI.castBtn, UI.miniHud, showMain, false, skipMini, inCombat, restricted, forceMacro)
+    local mageRefreshed = false
+    if UI.mageCastBtn or UI.mageMiniHud or showMage then
+      mageRefreshed = syncOneCast(UI.mageCastBtn, UI.mageMiniHud, showMage, true, skipMini, inCombat, restricted, forceMacro)
+    end
+    if mainRefreshed or mageRefreshed then
+      updateReachabilityButtons()
+      updatePostAdButtons()
+    end
+  end
+end
+
+-- ==== Rider Floating HUD ====
+
+do
+  local WAIT_RIDER_PLAN = {
+    kind = "wait",
+    title = "Requested",
+    sub = "",
+    enabled = false,
+  }
+
+  local function ensureRiderHud()
+    if UI.riderHud or not isFunc(CreateFrame) then return UI.riderHud end
+    if InCombat() or IsRestricted() then
+      UI.riderBtnDirty = true
+      return nil
+    end
+
+    local hud = CreateFrame("Frame", "OpenSummonRiderHud", UIParent, "BackdropTemplate")
+    hud:SetSize(420, 168)
+    anchor(hud, "CENTER", UIParent, 0, -140)
+    hud:SetFrameStrata("DIALOG")
+    hud:SetMovable(true)
+    hud:EnableMouse(true)
+    hud:SetClampedToScreen(true)
+    hud:RegisterForDrag("LeftButton")
+    hud:SetScript("OnDragStart", function()
+      if not InCombat() then
+        hud._dragging = true
+        hud._stopDragOnRegen = nil
+        hud:StartMoving()
+      end
+    end)
+    hud:SetScript("OnDragStop", function()
+      hud._dragging = nil
+      if InCombat() then
+        hud._stopDragOnRegen = true
+      else
+        safeStopMoving(hud)
+      end
+    end)
+    hookOnHide(hud, function(self)
+      if not InCombat() then
+        self._dragging = nil
+        safeStopMoving(self)
+      elseif self._dragging then
+        self._stopDragOnRegen = true
+      end
+    end)
+    UITheme.ApplyPanelFrame(hud, PALETTE.stoneBorder)
+
+    local actBtn = CreateFrame("Button", "OpenSummonRiderHudBtn", hud, "SecureActionButtonTemplate")
+    actBtn:SetSize(400, 62)
+    anchor(actBtn, "TOPLEFT", hud, 10, -10)
+    actBtn:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
+    if actBtn.SetAttribute then
+      actBtn:SetAttribute("type", "macro")
+      actBtn:SetAttribute("useOnKeyDown", false)
+      actBtn:SetAttribute("macrotext", "")
+      actBtn._osLastMacro = ""
+    end
+    actBtn.text = makeLabel(actBtn, "Waiting...", "GameFontNormalLarge", 0, 0, "CENTER")
+    attachTooltip(
+      actBtn,
+      function() return (UI.lastRiderHudPlan and UI.lastRiderHudPlan.title) or "Summon Status" end,
+      function() return (UI.lastRiderHudPlan and UI.lastRiderHudPlan.sub) or "Follow the step shown on the button." end
+    )
+    UITheme.ApplySummonButton(actBtn)
+    actBtn:SetScript("PostClick", function(_, _, down)
+      if down == true or InCombat() or IsRestricted() then return end
+      if Rider.active then runRiderNextAction() end
+    end)
+
+    hud.actionBtn = actBtn
+    hud.cancelBtn = anchor(
+      makeBtn(hud, "X", 20, 20, function() if Rider.Cancel then Rider.Cancel() end end, "danger", "Cancel Ride", "Cancel active summon request."),
+      "TOPRIGHT", hud, -10, -77
+    )
+    setShown(hud.cancelBtn)
+    hud.dismissBtn = anchor(
+      makeBtn(hud, "X", 20, 20, function() if Rider.EndRide then Rider.EndRide() end end, "subtle", "Finish / Dismiss", "Dismiss arrived or completed ride."),
+      "TOPRIGHT", hud, -10, -77
+    )
+    setShown(hud.dismissBtn)
+    hud.infoText = makeClip(hud, "", "GameFontHighlight", 12, -79, hud.cancelBtn, "TOPLEFT", -8)
+    hud.stepBar = (OS.StepBar and isFunc(OS.StepBar.Create)) and OS.StepBar.Create(hud, 400, 5, false) or nil
+    if hud.stepBar then anchor(hud.stepBar, "TOPLEFT", hud, 10, -104) end
+    setShown(hud)
+    UI.riderHud = hud
+    UI.ApplyAllScales()
+    return hud
+  end
+
+  function UI.SyncRiderHud()
+    if InCombat() or IsRestricted() then
+      UI.riderBtnDirty = true
+      if UI.riderHud and UI.riderHud.actionBtn then
+        SetButtonDim(UI.riderHud.actionBtn, true)
+        SetButtonAttention(UI.riderHud.actionBtn, false)
+      end
+      return
+    end
+
+    local forceMacro = UI.riderBtnDirty
+    UI.riderBtnDirty = false
+    if not UI.riderHud and isFunc(CreateFrame) then ensureRiderHud() end
+    local hud = UI.riderHud
+    if not hud then return end
+
+    local active = Rider.active
+    if not active or isMainShown() then
+      if hud.actionBtn and hud.actionBtn.SetAttribute and (forceMacro or hud.actionBtn._osLastMacro ~= "") then
+        hud.actionBtn._osLastMacro = ""
+        hud.actionBtn:SetAttribute("macrotext", "")
+      end
+      SetButtonAttention(hud.actionBtn, false)
+      setShown(hud, false)
+      return
+    end
+
+    local plan = (Rider.NextButtonPlan and Rider.NextButtonPlan()) or WAIT_RIDER_PLAN
+    UI.lastRiderHudPlan = plan
+    if hud.actionBtn then
+      local macro = (plan.enabled and not IsTestMode()) and (plan.macro or "") or ""
+      if hud.actionBtn.SetAttribute and (forceMacro or hud.actionBtn._osLastMacro ~= macro) then
+        hud.actionBtn._osLastMacro = macro
+        hud.actionBtn:SetAttribute("macrotext", macro)
+      end
+      setBtnTexts(hud.actionBtn, plan.title or "Summon", plan.sub or "")
+      UITheme.SetSummonButtonAccent(hud.actionBtn, (active.isMageScroll == true) and "blue" or "purple")
+      SetButtonDim(hud.actionBtn, not plan.enabled)
+    end
+
+    local arrivedRank = (Rider.STAGE_RANK and Rider.STAGE_RANK.arrived) or 8
+    local stageRank = (Rider.STAGE_RANK and Rider.STAGE_RANK[active.stage]) or 0
+    setShown(hud.cancelBtn, stageRank < arrivedRank)
+    setShown(hud.dismissBtn, stageRank >= arrivedRank)
+
+    local step, caption = 1, Str(active.stage, active.status)
+    if OS.StepBar and isFunc(OS.StepBar.RiderStep) then
+      step, caption = OS.StepBar.RiderStep(active, Rider.pendingInviteFrom, Rider.pendingSummon)
+    end
+    local freeLabel = (Rider.PriceZeroLabel and Rider.PriceZeroLabel(active))
+      or ((active.isQuickRide or active.isMageScroll or active.adapterId == "sumunion" or active.gifted) and "Free" or nil)
+    local kindTag = active.isMageScroll and "|cff38bdf8[MageSS]|r "
+      or (active.isQuickRide and "|cfffbbf24[QUICK]|r " or "|cff38bdf8[NORMAL]|r ")
+    if hud.infoText then
+      local info = kindTag .. Str(active.dest, "") .. " (" .. FormatMoney(active.price, freeLabel) .. ") · " .. Str(caption, "")
+      if hud.infoText._osLastTxt ~= info then
+        hud.infoText._osLastTxt = info
+        hud.infoText:SetText(info)
+      end
+    end
+
+    local labels = active.isMageScroll
+      and (OS.StepBar and (OS.StepBar.MAGE_RIDER_LABELS or OS.StepBar.RIDER_LABELS))
+      or (OS.StepBar and OS.StepBar.RIDER_LABELS)
+    if hud.stepBar then
+      setStepBarState(hud.stepBar, step, labels, (step >= 5) and "green" or "purple", nil)
+      setShown(hud.stepBar, true)
+    end
+    SetButtonAttention(hud.actionBtn, plan.enabled)
+    setShown(hud, true)
+  end
+end
+
+-- ==== Driver Statistics Sub-View ====
+
+local formatDurationHM, buildStatsPanel, refreshStatsPanel
+;(function()
+  local PERIODS = {
+    { id = "today", k = "today", l = "Today" },
+    { id = "7d", k = "d7", l = "7 Days" },
+    { id = "30d", k = "d30", l = "30 Days" },
+    { id = "all", k = "all", l = "All Time" },
+  }
+  local SERVICES = {
+    { "native", "|cff38bdf8[OS]|r OpenSummons" },
+    { "wuber", "|cffa855f7[W]|r Wuber" },
+    { "wyft", "|cff2dd4bf[WY]|r Wyft" },
+    { "sumunion", "|cff34d399[U]|r Union" },
+    { "whisper", "|cff94a3b8[Whisp]|r Whisper" },
+    { "mage", "|cff38bdf8[MageSS]|r Scroll Service" },
+  }
+
+  local wrap, card2Title, periodRows, serviceRows, resetBtn = nil, nil, {}, {}, nil
+
+  formatDurationHM = function(secs)
+    local mins = floor(max(0, Num(secs, 0)) / 60)
+    local hours = floor(mins / 60)
+    return hours > 0 and (hours .. "h " .. (mins % 60) .. "m") or (mins .. "m")
+  end
+
+  local function makeHeaderCell(parent, text, left, right, y)
+    return makeClip(parent, text, "GameFontDisableSmall", left, y, nil, nil, right - 464)
+  end
+
+  local function makeRowCell(parent, left, right)
+    return makeClip(parent, "", "GameFontHighlightSmall", left, nil, nil, nil, right - 444)
+  end
+
+  buildStatsPanel = function(drivePanel)
+    wrap = CreateFrame("Frame", nil, drivePanel)
+    wrap:SetSize(464, 422)
+    anchor(wrap, "TOPLEFT", drivePanel, 8, -34)
+    wrap:Hide()
+
+    local card1 = makeCard(wrap, 464, 162, 0, 0)
+    makeClip(card1, "|cffc084fcDriver Statistics|r", "GameFontNormalSmall", 12, -10, nil, nil, -12)
+    makeHeaderCell(card1, "Period", 12, 111, -29)
+    makeHeaderCell(card1, "Rides", 115, 176, -29)
+    makeHeaderCell(card1, "Gold", 180, 271, -29)
+    makeHeaderCell(card1, "Time", 275, 351, -29)
+    makeHeaderCell(card1, "Avg / hr", 355, 452, -29)
+
+    periodRows = {}
+    for i = 1, #PERIODS do
+      local spec = PERIODS[i]
+      local row = CreateFrame("Button", nil, card1, "BackdropTemplate")
+      row:SetSize(444, 24)
+      anchor(row, "TOPLEFT", card1, 10, -48 - (i - 1) * 27)
+      PaintBackdrop(row)
+      row:SetScript("OnClick", function()
+        UI.statsPeriod = spec.id
+        refreshStatsPanel()
+      end)
+      attachTooltip(row, spec.l, "Show Earnings by Service for " .. spec.l .. ".")
+      row.periodText = makeRowCell(row, 6, 101)
+      row.ridesText = makeRowCell(row, 105, 166)
+      row.goldText = makeRowCell(row, 170, 261)
+      row.timeText = makeRowCell(row, 265, 341)
+      row.avgText = makeRowCell(row, 345, 438)
+      row.periodText:SetText(spec.l)
+      periodRows[i] = row
+    end
+
+    local card2 = makeCard(wrap, 464, 214, 0, -170)
+    card2Title = makeClip(card2, "|cffc084fcEarnings by Service — All Time|r", "GameFontNormalSmall", 12, -10, nil, nil, -12)
+    makeHeaderCell(card2, "Service", 12, 181, -28)
+    makeHeaderCell(card2, "Rides", 185, 261, -28)
+    makeHeaderCell(card2, "Gold Earned", 265, 366, -28)
+    makeHeaderCell(card2, "Share", 370, 452, -28)
+
+    serviceRows = {}
+    for i = 1, #SERVICES do
+      local svc = SERVICES[i]
+      local row = makeCard(card2, 444, 23, 10, -46 - (i - 1) * 26, PALETTE.cardSubBg, PALETTE.btnBorder)
+      row.svcText = makeRowCell(row, 6, 171)
+      row.ridesText = makeRowCell(row, 175, 251)
+      row.goldText = makeRowCell(row, 255, 356)
+      row.shareText = makeRowCell(row, 360, 438)
+      row.svcText:SetText(svc[2])
+      serviceRows[i] = row
+    end
+
+    resetBtn = anchor(
+      makeBtn(wrap, "Reset Stats", 108, 24, function() UI.ToggleResetStatsModal() end, "subtle", "Reset Stats", "Clear all local driver statistics."),
+      "TOPRIGHT", wrap, 0, -392
+    )
+    local importBtn = anchorRel(
+      makeBtn(wrap, "Import", 76, 24, function() UI.ToggleImportModal() end, "default", "Import", "Import Wuber/Wyft stats."),
+      "RIGHT", resetBtn, "LEFT", -6, 0
+    )
+    local footerLabel = makeClip(wrap, "Tracked locally · excludes Test Mode", "GameFontDisableSmall", 4, -398, nil, nil, -196)
+    wrap:SetScript("OnHide", function()
+      if UI.resetStatsModal then setShown(UI.resetStatsModal) end
+    end)
+
+    wrap.card1 = card1
+    wrap.card2 = card2
+    wrap.card2Title = card2Title
+    wrap.periodRows = periodRows
+    wrap.serviceRows = serviceRows
+    wrap.resetBtn = resetBtn
+    wrap.importBtn = importBtn
+    wrap.footerLabel = footerLabel
+
+    drivePanel.statsWrap = wrap
+    drivePanel.statsPeriodRows = periodRows
+    drivePanel.statsServiceRows = serviceRows
+    drivePanel.resetStatsBtn = resetBtn
+    drivePanel.importStatsBtn = importBtn
+  end
+
+  refreshStatsPanel = function()
+    if not wrap then return end
+    local stats = isFunc(OS.GetDriverStats) and OS.GetDriverStats() or EMPTY
+    local wanted = UI.statsPeriod or "all"
+    local activePeriod = PERIODS[4]
+    for i = 1, #PERIODS do
+      if PERIODS[i].id == wanted then
+        activePeriod = PERIODS[i]
+        break
+      end
+    end
+    UI.statsPeriod = activePeriod.id
+
+    for i = 1, #PERIODS do
+      local spec = PERIODS[i]
+      local row = periodRows[i]
+      local bucket = isTable(stats[spec.k]) and stats[spec.k] or EMPTY
+      local selected = (spec.id == activePeriod.id)
+      if row._sel ~= selected then
+        row._sel = selected
+        PaintBackdrop(
+          row,
+          selected and PALETTE.cardSelected or PALETTE.cardBg,
+          selected and PALETTE.voidPurpleLight or PALETTE.stoneBorder
+        )
+      end
+      row.periodText:SetText(selected and ("|cfffef08a" .. spec.l .. "|r") or spec.l)
+      row.ridesText:SetText(tostring(floor(Num(bucket.rides, 0))))
+      row.goldText:SetText(FormatMoney(bucket.gold, "0c"))
+      row.timeText:SetText(formatDurationHM(bucket.secs))
+      row.avgText:SetText(bucket.avgPerHour and FormatMoney(bucket.avgPerHour, "0c") or "--")
+    end
+
+    card2Title:SetText("|cffc084fcEarnings by Service — " .. activePeriod.l .. "|r")
+    local selBucket = isTable(stats[activePeriod.k]) and stats[activePeriod.k] or EMPTY
+    local totalGold = max(0, floor(Num(selBucket.gold, 0)))
+    local bySvc = isTable(selBucket.by) and selBucket.by or EMPTY
+    for i = 1, #SERVICES do
+      local svc = SERVICES[i]
+      local row = serviceRows[i]
+      local entry = isTable(bySvc[svc[1]]) and bySvc[svc[1]] or EMPTY
+      local gold = max(0, floor(Num(entry.g, 0)))
+      row.ridesText:SetText(tostring(max(0, floor(Num(entry.r, 0)))))
+      row.goldText:SetText(FormatMoney(gold, "0c"))
+      row.shareText:SetText(totalGold > 0 and (floor(gold * 100 / totalGold + 0.5) .. "%") or "--")
+    end
+  end
+end)()
+
+-- ==== Connection Diagnostics, Tabs & Modal Frame Factory ====
+
+local getConnectionHealth, refreshConnThrottled, runConnectionFix
+do
+  local lastReachCheckAt = -1
+
+  getConnectionHealth = function()
+    if AdapterHost and isFunc(AdapterHost.ConnectionHealth) then
+      local ok, health = pcall(AdapterHost.ConnectionHealth)
+      if ok and isTable(health) then return health end
+    end
+    return { level = "loading", summary = "Checking networks...", rows = EMPTY, primaryFix = nil }
+  end
+
+  refreshConnThrottled = function(force)
+    local reachOpen = UI.reachModal and UI.reachModal:IsShown()
+    if not (isMainShown() or reachOpen) then return end
+    local now = OS.Now()
+    if not force and not reachOpen
+      and UI.connBtn and UI.connBtn._osLastConnLbl == "OK"
+      and lastReachCheckAt >= 0 and now >= lastReachCheckAt and (now - lastReachCheckAt) < 1 then
+      return
+    end
+    lastReachCheckAt = now
+    local health = UI.RefreshConnectionBadge()
+    if reachOpen then UI.RefreshReachModal(health) end
+  end
+
+  runConnectionFix = function(fix)
+    if not fix then return end
+    if AdapterHost and isFunc(AdapterHost.RunFix) then AdapterHost.RunFix(fix) end
+    refreshConnThrottled(true)
+    if isMainShown() then UI.RefreshAll() end
+  end
+
+  function UI.RefreshConnectionBadge(preloaded)
+    if not UI.connBtn then return preloaded end
+    lastReachCheckAt = OS.Now()
+    local health = preloaded or getConnectionHealth()
+    local level = health and health.level or "loading"
+    local style = (level == "ok") and "success" or ((level == "error") and "danger" or "warn")
+    local label = (level == "ok") and "OK" or ((level == "error") and "!" or "..")
+    if UI.connBtn._osLastConnLbl ~= label then
+      UI.connBtn._osLastConnLbl = label
+      UI.connBtn.text:SetText(label)
+    end
+    ApplyButtonStyle(UI.connBtn, style)
+    UI.connBtn._osTipTitle = "Connection: " .. Str(health and health.summary, level)
+    UI.connBtn._osTipBody = (health and health.primaryFix and health.primaryFix.label)
+      and ("Click to open diagnostics · Fix: " .. health.primaryFix.label)
+      or "Click to open Connection & Fix diagnostics."
+    return health
+  end
+end
+
+local function refreshTabs()
+  if not UI.tabs then return end
+  local count = Block.Count and Block.Count() or 0
+  if UI.tabs.blocklist and UI.tabs.blocklist.text and UI._lastBlockCnt ~= count then
+    UI._lastBlockCnt = count
+    UI.tabs.blocklist.text:SetText("Blocklist (" .. count .. ")")
+  end
+  for id, tab in pairs(UI.tabs) do
+    UITheme.ApplyTab(tab, id == UI.activeTab)
+  end
+end
+
+local createModalFrame
+do
+  local function onModalDragStart(self)
+    self:StartMoving()
+  end
+
+  createModalFrame = function(name, w, h, strata, noBackdrop)
+    local modal = CreateFrame("Frame", name, UIParent, noBackdrop and nil or "BackdropTemplate")
+    modal:SetSize(w, h)
+    anchor(modal, "CENTER", UIParent, 0, 0)
+    modal:SetFrameStrata(strata or "FULLSCREEN_DIALOG")
+    modal:SetMovable(true)
+    modal:EnableMouse(true)
+    modal:RegisterForDrag("LeftButton")
+    modal:SetClampedToScreen(true)
+    modal:SetScript("OnDragStart", onModalDragStart)
+    modal:SetScript("OnDragStop", safeStopMoving)
+    hookOnHide(modal, safeStopMoving)
+    if not noBackdrop then
+      UITheme.ApplyPanelFrame(modal, strata and PALETTE.stoneBorder or PALETTE.voidPurpleLight)
+    end
+    return modal
+  end
+end
+
+function UI.RefreshTestBadge()
+  setShown(UI.testBadge, IsTestMode())
+end
+
+-- ==== Ride & Drive Tab Refreshers ====
+
+do
+  local SELECT_HUB_PLAN = { title = "Select a hub", sub = "", enabled = false }
+  local DEFAULT_RIDE_PLAN = { title = "Quick Ride Summons", sub = "Select bookings with fair drivers", enabled = true }
+  local mageFilteredBuf, ridePlanBuf = {}, {}
+
+  local function setRideActionBtn(btn, plan, title, sub, dimmed)
+    if plan and plan.kind == "mage_scroll" and plan.enabled and not IsTestMode() then
+      sub = "Click to open Floating Teleport Button"
+    end
+    UI.lastRidePlan = plan
+    local t, s = title or "", sub or ""
+    if btn._osLastTitle ~= t then
+      btn._osLastTitle = t
+      btn.text:SetText(t)
+    end
+    if btn.sub and btn._osLastSub ~= s then
+      btn._osLastSub = s
+      btn.sub:SetText(s)
+    end
+    SetButtonDim(btn, dimmed)
+  end
+
+  local function formatDriverState(state)
+    if state == "open" then
+      return "|cff34d399available|r"
+    elseif state == "busy" then
+      return "|cfff59e0bbusy|r"
+    elseif state == "paused" then
+      return "|cfffb7185paused|r"
+    end
+    return "|cff94a3b8" .. Str(state, "?") .. "|r"
+  end
+
+  function UI.RefreshRide(force)
+    local panel = UI.panels and UI.panels.ride
+    if not panel then return end
+    EnsureDB()
+
+    local pingCd = AdapterHost.PingCooldownRemaining and AdapterHost.PingCooldownRemaining() or 0
+    local pingTxt = pingCd > 0 and ("Refresh " .. pingCd .. "s") or "Refresh"
+    if panel.pingBtn._osLastTxt ~= pingTxt then
+      panel.pingBtn._osLastTxt = pingTxt
+      panel.pingBtn.text:SetText(pingTxt)
+    end
+
+    local active = Rider.active
+    local mode = UI.rideMode or "choose"
+    if mode == "choose" and active then
+      mode = "drivers"
+      UI.rideMode = "drivers"
+    end
+
+    if panel._lastMode ~= mode then
+      panel._lastMode = mode
+      if panel.modeListBtn then ApplyButtonStyle(panel.modeListBtn, mode == "drivers" and "tabActive" or "default") end
+      if panel.modeMapBtn then ApplyButtonStyle(panel.modeMapBtn, mode == "qb_map" and "tabActive" or "default") end
+      if panel.modeQuickBtn then ApplyButtonStyle(panel.modeQuickBtn, mode == "qb_list" and "tabActive" or "default") end
+    end
+
+    local qbm = OS.QuickBookMenu
+    if mode == "choose" then
+      setShown(panel.chooseWrap, true)
+      setShown(panel.filterCard, false)
+      setShown(panel.banner)
+      setShown(panel.listFrame)
+      setShown(panel.emptyLabel)
+      setShown(panel.moreLabel)
+      setShown(panel.rideActionBtn, false)
+      if qbm and qbm.HideAll then qbm.HideAll() end
+      return
+    end
+
+    setShown(panel.chooseWrap, false)
+    setShown(panel.filterCard, true)
+    setShown(panel.rideActionBtn, true)
+
+    local listTop = active and -134 or -72
+    if active then
+      local ranks = Rider.STAGE_RANK or EMPTY
+      local isArrived = (ranks[active.stage] or 0) >= (ranks.arrived or 8)
+      local step, caption = 1, Str(active.stage, active.status)
+      if OS.StepBar and isFunc(OS.StepBar.RiderStep) then
+        step, caption = OS.StepBar.RiderStep(active, Rider.pendingInviteFrom, Rider.pendingSummon)
+      end
+      local queueMeta = (Num(active.queuePos, 0) > 0 and (" Q#" .. floor(active.queuePos)) or "")
+        .. (Num(active.eta, 0) > 0 and (" ~" .. floor(active.eta) .. "s") or "")
+      if panel.banner._lastIsArr ~= isArrived then
+        panel.banner._lastIsArr = isArrived
+        panel.banner.actionBtn._isDismiss = isArrived
+        panel.banner.actionBtn.text:SetText(isArrived and "Dismiss" or "Cancel")
+        ApplyButtonStyle(panel.banner.actionBtn, isArrived and "subtle" or "danger")
+        panel.banner.actionBtn._osTipTitle = isArrived and "Finish / Dismiss" or "Cancel Ride"
+        panel.banner.actionBtn._osTipBody = isArrived and "Dismiss arrived or completed ride." or "Cancel active summon request."
+      end
+      local freeLabel = (Rider.PriceZeroLabel and Rider.PriceZeroLabel(active))
+        or ((active.isQuickRide or active.isMageScroll or active.adapterId == "sumunion" or active.gifted) and "Free" or nil)
+      local kindTag = active.isMageScroll and "|cff38bdf8[MageSS]|r "
+        or (active.isQuickRide and "|cfffbbf24[QUICK]|r " or "|cff38bdf8[NORMAL]|r ")
+      local bannerTxt = kindTag .. active.driver .. " -> " .. active.dest
+        .. " (" .. FormatMoney(active.price, freeLabel) .. ") · " .. caption .. queueMeta
+      if panel.banner._lastTxt ~= bannerTxt then
+        panel.banner._lastTxt = bannerTxt
+        panel.banner.text:SetText(bannerTxt)
+      end
+      setShown(panel.banner.actionBtn, true)
+      if panel.banner.stepBar then
+        local labels = active.isMageScroll
+          and (OS.StepBar.MAGE_RIDER_LABELS or OS.StepBar.RIDER_LABELS)
+          or OS.StepBar.RIDER_LABELS
+        setStepBarState(panel.banner.stepBar, step, labels, (step >= 5) and "green" or "purple", nil)
+        setShown(panel.banner.stepBar, true)
+      end
+      setShown(panel.banner, true)
+    elseif panel.banner:IsShown() then
+      setShown(panel.banner.actionBtn)
+      if panel.banner.stepBar then
+        setStepBarState(panel.banner.stepBar, 0, OS.StepBar.RIDER_LABELS, "purple", nil)
+        setShown(panel.banner.stepBar)
+      end
+      setShown(panel.banner)
+    end
+
+    if panel._lastListY ~= listTop then
+      panel._lastListY = listTop
+      if qbm and qbm.SetTopOffset then qbm.SetTopOffset(listTop) end
+      repoint(panel.listFrame, "TOPLEFT", panel, 8, listTop)
+      panel.listFrame:SetSize(464, active and 240 or 300)
+      repoint(panel.emptyLabel, "TOPLEFT", panel, 16, listTop - 16)
+      anchor(panel.emptyLabel, "TOPRIGHT", panel, -16, listTop - 16)
+    end
+
+    local query = panel.filterBox and Str(panel.filterBox:GetText(), "") or ""
+    local isQb = (mode == "qb_list" or mode == "qb_map")
+    if panel._lastFilterQb ~= isQb then
+      panel._lastFilterQb = isQb
+      setShown(panel.mageFilterBtn, not isQb)
+      if panel.pingBtn then
+        panel.pingBtn:ClearAllPoints()
+        anchorRel(panel.pingBtn, "LEFT", isQb and panel.clearFilterBtn or panel.mageFilterBtn, "RIGHT", isQb and 6 or 4, 0)
+      end
+      if panel.countLabel then
+        repoint(panel.countLabel, "LEFT", panel.filterCard, isQb and 280 or 358, 0)
+        anchor(panel.countLabel, "RIGHT", panel.filterCard, -8, 0)
+      end
+    end
+    if not isQb and panel.mageFilterBtn then
+      ApplyButtonStyle(panel.mageFilterBtn, UI.mageOnlyFilter and "blue" or "subtle")
+    end
+
+    if isQb then
+      setShown(panel.listFrame)
+      setShown(panel.emptyLabel)
+      setShown(panel.moreLabel)
+      local loc, meta
+      if qbm and qbm.Refresh then loc, meta = qbm.Refresh(mode, query, force) end
+      local countTxt = (meta and meta.totalLocations or 0) .. " hubs · |cfffbbf24"
+        .. (meta and meta.qrLocations or 0) .. " Quick|r"
+      if panel._lastCountTxt ~= countTxt then
+        panel._lastCountTxt = countTxt
+        panel.countLabel:SetText(countTxt)
+      end
+      if panel.rideActionBtn then
+        local blocked = InCombat() or IsRestricted()
+        if active then
+          local plan = Rider.NextButtonPlan()
+          setRideActionBtn(panel.rideActionBtn, plan, plan.title or "Ride", plan.sub or "", not plan.enabled)
+        elseif loc and loc.bestIsQr then
+          local sub = "Quick Ride · " .. loc.qrCount .. " open"
+          ridePlanBuf.title = "Quick Ride: " .. loc.name
+          ridePlanBuf.sub = sub
+          ridePlanBuf.enabled = not blocked
+          setRideActionBtn(
+            panel.rideActionBtn,
+            ridePlanBuf,
+            "Quick Ride: " .. TruncUtf8(loc.name, 16) .. " (" .. FormatMoney(loc.qrPrice, "Free") .. ")",
+            sub,
+            blocked
+          )
+        elseif loc and loc.canBookNormal then
+          local sub = loc.qrAvailable and "Cheapest open · normal list" or "No Quick Ride available · normal list"
+          ridePlanBuf.title = "Book Normal: " .. loc.name
+          ridePlanBuf.sub = sub
+          ridePlanBuf.enabled = not blocked
+          setRideActionBtn(
+            panel.rideActionBtn,
+            ridePlanBuf,
+            "Book Normal: " .. TruncUtf8(loc.name, 14) .. " ("
+              .. FormatMoney(loc.normalBookPrice, loc.normalIsFree and "Free" or nil) .. ")",
+            sub,
+            blocked
+          )
+        else
+          setRideActionBtn(panel.rideActionBtn, SELECT_HUB_PLAN, "Select a hub", "", true)
+        end
+        UITheme.SetSummonButtonAccent(panel.rideActionBtn, (active and active.isMageScroll == true) and "blue" or "purple")
+        SetButtonAttention(panel.rideActionBtn, active ~= nil and UI.lastRidePlan and UI.lastRidePlan.enabled)
+      end
+      return
+    end
+
+    if qbm and qbm.HideAll then qbm.HideAll() end
+    -- Pause background row re-sorting while the cursor hovers over a populated driver list.
+    if panel.listFrame:IsShown() then
+      if UI.listHovering and panel.listFrame.IsMouseOver and not panel.listFrame:IsMouseOver() then
+        UI.listHovering = false
+      end
+      if not force and UI.listHovering and (panel._lastListCount or 0) > 0 then
+        UI.listDirty = true
+        return
+      end
+    end
+    if force then UI.listDirty = false end
+
+    panel.listFrame:Show()
+    panel.moreLabel:Show()
+    local drivers = AdapterHost.GetDrivers("", false)
+    local pageSize = active and 8 or 10
+    if query ~= "" then
+      drivers = AdapterHost.SmarterFilter and AdapterHost.SmarterFilter(drivers, query)
+        or AdapterHost.GetDrivers(query, false)
+    end
+    local count = #drivers
+    if UI.mageOnlyFilter then
+      local n = 0
+      for i = 1, count do
+        if drivers[i].mageScroll == true then
+          n = n + 1
+          mageFilteredBuf[n] = drivers[i]
+        end
+      end
+      for i = n + 1, #mageFilteredBuf do mageFilteredBuf[i] = nil end
+      drivers = mageFilteredBuf
+      count = n
+    end
+
+    panel._lastListCount = count
+    UI.driverScrollOffset = min(UI.driverScrollOffset, max(0, count - pageSize))
+    local hasScroll = false
+    if panel.driverScroll then
+      panel.driverScroll:SetHeight(pageSize * 30 - 3)
+      hasScroll = panel.driverScroll:Update(UI.driverScrollOffset, pageSize, count)
+    end
+
+    local rowWidth = hasScroll and 452 or 464
+    local favs = OS.db and OS.db.rider and OS.db.rider.favs
+    favs = (not IsSecret(favs) and type(favs) == "table") and favs or EMPTY
+    local hasFavs = next(favs) ~= nil
+
+    if panel.emptyLabel then
+      local emptyTxt = UI.mageOnlyFilter
+        and "No MageSS drivers resting right now. Click Refresh."
+        or "No drivers heard yet. Click Refresh or open Quick Ride."
+      if panel._lastEmptyTxt ~= emptyTxt then
+        panel._lastEmptyTxt = emptyTxt
+        panel.emptyLabel:SetText(emptyTxt)
+      end
+    end
+    setShown(panel.emptyLabel, count == 0)
+
+    local countTxt = count .. (count == 1 and " driver" or " drivers")
+    if panel._lastCountTxt ~= countTxt then
+      panel._lastCountTxt = countTxt
+      panel.countLabel:SetText(countTxt)
+    end
+
+    for idx = 1, 10 do
+      local row = panel.rows[idx]
+      local drv = (idx <= pageSize) and drivers[UI.driverScrollOffset + idx] or nil
+      if drv then
+        if row._lastW ~= rowWidth then
+          row._lastW = rowWidth
+          row:SetWidth(rowWidth)
+        end
+        local isSelected = (drv.key == UI.selectedDriverKey)
+        if row._lastSel ~= isSelected then
+          row._lastSel = isSelected
+          UITheme.ApplyCard(row, isSelected)
+        end
+
+        local isFav = false
+        if hasFavs then
+          if favs[drv.key] then
+            isFav = true
+          elseif OS.AltRealmlessKey then
+            local altKey = OS.AltRealmlessKey(drv.key)
+            if altKey and favs[altKey] then isFav = true end
+          end
+        end
+
+        local readOnly = not not drv.readOnly
+        local showScrollBtn = (not readOnly) and (not UI.mageOnlyFilter)
+          and (drv.warlockOpen ~= false) and (drv.mageScroll == true)
+        local actMode = readOnly and "whisp"
+          or ((UI.mageOnlyFilter or (drv.warlockOpen == false and drv.mageScroll == true)) and "scroll" or "book")
+
+        if row._lastDrv ~= drv or row._lastFav ~= isFav
+          or row._lastActMode ~= actMode or row._lastShowS ~= showScrollBtn then
+          row._lastDrv = drv
+          row.driverKey = drv.key
+          local magePriceStr = (drv.mageScroll == true)
+            and ((floor(Num(drv.magePrice, 0)) <= 0) and "FREE" or FormatMoney(drv.magePrice)) or nil
+          local warlockClosed = (drv.warlockOpen == false)
+          local sumPart = (not warlockClosed)
+            and ("|cffc084fcSUM|r |cffffffff" .. FormatMoney(drv.price, drv.quickRide and "Free" or nil) .. "|r") or nil
+          local magePart = magePriceStr and ("|cff38bdf8MageSS|r |cffffffff" .. magePriceStr .. "|r") or nil
+
+          local line = (isFav and "|cfffbbf24*|r " or "")
+            .. (sumPart and magePart and (
+              TruncUtf8(drv.name, 9) .. "-" .. TruncUtf8(drv.dest, 9) .. " " .. sumPart .. " " .. magePart .. " "
+                .. (drv.state == "open" and "|cff34d399open|r" or formatDriverState(drv.state))
+            ) or (sumPart and (
+              drv.name .. " - " .. drv.dest .. "  " .. sumPart .. "  " .. formatDriverState(drv.state)
+            ) or (
+              TruncUtf8(drv.name, 11) .. "-" .. TruncUtf8(drv.dest, 10)
+                .. (magePart and (" " .. magePart) or "") .. " " .. formatDriverState(drv.state)
+            )))
+            .. ((drv.seats ~= nil and drv.seats == 0) and " |cfffb7185FULL|r" or "")
+            .. " Q:" .. drv.queue .. " " .. formatAdapterBadges(drv)
+
+          if row._lastLine ~= line then
+            row._lastLine = line
+            row.text:SetText(line)
+          end
+          row.scrollBtn.driver = drv
+          row.actBtn.driver = drv
+          row.favBtn.driver = drv
+          row.blockBtn.driver = drv
+          setShown(row.scrollBtn, showScrollBtn)
+          if row._lastShowS ~= showScrollBtn then
+            row._lastShowS = showScrollBtn
+            row.text:ClearAllPoints()
+            anchorRel(row.text, "LEFT", row, "LEFT", 8, 0)
+            anchorRel(row.text, "RIGHT", showScrollBtn and row.scrollBtn or row.actBtn, "LEFT", -6, 0)
+          end
+          if row._lastActMode ~= actMode then
+            row._lastActMode = actMode
+            row.actBtn._isMageAct = (actMode == "scroll")
+            row.actBtn.text:SetText(actMode == "whisp" and "Whisper" or (actMode == "scroll" and "Scroll" or "Book"))
+            ApplyButtonStyle(row.actBtn, actMode == "whisp" and "default" or (actMode == "scroll" and "blue" or "primary"))
+          end
+          if row._lastFav ~= isFav then
+            row._lastFav = isFav
+            row.favBtn.text:SetText(isFav and "Unfav" or "Fav")
+          end
+        end
+        if not row:IsShown() then row:Show() end
+      else
+        row.driverKey = nil
+        row._lastDrv = nil
+        if row:IsShown() then setShown(row) end
+      end
+    end
+
+    local moreTxt = count > pageSize
+      and ("Showing " .. (UI.driverScrollOffset + 1) .. "-" .. min(count, UI.driverScrollOffset + pageSize) .. " of " .. count)
+      or ""
+    if panel._lastMoreTxt ~= moreTxt then
+      panel._lastMoreTxt = moreTxt
+      panel.moreLabel:SetText(moreTxt)
+    end
+
+    if panel.rideActionBtn then
+      if active and Rider.NextButtonPlan then
+        local plan = Rider.NextButtonPlan()
+        setRideActionBtn(panel.rideActionBtn, plan, plan.title or "Quick Ride Summons", plan.sub or "", not plan.enabled)
+      else
+        setRideActionBtn(
+          panel.rideActionBtn,
+          DEFAULT_RIDE_PLAN,
+          "Quick Ride Summons",
+          "Select bookings with fair drivers",
+          false
+        )
+      end
+      UITheme.SetSummonButtonAccent(panel.rideActionBtn, (active and active.isMageScroll == true) and "blue" or "purple")
+      SetButtonAttention(panel.rideActionBtn, active ~= nil and UI.lastRidePlan and UI.lastRidePlan.enabled)
+    end
+  end
+end
+
+function UI.RefreshDrive()
+  local panel = UI.panels and UI.panels.drive
+  if not panel then return end
+  EnsureDB()
+
+  local mode = (UI.driveMode == "stats") and "stats" or "overview"
+  if panel._lastDriveMode ~= mode then
+    panel._lastDriveMode = mode
+    if panel.modeOverviewBtn then ApplyButtonStyle(panel.modeOverviewBtn, mode == "overview" and "tabActive" or "default") end
+    if panel.modeStatsBtn then ApplyButtonStyle(panel.modeStatsBtn, mode == "stats" and "tabActive" or "default") end
+    setShown(panel.overviewWrap, mode == "overview")
+    setShown(panel.statsWrap, mode == "stats")
+  end
+  if mode == "stats" then
+    refreshStatsPanel()
+    if UI.reachModal and UI.reachModal:IsShown() then UI.RefreshReachModal() end
+    UI.SyncCastButton()
+    return
+  end
+
+  local ddb = getDriverDb()
+  local dest, price, note = ddb.dest, floor(Num(ddb.price, 0)), ddb.note
+  dest = (not IsSecret(dest) and type(dest) == "string") and Sanitize(dest, 40) or ""
+  if dest == "" then dest = "Orgrimmar" end
+  note = (not IsSecret(note) and type(note) == "string") and Sanitize(note, 48) or ""
+  local priceStr = price > 0 and FormatMoney(price) or "0"
+  local magePrice = max(0, floor(Num(ddb.mageScrollPrice, 0)))
+  local magePriceStr = magePrice > 0 and FormatMoney(magePrice) or "FREE"
+
+  if not hasFocusSafe(panel.destBox) and panel._lastDbDest ~= dest then
+    panel._lastDbDest = dest
+    panel.destBox:SetText(dest)
+  end
+  if not hasFocusSafe(panel.priceBox) and panel._lastDbPrice ~= priceStr then
+    panel._lastDbPrice = priceStr
+    panel.priceBox:SetText(priceStr)
+  end
+  if not hasFocusSafe(panel.noteBox) and panel._lastDbNote ~= note then
+    panel._lastDbNote = note
+    panel.noteBox:SetText(note)
+  end
+  if panel.magePriceBox and not hasFocusSafe(panel.magePriceBox) and panel._lastDbMagePrice ~= magePriceStr then
+    panel._lastDbMagePrice = magePriceStr
+    panel.magePriceBox:SetText(magePriceStr)
+  end
+
+  if panel.warlockToggleBtn then
+    local eligible = OS.IsQuickRideEligible()
+    local changed = (panel.warlockToggleBtn._osLastCanWl ~= eligible)
+    panel.warlockToggleBtn._osLastCanWl = eligible
+    panel.warlockToggleBtn:SetEnabled(eligible)
+    if eligible then
+      local on = ddb.warlockEnabled ~= false
+      panel.warlockToggleBtn.text:SetText(on and "ON" or "OFF")
+      ApplyButtonStyle(panel.warlockToggleBtn, on and "primary" or "subtle", changed)
+    else
+      panel.warlockToggleBtn.text:SetText("N/A")
+      ApplyButtonStyle(panel.warlockToggleBtn, "subtle", changed)
+    end
+  end
+
+  if panel.mageScrollBtn then
+    local on = ddb.mageScrollEnabled == true
+    panel.mageScrollBtn.text:SetText(on and "ON" or "OFF")
+    ApplyButtonStyle(panel.mageScrollBtn, on and "blue" or "subtle")
+  end
+
+  if panel.mageRestBadge then
+    local badgeTxt
+    if Driver and isFunc(Driver.CanInvite) and not Driver.CanInvite() then
+      badgeTxt = "|cfffbbf24Not leader|r"
+    else
+      local resting = isFunc(OS.PlayerIsResting) and OS.PlayerIsResting()
+      badgeTxt = resting and "|cff34d399Resting|r" or "|cfff59e0bNot resting|r"
+    end
+    if panel.mageRestBadge._osLastTxt ~= badgeTxt then
+      panel.mageRestBadge._osLastTxt = badgeTxt
+      panel.mageRestBadge:SetText(badgeTxt)
+    end
+  end
+
+  if panel.hudLayoutBtn then
+    local split = isSplitHud()
+    panel.hudLayoutBtn.text:SetText(split and "Split HUD" or "All-in-One")
+    ApplyButtonStyle(panel.hudLayoutBtn, split and "blue" or "default")
+  end
+
+  syncQuickRideBtn(panel.qrOptInBtn, "ON", "OFF")
+  if panel.wbSetupBtn then setToggleVisual(panel.wbSetupBtn, ddb.whisperBack) end
+  if panel.adChannelBtn then
+    local isGen = Str(ddb.adChannel, "services"):lower() == "general"
+    panel.adChannelBtn.text:SetText(isGen and "General" or "Services")
+    ApplyButtonStyle(panel.adChannelBtn, isGen and "warn" or "default")
+  end
+
+  local crew = Driver.CrewList()
+  setShown(panel.crewEmptyLabel, #crew == 0)
+  for i = 1, 3 do
+    local row, member = panel.crewRows[i], crew[i]
+    if member then
+      row.text:SetText(TruncUtf8(member.name, 26))
+      row.statusBadge:SetText(
+        (member.status == "group") and "|cff34d399In Group|r"
+          or ((member.status == "online") and "|cff38bdf8Online|r" or "|cff94a3b8Offline|r")
+      )
+      row.rmBtn.crewName = member.name
+      row:Show()
+    else
+      setShown(row)
+    end
+  end
+
+  if panel.startServiceBtn then
+    local isOpen = Driver.state ~= "closed"
+    panel.startServiceBtn.text:SetText(isOpen and "Return to Mini HUD" or "Start Summon Service")
+    if panel.startServiceBtn.sub then
+      panel.startServiceBtn.sub:SetText(isOpen and "Show active shift Mini HUD" or "Opens Mini HUD & Summon Portal")
+    end
+  end
+
+  if UI.reachModal and UI.reachModal:IsShown() then UI.RefreshReachModal() end
+  UI.SyncCastButton()
+end
+
+-- ==== Connection & Reachability Diagnostics Modal ====
+
+function UI.RefreshReachModal(preloaded)
+  local modal = UI.reachModal
+  if not modal then return end
+  local function levelColor(lvl)
+    return lvl == "ok" and "|cff34d399"
+      or (lvl == "error" and "|cfffb7185" or (lvl == "loading" and "|cfff59e0b" or "|cff94a3b8"))
+  end
+
+  local health = preloaded or getConnectionHealth()
+  local rows = (health and isTable(health.rows)) and health.rows or EMPTY
+  if modal.subText then
+    modal.subText:SetText(levelColor(health and health.level) .. Str(health and health.summary, "Checking connection...") .. "|r")
+  end
+
+  for i = 1, 15 do
+    local row, info = modal.rows[i], rows[i]
+    if row and info then
+      row.lbl:SetText(Str(info.label, ""))
+      row.val:SetText(levelColor(info.level) .. Str(info.value, "") .. "|r")
+      row.val:ClearAllPoints()
+      if info.fix then
+        row.fixBtn.fix = info.fix
+        row.fixBtn._osTipTitle = Str(info.fix.label, "Fix")
+        row.fixBtn._osTipBody = "Run one-click fix for " .. Str(info.label, "issue") .. "."
+        row.fixBtn.text:SetText(Str(info.fix.label, "Fix"))
+        row.fixBtn:Show()
+        anchorRel(row.val, "RIGHT", row.fixBtn, "LEFT", -6, 0)
+      else
+        row.fixBtn.fix = nil
+        setShown(row.fixBtn)
+        anchor(row.val, "RIGHT", row, -8, 0)
+      end
+      row:Show()
+    elseif row then
+      row.fixBtn.fix = nil
+      setShown(row.fixBtn)
+      setShown(row)
+    end
+  end
+
+  local count = max(1, min(15, #rows))
+  repoint(modal.fixCard, "TOPLEFT", modal, 14, -(56 + count * 24))
+  local showFixCard = false
+  if health and health.primaryFix then
+    showFixCard = true
+    modal.primaryFixBtn.fix = health.primaryFix
+    modal.primaryFixBtn._osTipTitle = Str(health.primaryFix.label, "Fix")
+    modal.primaryFixBtn._osTipBody = "Apply recommended one-click fix."
+    modal.primaryFixBtn.text:SetText(Str(health.primaryFix.label, "Fix"))
+    modal.primaryFixBtn:Show()
+    repoint(modal.fixText, "LEFT", modal.fixCard, 10, 0)
+    anchorRel(modal.fixText, "RIGHT", modal.primaryFixBtn, "LEFT", -8, 0)
+    modal.fixText:SetText("Fix first: " .. Str(health.primaryFix.label, health.summary))
+  elseif health and health.level ~= "ok" and health.summary and health.summary ~= "" then
+    showFixCard = true
+    modal.primaryFixBtn.fix = nil
+    setShown(modal.primaryFixBtn)
+    repoint(modal.fixText, "LEFT", modal.fixCard, 10, 0)
+    anchor(modal.fixText, "RIGHT", modal.fixCard, -10, 0)
+    modal.fixText:SetText(health.summary)
+  else
+    modal.primaryFixBtn.fix = nil
+    setShown(modal.primaryFixBtn)
+  end
+
+  if showFixCard then
+    PaintBackdrop(
+      modal.fixCard,
+      PALETTE.bannerBg,
+      (health.level == "error") and PALETTE.dangerBorder
+        or ((health.level == "loading") and PALETTE.warnBorder or PALETTE.stoneBorder)
+    )
+    modal.fixCard:Show()
+    modal:SetSize(380, 148 + count * 24)
+  else
+    setShown(modal.fixCard)
+    modal:SetSize(380, 100 + count * 24)
+  end
+end
+
+function UI.ToggleReachModal()
+  if not UI.reachModal then
+    if not isFunc(CreateFrame) then return end
+    local modal = createModalFrame("OpenSummonReachModal", 380, 296)
+    makeLabel(modal, "|cfff8fafcConnection & Diagnostics|r", "GameFontNormalLarge", 14, -12)
+    modal.subText = makeClip(modal, "|cff94a3b8Checking network status...|r", "GameFontDisableSmall", 14, -32, nil, nil, -14)
+    modal.rows = {}
+    for i = 1, 15 do
+      local row = makeCard(modal, 352, 22, 14, -52 - (i - 1) * 24)
+      row.fixBtn = anchor(
+        makeBtn(row, "Fix", 64, 18, function(self) if self.fix then runConnectionFix(self.fix) end end, "warn", "Fix", "Run one-click fix."),
+        "RIGHT", row, -4, 0
+      )
+      setShown(row.fixBtn)
+      row.lbl = makeClip(row, "", "GameFontHighlightSmall", 8, nil, nil, nil, -175)
+      row.val = anchor(createFs(row, "GameFontHighlightSmall"), "RIGHT", row, -8, 0)
+      setShown(row)
+      modal.rows[i] = row
+    end
+
+    modal.fixCard = makeCard(modal, 352, 42, 14, -200, PALETTE.bannerBg, PALETTE.dangerBorder)
+    modal.primaryFixBtn = anchor(
+      makeBtn(modal.fixCard, "Fix", 72, 22, function(self) if self.fix then runConnectionFix(self.fix) end end, "warn", "Fix", "Run recommended one-click fix."),
+      "RIGHT", modal.fixCard, -8, 0
+    )
+    setShown(modal.primaryFixBtn)
+    modal.fixText = anchor(anchor(createFs(modal.fixCard, "GameFontHighlightSmall"), "LEFT", modal.fixCard, 10, 0), "RIGHT", modal.fixCard, -10, 0)
+    modal.fixText:SetWordWrap(true)
+    modal.fixText:SetJustifyH("LEFT")
+
+    anchor(
+      makeBtn(modal, "Check again", 170, 26, function()
+        if Driver and Driver.CheckReachabilityNow then Driver.CheckReachabilityNow() end
+        if AdapterHost and AdapterHost.PingAll then AdapterHost.PingAll() end
+        UI.RefreshReachModal(UI.RefreshConnectionBadge())
+      end, "primary", "Check Again", "Send a fresh beacon and ping now."),
+      "BOTTOMLEFT", modal, 14, 12
+    )
+    anchor(
+      makeBtn(modal, "Close", 170, 26, function() setShown(modal) end, "default", "Close", "Close diagnostics."),
+      "BOTTOMRIGHT", modal, -14, 12
+    )
+    setShown(modal)
+    UI.reachModal = modal
+  end
+
+  if UI.reachModal:IsShown() then
+    setShown(UI.reachModal)
+  else
+    UI.RefreshReachModal(UI.RefreshConnectionBadge())
+    UI.reachModal:Show()
+  end
+end
+
+-- ==== Network Channels Inspection Modal ====
+
+;(function()
+  local function formatAge(sec)
+    sec = max(0, floor(Num(sec, 0)))
+    return sec < 60 and (sec .. "s") or (sec < 3600 and (floor(sec / 60) .. "m") or (floor(sec / 3600) .. "h"))
+  end
+
+  local function trimNonSecret(a, b, c)
+    local s = (a ~= nil and not IsSecret(a)) and (Str(a, ""):match("^%s*(.-)%s*$") or "") or ""
+    return s ~= "" and s or ((b ~= nil or c ~= nil) and trimNonSecret(b, c) or "")
+  end
+
+  function UI.RefreshChannelsModal(fromTicker)
+    local modal = UI.channelsModal
+    if not modal then return end
+    local aid = trimNonSecret(modal.adapterId, "wuber"):lower()
+    modal.adapterId = aid
+    local adapter = (AdapterHost and isFunc(AdapterHost.Get)) and AdapterHost.Get(aid) or nil
+    local enabled = not not ((AdapterHost and isFunc(AdapterHost.IsEnabled)) and AdapterHost.IsEnabled(aid))
+    modal.titleText:SetText("|cfff8fafc" .. trimNonSecret(adapter and adapter.label, adapter and adapter.name, aid) .. " - Channels|r")
+
+    local now = OS.Now()
+    if not fromTicker or not modal.lastRefreshAt then modal.lastRefreshAt = now end
+    local age = max(0, floor(now - modal.lastRefreshAt))
+    local slotStats = OS.GetChannelSlotStats()
+    local slotCount = floor(Num(slotStats and slotStats.count, 0))
+    local slotCap = floor(Num(slotStats and slotStats.cap, 20))
+    local slotDisabled = floor(Num(slotStats and slotStats.disabled, 0))
+    modal.subText:SetText(
+      "|cff94a3b8Updated " .. (age < 2 and "just now" or (formatAge(age) .. " ago")) .. " · WoW slots: |r"
+        .. (slotCount >= slotCap and "|cfffb7185" or "|cff94a3b8") .. slotCount .. "/" .. slotCap .. "|r"
+        .. (slotDisabled > 0 and (" |cfff59e0b(" .. slotDisabled .. " disabled)|r") or "")
+    )
+
+    local facts = (adapter and isFunc(adapter.ReachFacts)) and adapter.ReachFacts() or nil
+    local stats = (adapter and isFunc(adapter.Stats)) and adapter:Stats() or nil
+    if not isTable(facts) then facts = nil end
+    if not isTable(stats) then stats = nil end
+
+    local getChanId = isFunc(OS.GetChannelIdByName) and OS.GetChannelIdByName
+    local getChanSub = isFunc(OS.GetChannelIdBySubstr) and OS.GetChannelIdBySubstr
+    local isChanDisabled = isFunc(OS.IsChannelDisabled) and OS.IsChannelDisabled
+    local getChanAct = isFunc(OS.GetChanAct) and OS.GetChanAct
+
+    local mainChan = trimNonSecret(
+      adapter and isFunc(adapter.ActiveChannelName) and adapter.ActiveChannelName() or nil,
+      facts and facts.channel,
+      stats and stats.channel
+    )
+    if mainChan == "" then
+      if aid == "sumunion" then
+        mainChan = "SummonersUnion"
+      elseif aid == "chat" then
+        local _, found = getChanSub and getChanSub("services")
+        mainChan = trimNonSecret(found, "Services")
+      end
+    end
+
+    local entries, seen = {}, {}
+    local isBridge = (aid == "wuber" or aid == "wyft")
+    local hasConflict = facts and (facts.addonConflict or facts.wuberConflict or facts.wyftConflict)
+    local function pushEntry(role, color, chName, isMain, isVoice)
+      if #entries >= 3 then return end
+      local key = chName:lower()
+      if key ~= "" then
+        if seen[key] then return end
+        seen[key] = true
+      end
+      entries[#entries + 1] = { r = role, cl = color, ch = chName, mn = isMain, vc = isVoice }
+    end
+
+    if isBridge then
+      pushEntry("LIVE", hasConflict and "|cfff59e0b" or "|cff34d399", mainChan, true)
+      local nextChan = trimNonSecret(
+        facts and facts.nextChannel,
+        adapter and isFunc(adapter.NextChannelName) and adapter.NextChannelName() or nil,
+        stats and (stats.nextChannel or stats.nx)
+      )
+      if nextChan ~= "" then
+        local isVoice = facts and not IsSecret(facts.nextVoice) and facts.nextVoice == true
+        pushEntry(isVoice and "Most Active" or "NEXT", isVoice and "|cfffbbf24" or "|cff38bdf8", nextChan, false, isVoice)
+      end
+      local lookChan = trimNonSecret(facts and facts.lookChannel)
+      if lookChan ~= "" then pushEntry("LOOK", "|cff94a3b8", lookChan) end
+      if enabled and #entries < 3 and isFunc(OS.ScanChanList) then
+        local prefix = aid == "wuber" and "wuber" or "wyft"
+        OS.ScanChanList(function(id, name, disabled)
+          if #entries < 3 and not disabled and type(id) == "number" and id > 0 then
+            local clean = trimNonSecret(name)
+            if clean ~= "" and clean:lower():sub(1, #prefix) == prefix then
+              pushEntry("OTHER", "|cff94a3b8", clean)
+            end
+          end
+        end)
+      end
+    else
+      pushEntry("Active", "|cff38bdf8", mainChan, true)
+    end
+
+    local cardCount = #entries
+    for i = 1, 3 do
+      local card, item = modal.cards[i], entries[i]
+      if item then
+        local chName, chatNum = item.ch, 0
+        if chName ~= "" and getChanId then chatNum = floor(Num(getChanId(chName), 0)) end
+        if chatNum <= 0 and aid == "chat" and getChanSub then
+          local id, found = getChanSub("services")
+          id = floor(Num(id, 0))
+          if id > 0 then
+            chatNum = id
+            local clean = trimNonSecret(found)
+            if clean ~= "" then chName = clean end
+          end
+        end
+
+        card.channel = chName
+        card.role = item.r
+        card.chatNum = chatNum
+        card.head:SetText(item.cl .. "[" .. item.r .. "]|r " .. (chName ~= "" and chName or "|cff94a3b8(none)|r"))
+        card.slot:SetText(chatNum > 0 and ("|cff34d399/" .. chatNum .. "|r") or "|cff94a3b8not joined|r")
+
+        local isDisabled = not not (chName ~= "" and isChanDisabled and isChanDisabled(chName))
+        local statusTxt, helpTitle, helpBody
+        if not enabled then
+          statusTxt = "|cff94a3b8Disabled|r"
+        elseif IsTestMode() then
+          statusTxt = "|cff34d399Test Mode|r"
+        elseif item.mn then
+          if hasConflict then
+            local brand = aid == "wyft" and "Wyft" or "Wuber"
+            helpTitle = brand .. " & OpenSummons Both Loaded"
+            helpBody = "OpenSummons paused its " .. brand
+              .. " sender so both addons do not fight over chat channels. Disable the " .. brand
+              .. " addon and /reload for full OpenSummons control, or keep " .. brand .. " enabled and open for refreshes."
+          elseif facts and facts.tsuConflict then
+            helpTitle = "Summoners Union & OpenSummons Both Loaded"
+            helpBody = "OpenSummons paused its Summoners Union sender so both addons do not collide. Disable Summoners Union and /reload for full control, or keep it enabled."
+          end
+          if hasConflict then
+            statusTxt = chatNum > 0 and "|cfff59e0bAddon conflict (paused)|r" or "|cfffb7185Addon conflict|r"
+          elseif facts and facts.tsuConflict then
+            statusTxt = "|cfff59e0bTSU active|r"
+          elseif facts and facts.channelCapHit then
+            statusTxt = "|cfffb7185Channels full|r"
+          elseif facts and facts.refusedReason then
+            statusTxt = "|cfffb7185"
+              .. trimNonSecret(isFunc(OS.RefusalText) and OS.RefusalText(facts.refusedReason) or facts.refusedReason) .. "|r"
+          elseif facts and facts.needsManualJoin then
+            statusTxt = "|cfff59e0bManual /join needed|r"
+          elseif chatNum > 0 then
+            statusTxt = (facts and facts.locked) and "|cff34d399Live (locked)|r"
+              or (isBridge and "|cfff59e0bJoined (checking)|r" or "|cff34d399Joined|r")
+          elseif isDisabled then
+            statusTxt = "|cfff59e0bDisabled slot|r"
+          elseif facts and facts.loginDeferred then
+            statusTxt = "|cfff59e0bJoining...|r"
+          else
+            statusTxt = "|cfff59e0bNot joined|r"
+          end
+        else
+          statusTxt = chatNum > 0
+            and ("|cff34d399" .. (item.vc and "Joined (voice)|r" or "Joined|r"))
+            or ("|cfff59e0b" .. (isDisabled and "Disabled slot|r" or "Not joined|r"))
+        end
+
+        card.status:SetText(statusTxt)
+        if card.helpBtn then
+          if helpTitle then
+            card.helpBtn._osTipTitle = helpTitle
+            card.helpBtn._osTipBody = helpBody
+            card.helpBtn:Show()
+          else
+            setShown(card.helpBtn)
+          end
+          repoint(card.status, "TOPLEFT", card, helpTitle and 30 or 10, -27)
+          anchorRel(card.status, "TOPRIGHT", card.act, "TOPLEFT", -8, 0)
+        end
+
+        local act = (chName ~= "" and getChanAct) and getChanAct(aid, chName, 60) or nil
+        local drvCnt = isTable(act) and floor(Num(act.drv, 0)) or 0
+        local rdrCnt = isTable(act) and floor(Num(act.rdr, 0)) or 0
+        local actAge = isTable(act) and OS.OptNum(act.age) or nil
+        local ageLabel = actAge and (formatAge(actAge) .. " ago") or "idle"
+        card.act:SetText(
+          ((drvCnt > 0 or rdrCnt > 0) and "|cffe2e8f0" or "|cff94a3b8")
+            .. (aid == "chat" and (drvCnt .. " WTS · " .. rdrCnt .. " WTB · " .. ageLabel)
+              or (drvCnt .. " drv · " .. rdrCnt .. " rdr · " .. ageLabel))
+            .. "|r"
+        )
+        card:Show()
+      else
+        card.channel = nil
+        card.role = nil
+        card.chatNum = nil
+        if card.helpBtn then setShown(card.helpBtn) end
+        setShown(card)
+      end
+    end
+
+    local extBtn, extCard, extText = modal.extBtn, modal.extCard, modal.extText
+    if isBridge then
+      local label = aid == "wuber" and "Wuber Ch" or "Wyft Ch"
+      extBtn.text:SetText(label)
+      extBtn._osTipTitle = label
+      extBtn._osTipBody = "Cross-check external addon channel."
+      repoint(extCard, "TOPLEFT", modal, 14, -(60 + cardCount * 52))
+      extText:SetText(
+        (modal._extRes and modal._extRes.aid == aid) and modal._extRes.text
+          or ("|cff94a3b8Click " .. label .. " to cross-check external addon.|r")
+      )
+      extBtn:Show()
+      extCard:Show()
+      modal:SetSize(400, 152 + cardCount * 52)
+    else
+      setShown(extBtn)
+      setShown(extCard)
+      modal:SetSize(400, 104 + cardCount * 52)
+    end
+  end
+
+  function UI.ToggleChannelsModal(adapterId)
+    if not UI.channelsModal then
+      if not isFunc(CreateFrame) then return end
+      local modal = createModalFrame("OpenSummonChannelsModal", 400, 256)
+      modal.titleText = makeClip(modal, "|cfff8fafcChannels|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+      modal.subText = makeClip(modal, "", "GameFontDisableSmall", 14, -34, nil, nil, -14)
+      modal.cards = {}
+      for i = 1, 3 do
+        local card = makeCard(modal, 372, 48, 14, -56 - (i - 1) * 52)
+        card.slot = anchor(createFs(card, "GameFontHighlightSmall"), "TOPRIGHT", card, -10, -8)
+        card.head = makeClip(card, "", "GameFontNormal", 10, -7, card.slot, "TOPLEFT", -8)
+        card.act = anchor(createFs(card, "GameFontHighlightSmall"), "TOPRIGHT", card, -10, -27)
+        card.status = makeClip(card, "", "GameFontDisableSmall", 10, -27, card.act, "TOPLEFT", -8)
+        card.helpBtn = anchor(makeBtn(card, "?", 16, 16, nil, "default"), "TOPLEFT", card, 10, -25)
+        card.helpBtn:Hide()
+        card:Hide()
+        modal.cards[i] = card
+      end
+
+      local extCard = makeCard(modal, 372, 44, 14, -164, PALETTE.bannerBg, PALETTE.stoneBorder)
+      modal.extCard = extCard
+      local extBtn = anchor(
+        makeBtn(extCard, "Wuber Ch", 76, 22, function()
+          local aid = modal.adapterId or "wuber"
+          local res = isFunc(OS.ReadExternalAddonChannel) and OS.ReadExternalAddonChannel(aid) or nil
+          if not isTable(res) then res = { loaded = false, hint = "unavailable" } end
+          local loaded = (not IsSecret(res.loaded)) and res.loaded == true
+          local name = trimNonSecret(res.name)
+          local chName = trimNonSecret(res.channel)
+          local hint = trimNonSecret(res.hint)
+          if name == "" then name = aid == "wyft" and "Wyft" or "Wuber" end
+          local slot = OS.OptNum(res.slot)
+          local chatNum = OS.OptNum(res.chatNum)
+          if (not chatNum or chatNum <= 0) and chName ~= "" and isFunc(OS.GetChannelIdByName) then
+            chatNum = floor(Num(OS.GetChannelIdByName(chName), 0))
+          end
+          local joined = not IsSecret(res.joined) and res.joined or nil
+          local speaking = not IsSecret(res.speaking) and res.speaking or nil
+          local slotStr = (chatNum and chatNum > 0) and ("/" .. floor(chatNum)) or "not joined"
+
+          local uiMsg, chatMsg
+          if loaded and chName ~= "" then
+            local suffix = ((slot and slot > 0) and (" #" .. floor(slot)) or "")
+              .. (speaking == true and " · speaking" or (joined == false and chatNum and chatNum > 0 and " · not joined" or ""))
+              .. (hint ~= "" and (" · " .. hint) or "")
+            uiMsg = "|cff34d399" .. name .. "|r: " .. chName .. " (" .. slotStr .. ")" .. suffix
+            chatMsg = name .. " channel: " .. chName .. " (" .. slotStr .. ")" .. suffix .. "."
+          elseif loaded then
+            local msg = hint ~= "" and hint or (name .. " loaded (no channel)")
+            uiMsg = "|cfff59e0b" .. msg .. "|r"
+            chatMsg = msg .. "."
+          elseif chName ~= "" then
+            local msg = hint ~= "" and hint or (name .. " not loaded")
+            uiMsg = "|cff94a3b8" .. msg .. "|r · " .. chName .. " (" .. slotStr .. ")"
+            chatMsg = msg .. " (" .. chName .. " " .. slotStr .. ")."
+          else
+            local msg = hint ~= "" and hint or (name .. " not loaded")
+            uiMsg = "|cff94a3b8" .. msg .. "|r"
+            chatMsg = msg .. "."
+          end
+          modal._extRes = { aid = aid, text = uiMsg, res = res }
+          modal.extText:SetText(uiMsg)
+          Print(chatMsg)
+        end, "default", "Wuber Ch", "Cross-check external addon."),
+        "RIGHT", extCard, -8, 0
+      )
+      local extText = anchorRel(anchor(createFs(extCard, "GameFontHighlightSmall"), "LEFT", extCard, 10, 0), "RIGHT", extBtn, "LEFT", -8, 0)
+      extText:SetWordWrap(true)
+      extText:SetJustifyH("LEFT")
+      modal.extBtn = extBtn
+      modal.extText = extText
+      extCard:Hide()
+
+      modal.refreshBtn = anchor(
+        makeBtn(modal, "Refresh", 180, 26, function()
+          modal.lastRefreshAt = OS.Now()
+          UI.RefreshChannelsModal()
+        end, "primary", "Refresh", "Refresh channels."),
+        "BOTTOMLEFT", modal, 14, 12
+      )
+      modal.closeBtn = anchor(
+        makeBtn(modal, "Close", 180, 26, function() setShown(modal) end, "default", "Close", "Close channels."),
+        "BOTTOMRIGHT", modal, -14, 12
+      )
+      modal:Hide()
+      UI.channelsModal = modal
+    end
+
+    local modal = UI.channelsModal
+    local aid = trimNonSecret(adapterId):lower()
+    if aid == "" then
+      if modal:IsShown() then
+        modal:Hide()
+        return
+      end
+      aid = modal.adapterId or "wuber"
+    elseif modal:IsShown() and modal.adapterId == aid then
+      modal:Hide()
+      return
+    end
+    if not modal:IsShown() or modal.adapterId ~= aid then modal._extRes = nil end
+    modal.adapterId = aid
+    modal.lastRefreshAt = OS.Now()
+    UI.RefreshChannelsModal()
+    modal:Show()
+  end
+end)()
+
+-- ==== Custom Messages & Tip Threshold Modal ====
+
+;(function()
+  local TOK_RIDER, TOK_DRIVER, TOK_DEST = "{rider}", "{driver}", "{dest}"
+  local TOK_PRICE, TOK_KW, TOK_PAID, TOK_TIP = "{price}", "{kw}", "{paid}", "{tip}"
+
+  local modal
+  local TYPES = {
+    { "ad", "Post Ad", "adText", 180, 1, 0, "Posted to /Services or /General on Post Ad click.", "/Services or /General", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
+    { "whisperBack", "Whisper-Back", "whisperBackText", 180, 1, 0, "Opt-in reply to matching /Services demand (1x/hr).", "/Services auto-reply", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
+    { "invite", "Invite Whisper", "inviteText", 180, 0, 0, "Optional whisper on manual Invite click (blank = OFF).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
+    { "party", "Party Callout", "partyText", 160, 0, 0, "Optional /p callout in summon macro (blank = OFF, <=160 B).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
+    { "driverThanks", "Driver Thanks", "thanksText", 180, 1, 0, "Whispered on Thank click for standard fares.", "After summon / payment", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
+    { "tipThanks", "Tip Thanks", "tipThanksText", 180, 1, 0, "Sent instead of Driver Thanks when tip >= threshold.", "Tip", { TOK_RIDER, TOK_PAID, TOK_TIP, TOK_PRICE, TOK_DEST, TOK_DRIVER } },
+    { "riderThanks", "Rider Thanks", "thanksText", 180, 1, 1, "Whispered to your driver on Thank & Leave click.", "Rider Thank & Leave", { TOK_DRIVER, TOK_DEST, TOK_PRICE } },
+  }
+  local TOKEN_TIPS = {
+    [TOK_RIDER] = "Rider name (e.g. TestRider).",
+    [TOK_DRIVER] = "Your character name.",
+    [TOK_DEST] = "Shift destination (e.g. Orgrimmar).",
+    [TOK_PRICE] = "Agreed price (e.g. 2g or Free).",
+    [TOK_KW] = "Whisper keyword (e.g. summon).",
+    [TOK_PAID] = "Total paid (e.g. 2g 40s).",
+    [TOK_TIP] = "Tip above price (e.g. 40s).",
+  }
+  local TIP_PRESETS = { 0, 10, 20, 50, 100 }
+  local PRESET_X = { 72, 130, 190, 250, 310 }
+  local PRESET_W = { 52, 54, 54, 54, 62 }
+  local TYPE_BY_ID = {}
+  for idx = 1, #TYPES do TYPE_BY_ID[TYPES[idx][1]] = TYPES[idx] end
+
+  -- Transactional draft tracking state (never persisted to DB until Save click).
+  local suppressEdit, suppressTip, trackedCursor, knownBoxText
+  local savedSnapshot, savedTipPct, focusedTipPct, maxFlash, previewIsTip
+
+  local function getDefaultText(spec)
+    local defs = OS.DEFAULTS
+    local bucket = defs and (spec[6] == 1 and defs.rider or defs.driver)
+    return Str(bucket and bucket[spec[3]], "")
+  end
+
+  local function cleanString(val, maxBytes)
+    return (not IsSecret(val) and type(val) == "string") and Sanitize(val, maxBytes) or ""
+  end
+
+  local function readSavedText(spec)
+    EnsureDB()
+    local raw = (spec[6] == 1 and OS.db.rider or getDriverDb())[spec[3]]
+    local cleaned = cleanString(raw, spec[4])
+    return (cleaned == "" and spec[5] == 1) and getDefaultText(spec) or cleaned
+  end
+
+  local function readSavedTipPct()
+    EnsureDB()
+    return OS.ClampTipPct(getDriverDb() and getDriverDb().tipThresholdPct)
+  end
+
+  local function readEditText()
+    local raw = modal and modal.editBox:GetText()
+    return (not IsSecret(raw) and type(raw) == "string") and raw or ""
+  end
+
+  local function setEditText(text, cursorPos)
+    local box = modal and modal.editBox
+    if not box then return end
+    suppressEdit = true
+    box:SetText(text)
+    suppressEdit = nil
+    local pos = cursorPos ~= nil and max(0, min(#text, floor(cursorPos))) or #text
+    if isFunc(box.SetCursorPosition) then pcall(box.SetCursorPosition, box, pos) end
+    modal._lastCursor = pos
+    trackedCursor = pos
+    knownBoxText = text
+  end
+
+  local function setTipBoxValue(pct)
+    if modal then
+      suppressTip = true
+      modal.tipPctBox:SetText(tostring(pct))
+      suppressTip = nil
+    end
+  end
+
+  local function blurInputsSafely()
+    if not modal then return end
+    modal.editBox._osEsc = true
+    modal.tipPctBox._osEsc = true
+    clearFocusAll({ modal.editBox, modal.tipPctBox })
+    modal.editBox._osEsc = nil
+    modal.tipPctBox._osEsc = nil
+  end
+
+  local function captureCursor()
+    local box = modal and modal.editBox
+    if not box then return end
+    local text, pos = readEditText(), nil
+    if isFunc(box.GetCursorPosition) then
+      local ok, cur = pcall(box.GetCursorPosition, box)
+      local n = ok and OS.OptNum(cur)
+      if n ~= nil then pos = max(0, min(#text, floor(n))) end
+    end
+    pos = pos or #text
+    modal._lastCursor = pos
+    trackedCursor = pos
+    knownBoxText = text
+  end
+
+  local function flushActiveDraft()
+    if modal and modal._drafts then
+      modal._drafts[modal._activeId or "ad"] = readEditText()
+    end
+  end
+
+  local function flushTipPctInput()
+    if not modal then return end
+    local raw = modal.tipPctBox:GetText()
+    local parsed = OS.OptNum(not IsSecret(raw) and Str(raw, "") or nil)
+    if parsed ~= nil then
+      modal._draftTipPct = max(0, min(500, floor(parsed + 0.5)))
+    elseif modal._draftTipPct == nil then
+      modal._draftTipPct = readSavedTipPct()
+    end
+    focusedTipPct = modal._draftTipPct
+    setTipBoxValue(modal._draftTipPct)
+  end
+
+  local function refreshEditorVisuals()
+    local drafts = modal and modal._drafts
+    if not drafts then return end
+    EnsureDB()
+    local activeSpec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
+    local draftTip = modal._draftTipPct ~= nil and modal._draftTipPct or readSavedTipPct()
+    local savedTip = readSavedTipPct()
+
+    for idx = 1, #TYPES do
+      local spec = TYPES[idx]
+      local btn = modal.menuBtns[idx]
+      local isSel = (spec[1] == activeSpec[1])
+      if btn._osSel ~= isSel then
+        btn._osSel = isSel
+        UITheme.ApplyCard(btn, isSel)
+      end
+      local rawDraft = drafts[spec[1]] or ""
+      local saved = readSavedText(spec)
+      local normDraft = Sanitize(rawDraft, spec[4])
+      if normDraft == "" and spec[5] == 1 then normDraft = getDefaultText(spec) end
+      local isDirty = (normDraft ~= saved) or (spec[1] == "tipThanks" and draftTip ~= savedTip)
+      local titleTxt = (isSel and "|cfffef08a" or "|cfff8fafc") .. idx .. ". " .. spec[2]
+        .. (isDirty and " |cfffbbf24*|r" or "") .. "|r"
+      if btn._lt ~= titleTxt then
+        btn._lt = titleTxt
+        btn.text:SetText(titleTxt)
+      end
+      local metaTxt
+      if spec[5] == 0 then
+        metaTxt = normDraft ~= "" and "|cff34d399Optional · ON|r" or "|cff94a3b8Optional · Off|r"
+      elseif spec[1] == "tipThanks" then
+        metaTxt = draftTip > 0 and ("|cfffbbf24Tip >= +" .. draftTip .. "%|r") or "|cfffbbf24Any tip (>0c)|r"
+      else
+        metaTxt = "|cff94a3b8" .. spec[8] .. "|r"
+      end
+      if btn._lm ~= metaTxt then
+        btn._lm = metaTxt
+        btn.meta:SetText(metaTxt)
+      end
+    end
+
+    for idx = 1, 5 do
+      ApplyButtonStyle(modal.tipPresetBtns[idx], draftTip == TIP_PRESETS[idx] and "gold" or "subtle")
+    end
+
+    local activeRaw = drafts[activeSpec[1]] or ""
+    local activeClean = Sanitize(activeRaw, activeSpec[4])
+    local byteLen = #activeRaw
+    if not maxFlash then
+      modal.charCount:SetText((byteLen > activeSpec[4] and "|cfffb7185" or "|cff94a3b8") .. byteLen .. " / " .. activeSpec[4] .. " B|r")
+    end
+
+    local ddb = getDriverDb()
+    local playerName = OS.PlayerName()
+    local dest = cleanString(ddb and ddb.dest, 40)
+    local kw = cleanString(ddb and ddb.whisperKeyword, 20)
+    local basePrice = max(0, floor(Num(ddb and ddb.price, 0)))
+    if playerName == "" or playerName == "Unknown" then playerName = "YourName" end
+    if dest == "" then dest = "Orgrimmar" end
+    if kw == "" then kw = "summon" end
+
+    local samplePrice, samplePaid, sampleTip, sampleHdr
+    if activeSpec[1] == "tipThanks" then
+      if basePrice == 0 then
+        samplePrice, sampleTip, samplePaid = "Free", 5000, 5000
+        sampleHdr = "Example: +50s on Free"
+      else
+        samplePrice = basePrice
+        sampleTip = draftTip == 0 and 1000 or floor((basePrice * draftTip + 99) / 100)
+        samplePaid = basePrice + sampleTip
+        sampleHdr = "Example: +" .. FormatMoney(sampleTip, "0c") .. " on " .. FormatMoney(basePrice, "0c")
+      end
+    else
+      samplePrice = (basePrice == 0 and ddb and ddb.acceptQuickRides) and "Free" or (basePrice > 0 and basePrice or 20000)
+      samplePaid, sampleTip = 0, 0
+      sampleHdr = "Sample: " .. dest .. " · " .. (type(samplePrice) == "string" and samplePrice or FormatMoney(samplePrice, "0c"))
+    end
+    modal.previewSample:SetText(sampleHdr)
+
+    if activeClean == "" and activeSpec[5] == 0 then
+      modal.previewText:SetText("|cff94a3b8(Disabled — blank text sends no message)|r")
+      modal.previewNote:SetText("0 B · Optional message is OFF")
+    else
+      local vars = {
+        rider = "TestRider",
+        driver = playerName,
+        dest = dest,
+        price = samplePrice,
+        kw = kw,
+        paid = samplePaid,
+        tip = sampleTip,
+      }
+      local rendered = OS.FormatTemplate((activeClean == "" and activeSpec[5] == 1) and getDefaultText(activeSpec) or activeClean, vars, 200)
+      if rendered == "" and activeSpec[5] == 1 then
+        rendered = OS.FormatTemplate(getDefaultText(activeSpec), vars, 200)
+      end
+      modal.previewText:SetText(rendered)
+
+      local renderedLen, id = #rendered, activeSpec[1]
+      local trimWarn = renderedLen > (id == "party" and 150 or 156)
+        and " · |cfff59e0bMacro >255 B (trims on long names)|r" or ""
+      local blankNotice = activeClean == "" and "|cfffbbf24Blank -> restores default on Save|r" or nil
+      if id == "tipThanks" then
+        local triggerInfo = blankNotice
+          or (basePrice == 0 and "Triggers on any tip (>0c) on Free"
+            or (draftTip == 0 and ("Triggers on any tip over " .. FormatMoney(basePrice, "0c") .. " (> 0%)")
+              or ("Triggers at " .. FormatMoney(samplePaid, "0c") .. " (+" .. draftTip .. "% over " .. FormatMoney(basePrice, "0c") .. ")")))
+        modal.previewNote:SetText(triggerInfo .. " · " .. renderedLen .. " B" .. trimWarn)
+      elseif id == "driverThanks" then
+        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Whisper · ") .. renderedLen .. " B" .. trimWarn)
+      elseif id == "party" then
+        modal.previewNote:SetText("Macro /p line · " .. renderedLen .. " B" .. trimWarn)
+      else
+        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Preview · ") .. renderedLen .. " B / 200 B")
+      end
+    end
+  end
+
+  local function initDrafts()
+    local drafts, snap = {}, {}
+    modal._drafts = drafts
+    savedSnapshot = snap
+    for idx = 1, #TYPES do
+      local spec = TYPES[idx]
+      local val = readSavedText(spec)
+      drafts[spec[1]] = val
+      snap[spec[1]] = val
+    end
+    local tipPct = readSavedTipPct()
+    modal._draftTipPct = tipPct
+    savedTipPct = tipPct
+    focusedTipPct = tipPct
+    setTipBoxValue(tipPct)
+  end
+
+  local function selectType(typeId, skipFlush)
+    if not modal then return end
+    if not modal._drafts then initDrafts() end
+    if not skipFlush and modal._activeId then
+      flushActiveDraft()
+      if modal._activeId == "tipThanks" then flushTipPctInput() end
+      blurInputsSafely()
+    end
+    local spec = TYPE_BY_ID[typeId] or TYPES[1]
+    modal._activeId = spec[1]
+    maxFlash = nil
+    modal.editorTitle:SetText("|cfffef08a" .. spec[2] .. "|r")
+    modal.editorWhen:SetText("|cff94a3b8" .. spec[7] .. "|r")
+    setEditText(modal._drafts[spec[1]] or "")
+
+    for idx = 1, 6 do
+      local chip = modal.chipBtns[idx]
+      local tok = spec[9][idx]
+      if tok then
+        chip._tok = tok
+        if chip._osLastLbl ~= tok then
+          chip._osLastLbl = tok
+          chip.text:SetText(tok)
+        end
+        chip._osTipTitle = "Insert " .. tok
+        chip._osTipBody = TOKEN_TIPS[tok] or tok
+        setShown(chip, true)
+      else
+        chip._tok = nil
+        setShown(chip, false)
+      end
+    end
+
+    local isTip = (spec[1] == "tipThanks")
+    setShown(modal.tipCard, isTip)
+    if isTip then setTipBoxValue(modal._draftTipPct) end
+    if previewIsTip ~= isTip then
+      previewIsTip = isTip
+      modal.previewCard:SetSize(392, isTip and 136 or 200)
+      repoint(modal.previewCard, "TOPLEFT", modal.editorCard, 12, isTip and -266 or -202)
+      modal.previewBubble:SetSize(372, isTip and 74 or 138)
+      repoint(modal.previewNote, "TOPLEFT", modal.previewCard, 10, isTip and -106 or -170)
+      anchor(modal.previewNote, "TOPRIGHT", modal.previewCard, -10, isTip and -106 or -170)
+    end
+    refreshEditorVisuals()
+  end
+
+  local function setDraftTipPct(pct)
+    if not modal then return end
+    if not modal._drafts then initDrafts() end
+    local clamped = OS.ClampTipPct(pct)
+    modal._draftTipPct = clamped
+    focusedTipPct = clamped
+    setTipBoxValue(clamped)
+    refreshEditorVisuals()
+  end
+
+  local function insertTokenChip(tok)
+    if not modal or not tok then return end
+    if not modal._drafts then initDrafts() end
+    local spec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
+    local box = modal.editBox
+    local text = readEditText()
+    if (#text + #tok) > spec[4] then
+      maxFlash = true
+      modal.charCount:SetText("|cfffb7185" .. #text .. " / " .. spec[4] .. " B (max)|r")
+      return
+    end
+    maxFlash = nil
+
+    local pos
+    if modal._lastCursor ~= nil and (text == knownBoxText or modal._lastCursor ~= trackedCursor) then
+      pos = max(0, min(#text, floor(Num(modal._lastCursor, #text))))
+    elseif isFunc(box.GetCursorPosition) then
+      local ok, cur = pcall(box.GetCursorPosition, box)
+      local n = ok and OS.OptNum(cur)
+      pos = n ~= nil and max(0, min(#text, floor(n))) or #text
+    else
+      pos = #text
+    end
+
+    if isFunc(box.SetFocus) then pcall(box.SetFocus, box) end
+    local inserted
+    if isFunc(box.Insert) then
+      if isFunc(box.SetCursorPosition) then pcall(box.SetCursorPosition, box, pos) end
+      if pcall(box.Insert, box, tok) then
+        local updated = readEditText()
+        if updated ~= text then
+          text, inserted = updated, true
+          if isFunc(box.GetCursorPosition) then
+            local ok, cur = pcall(box.GetCursorPosition, box)
+            local n = ok and OS.OptNum(cur)
+            pos = n ~= nil and max(0, min(#text, floor(n))) or (pos + #tok)
+          else
+            pos = pos + #tok
+          end
+          modal._lastCursor = pos
+          trackedCursor = pos
+          knownBoxText = text
+        end
+      end
+    end
+    if not inserted then
+      text = text:sub(1, pos) .. tok .. text:sub(pos + 1)
+      setEditText(text, pos + #tok)
+    end
+    modal._drafts[spec[1]] = text
+    refreshEditorVisuals()
+  end
+
+  local function discardDrafts()
+    if not modal then return end
+    blurInputsSafely()
+    modal._drafts = nil
+    modal._draftTipPct = nil
+    savedSnapshot = nil
+    focusedTipPct = nil
+    maxFlash = nil
+  end
+
+  function UI.RefreshMessagesModal()
+    if not modal or not modal:IsShown() then return end
+    EnsureDB()
+    local drafts = modal._drafts
+    if not drafts then
+      initDrafts()
+      selectType(modal._activeId or "ad", true)
+      return
+    end
+    local activeId = modal._activeId or "ad"
+    local editing = hasFocusSafe(modal.editBox)
+    if editing then flushActiveDraft() end
+    -- Preserve dirty user drafts when DB updates externally; sync only unmodified entries.
+    for idx = 1, #TYPES do
+      local spec = TYPES[idx]
+      local saved = readSavedText(spec)
+      if drafts[spec[1]] == savedSnapshot[spec[1]] and (spec[1] ~= activeId or not editing) then
+        drafts[spec[1]] = saved
+      end
+      savedSnapshot[spec[1]] = saved
+    end
+    local savedTip = readSavedTipPct()
+    if modal._draftTipPct == savedTipPct and not hasFocusSafe(modal.tipPctBox) then
+      modal._draftTipPct = savedTip
+      focusedTipPct = savedTip
+      setTipBoxValue(savedTip)
+    end
+    savedTipPct = savedTip
+    local activeSpec = TYPE_BY_ID[activeId] or TYPES[1]
+    if not editing and readEditText() ~= (drafts[activeSpec[1]] or "") then
+      setEditText(drafts[activeSpec[1]] or "")
+    end
+    refreshEditorVisuals()
+  end
+
+  local function makeMsgInput(parent, w, h, x, y, inset, multi)
+    local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
+    box:SetSize(w, h)
+    anchor(box, "TOPLEFT", parent, x, y)
+    box:SetAutoFocus(false)
+    if multi then box:SetMultiLine(true) end
+    box:SetFontObject("ChatFontNormal")
+    box:SetTextInsets(inset, inset, multi and 6 or 2, multi and 6 or 2)
+    PaintBackdrop(box, PALETTE.inputBg, PALETTE.stoneBorder)
+    return box
+  end
+
+  local function onEditTextChanged()
+    if suppressEdit then return end
+    maxFlash = nil
+    local text = readEditText()
+    if text:find("[\r\n]") then
+      setEditText(text:gsub("[\r\n]+", " "))
+    else
+      captureCursor()
+    end
+    flushActiveDraft()
+    refreshEditorVisuals()
+  end
+
+  local function onEditEnterPressed(self)
+    flushActiveDraft()
+    self._osEsc = true
+    self:ClearFocus()
+    self._osEsc = nil
+    refreshEditorVisuals()
+  end
+
+  local function onEditFocusLost(self)
+    if self._osEsc then
+      self._osEsc = nil
+      return
+    end
+    if readEditText() ~= knownBoxText then captureCursor() end
+    flushActiveDraft()
+    refreshEditorVisuals()
+  end
+
+  local function onEditEscapePressed(self)
+    self._osEsc = true
+    self:ClearFocus()
+    self._osEsc = nil
+    if modal._drafts then
+      local spec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
+      local saved = readSavedText(spec)
+      modal._drafts[spec[1]] = saved
+      maxFlash = nil
+      setEditText(saved)
+      refreshEditorVisuals()
+    end
+  end
+
+  local function onChipClick(self)
+    insertTokenChip(self._tok)
+  end
+
+  local function onChipMouseDown()
+    if modal and hasFocusSafe(modal.editBox) then captureCursor() end
+  end
+
+  local function onTipMinusClick()
+    flushTipPctInput()
+    setDraftTipPct(modal._draftTipPct - 5)
+  end
+
+  local function onTipPlusClick()
+    flushTipPctInput()
+    setDraftTipPct(modal._draftTipPct + 5)
+  end
+
+  local function onTipFocusGained()
+    if modal._draftTipPct ~= nil then focusedTipPct = modal._draftTipPct end
+  end
+
+  local function onTipTextChanged(self)
+    if suppressTip then return end
+    local raw = self:GetText()
+    local parsed = OS.OptNum(not IsSecret(raw) and Str(raw, "") or nil)
+    if parsed ~= nil then
+      modal._draftTipPct = max(0, min(500, floor(parsed + 0.5)))
+      refreshEditorVisuals()
+    end
+  end
+
+  local function onTipEnterPressed(self)
+    flushTipPctInput()
+    self._osEsc = true
+    self:ClearFocus()
+    self._osEsc = nil
+    refreshEditorVisuals()
+  end
+
+  local function onTipFocusLost(self)
+    if self._osEsc then
+      self._osEsc = nil
+      return
+    end
+    flushTipPctInput()
+    refreshEditorVisuals()
+  end
+
+  local function onTipEscapePressed(self)
+    self._osEsc = true
+    self:ClearFocus()
+    self._osEsc = nil
+    local revert = focusedTipPct ~= nil and focusedTipPct or readSavedTipPct()
+    modal._draftTipPct = revert
+    setTipBoxValue(revert)
+    refreshEditorVisuals()
+  end
+
+  local function onSaveClick()
+    if not modal._drafts then initDrafts() end
+    flushActiveDraft()
+    -- Flush un-blurred tip threshold input before writing DB.
+    if modal._activeId == "tipThanks" then flushTipPctInput() end
+    blurInputsSafely()
+    EnsureDB()
+    local drafts = modal._drafts
+    for idx = 1, #TYPES do
+      local spec = TYPES[idx]
+      local clean = Sanitize(drafts[spec[1]], spec[4])
+      if clean == "" and spec[5] == 1 then clean = getDefaultText(spec) end
+      (spec[6] == 1 and OS.db.rider or getDriverDb())[spec[3]] = clean
+      drafts[spec[1]] = clean
+      savedSnapshot[spec[1]] = clean
+    end
+    local tipPct = OS.ClampTipPct(modal._draftTipPct)
+    getDriverDb().tipThresholdPct = tipPct
+    modal._draftTipPct = tipPct
+    savedTipPct = tipPct
+    focusedTipPct = tipPct
+    maxFlash = nil
+    setEditText(drafts[modal._activeId or "ad"] or "")
+    setTipBoxValue(tipPct)
+    UI.SyncCastButton()
+    UI.RefreshSettings()
+    refreshEditorVisuals()
+    Print("Custom messages saved.")
+  end
+
+  local function onResetMsgClick()
+    if not modal._drafts then initDrafts() end
+    blurInputsSafely()
+    -- Keep tip threshold decoupled when resetting only the active message draft.
+    if modal._activeId == "tipThanks" then setTipBoxValue(modal._draftTipPct) end
+    local spec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
+    local def = getDefaultText(spec)
+    modal._drafts[spec[1]] = def
+    maxFlash = nil
+    setEditText(def)
+    refreshEditorVisuals()
+    Print("Reset " .. spec[2] .. " draft to default.")
+  end
+
+  local function onResetAllClick()
+    if not modal._drafts then initDrafts() end
+    blurInputsSafely()
+    local drafts = modal._drafts
+    for idx = 1, #TYPES do
+      local spec = TYPES[idx]
+      drafts[spec[1]] = getDefaultText(spec)
+    end
+    modal._draftTipPct = 20
+    focusedTipPct = 20
+    maxFlash = nil
+    setEditText(drafts[modal._activeId or "ad"] or "")
+    setTipBoxValue(20)
+    refreshEditorVisuals()
+    Print("Reset all message drafts to defaults.")
+  end
+
+  local function onCloseClick()
+    discardDrafts()
+    setShown(modal)
+  end
+
+  local function selectTypePublic(id)
+    selectType(id)
+  end
+
+  local function wireEditorBox(editorCard)
+    local editBox = makeMsgInput(editorCard, 392, 86, 12, -42, 6, true)
+    editBox:SetScript("OnCursorChanged", captureCursor)
+    editBox:SetScript("OnTextChanged", onEditTextChanged)
+    editBox:SetScript("OnEnterPressed", onEditEnterPressed)
+    editBox:SetScript("OnEditFocusLost", onEditFocusLost)
+    editBox:SetScript("OnEscapePressed", onEditEscapePressed)
+
+    modal.editBox = editBox
+    modal.chipsLabel = makeClip(editorCard, "Insert Placeholder (1-click):", "GameFontDisableSmall", 12, -134, nil, nil, -12)
+    modal.chipBtns = {}
+    for idx = 1, 6 do
+      local chip = anchor(
+        makeBtn(editorCard, "", 94, 21, onChipClick, "default"),
+        "TOPLEFT", editorCard, 12 + ((idx - 1) % 4) * 99, idx <= 4 and -150 or -175
+      )
+      if chip.HookScript then chip:HookScript("OnMouseDown", onChipMouseDown) end
+      chip:Hide()
+      modal.chipBtns[idx] = chip
+    end
+  end
+
+  local function wireTipCard(editorCard)
+    local tipCard = makeCard(editorCard, 392, 58, 12, -202, PALETTE.cardSubBg, PALETTE.goldBorder)
+    makeClip(tipCard, "Tip Threshold:", "GameFontHighlightSmall", 10, -10, nil, nil, -220)
+    modal.tipMinusBtn = anchor(
+      makeBtn(tipCard, "-5%", 38, 20, onTipMinusClick, "default", "-5%", "Decrease by 5%."),
+      "TOPLEFT", tipCard, 178, -6
+    )
+
+    local tipPctBox = makeMsgInput(tipCard, 44, 20, 222, -6, 4)
+    tipPctBox:SetScript("OnEditFocusGained", onTipFocusGained)
+    tipPctBox:SetScript("OnTextChanged", onTipTextChanged)
+    tipPctBox:SetScript("OnEnterPressed", onTipEnterPressed)
+    tipPctBox:SetScript("OnEditFocusLost", onTipFocusLost)
+    tipPctBox:SetScript("OnEscapePressed", onTipEscapePressed)
+    modal.tipPctBox = tipPctBox
+
+    makeClip(tipCard, "%", "GameFontHighlightSmall", 269, -10, nil, nil, -108)
+    modal.tipPlusBtn = anchor(
+      makeBtn(tipCard, "+5%", 38, 20, onTipPlusClick, "default", "+5%", "Increase by 5%."),
+      "TOPLEFT", tipCard, 288, -6
+    )
+    makeClip(tipCard, "0-500%", "GameFontDisableSmall", 332, -10, nil, nil, -8)
+    makeClip(tipCard, "Presets:", "GameFontDisableSmall", 10, -36, nil, nil, -326)
+    modal.tipPresetBtns = {}
+    for idx = 1, 5 do
+      local pct = TIP_PRESETS[idx]
+      modal.tipPresetBtns[idx] = anchor(
+        makeBtn(tipCard, pct .. "%", PRESET_W[idx], 20, function() setDraftTipPct(pct) end, "subtle", pct .. "%", "Set tip threshold to " .. pct .. "%."),
+        "TOPLEFT", tipCard, PRESET_X[idx], -32
+      )
+    end
+    tipCard:Hide()
+    modal.tipCard = tipCard
+  end
+
+  local function wireFooterBtns()
+    modal.saveBtn = anchor(
+      makeBtn(modal, "Save", 144, 26, onSaveClick, "primary", "Save", "Save all messages and tip threshold."),
+      "BOTTOMLEFT", modal, 14, 12
+    )
+    modal.resetMsgBtn = anchorRel(
+      makeBtn(modal, "Reset Message", 144, 26, onResetMsgClick, "subtle", "Reset Message", "Reset active message draft to default."),
+      "LEFT", modal.saveBtn, "RIGHT", 8, 0
+    )
+    modal.resetBtn = anchorRel(
+      makeBtn(modal, "Reset All", 144, 26, onResetAllClick, "subtle", "Reset All", "Reset all 7 drafts and tip % to defaults."),
+      "LEFT", modal.resetMsgBtn, "RIGHT", 8, 0
+    )
+    modal.closeBtn = anchor(
+      makeBtn(modal, "Close", 152, 26, onCloseClick, "default", "Close", "Discard unsaved changes and close."),
+      "BOTTOMRIGHT", modal, -14, 12
+    )
+    hookOnHide(modal, discardDrafts)
+    modal.SelectMessageType = selectTypePublic
+  end
+
+  function UI.ToggleMessagesModal()
+    if not modal then
+      if not isFunc(CreateFrame) then return end
+      modal = createModalFrame("OpenSummonMessagesModal", 640, 510)
+      addSpecialFrame("OpenSummonMessagesModal")
+      modal.titleText = makeClip(modal, "|cfff8fafcCustom Messages|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+      modal.subText = makeClip(
+        modal,
+        "|cff94a3b8Select a message type on the left to customize templates, chips & tips.|r",
+        "GameFontDisableSmall", 14, -32, nil, nil, -14
+      )
+
+      local menuCard = makeCard(modal, 188, 414, 14, -52)
+      local editorCard = makeCard(modal, 416, 414, 210, -52)
+      modal.menuCard = menuCard
+      modal.editorCard = editorCard
+      modal.cards = { menuCard, editorCard }
+      modal.menuBtns = {}
+      makeClip(menuCard, "|cffc084fcMessage Types|r", "GameFontNormalSmall", 10, -8, nil, nil, -10)
+
+      for idx = 1, #TYPES do
+        local spec = TYPES[idx]
+        local btn = CreateFrame("Button", nil, menuCard, "BackdropTemplate")
+        btn:SetSize(168, 50)
+        anchor(btn, "TOPLEFT", menuCard, 10, -24 - (idx - 1) * 55)
+        UITheme.ApplyCard(btn, false)
+        btn._osSel = false
+        btn.msgId = spec[1]
+        btn.text = makeClip(btn, "", "GameFontHighlightSmall", 8, -8, nil, nil, -8)
+        btn.meta = makeClip(btn, "", "GameFontDisableSmall", 8, -26, nil, nil, -8)
+        btn:SetScript("OnClick", function() selectType(spec[1]) end)
+        attachTooltip(btn, spec[2], spec[7])
+        modal.menuBtns[idx] = btn
+      end
+
+      modal.editorTitle = makeClip(editorCard, "", "GameFontNormal", 12, -10, nil, nil, -138)
+      modal.charCount = makeClip(editorCard, "", "GameFontDisableSmall", 286, -11, nil, nil, -12)
+      modal.charCount:SetJustifyH("RIGHT")
+      modal.editorWhen = makeClip(editorCard, "", "GameFontDisableSmall", 12, -26, nil, nil, -12)
+
+      wireEditorBox(editorCard)
+      wireTipCard(editorCard)
+
+      local previewCard = makeCard(editorCard, 392, 200, 12, -202, PALETTE.cardSubBg, PALETTE.stoneBorder)
+      modal.previewHdr = makeClip(previewCard, "|cffc084fcLive Preview|r", "GameFontNormalSmall", 10, -8, nil, nil, -260)
+      modal.previewSample = makeClip(previewCard, "", "GameFontDisableSmall", 138, -8, nil, nil, -10)
+      modal.previewSample:SetJustifyH("RIGHT")
+      local previewBubble = makeCard(previewCard, 372, 138, 10, -26, PALETTE.inputBg, PALETTE.btnBorder)
+      modal.previewText = makeClip(previewBubble, "", "GameFontHighlightSmall", 10, -8, nil, nil, -10, true)
+      modal.previewNote = makeClip(previewCard, "", "GameFontDisableSmall", 10, -170, nil, nil, -10)
+      modal.previewCard = previewCard
+      modal.previewBubble = previewBubble
+      previewIsTip = false
+
+      wireFooterBtns()
+      modal:Hide()
+      UI.messagesModal = modal
+    end
+
+    if modal:IsShown() then
+      modal:Hide()
+    else
+      initDrafts()
+      selectType(modal._activeId or "ad", true)
+      modal:Show()
+    end
+  end
+end)()
+
+-- ==== Competition Prices Modal ====
+
+local syncCompRefreshBtn
+;(function()
+  local modal
+  local priceBuf, driverBuf = {}, {}
+
+  local function formatFreePrice(copper)
+    return copper <= 0 and "FREE" or FormatMoney(copper)
+  end
+
+  syncCompRefreshBtn = function()
+    if not modal or not modal.refreshBtn then return end
+    local cd = AdapterHost.PingCooldownRemaining and AdapterHost.PingCooldownRemaining() or 0
+    local txt = cd > 0 and ("Refresh " .. cd .. "s") or "Refresh"
+    if modal.refreshBtn._osLastTxt ~= txt then
+      modal.refreshBtn._osLastTxt = txt
+      modal.refreshBtn.text:SetText(txt)
+    end
+  end
+
+  function UI.RefreshCompetitionModal()
+    if not modal then return end
+    EnsureDB()
+    syncCompRefreshBtn()
+
+    local ddb = getDriverDb() or EMPTY
+    local shift = (Driver and Driver.state ~= "closed" and isFunc(Driver.GetShift)) and Driver.GetShift() or nil
+    local rawDest = shift and shift.dest or ddb.dest
+    local dest = (not IsSecret(rawDest) and type(rawDest) == "string") and Sanitize(rawDest, 40) or ""
+    if dest == "" then dest = "Orgrimmar" end
+
+    local wlOn = ddb.warlockEnabled ~= false and OS.IsQuickRideEligible()
+    local mageOn = ddb.mageScrollEnabled == true
+    local mageOnly = not wlOn and mageOn
+    local filterMode = UI.compFilterMode == "all" and "all" or "dest"
+    if modal._lf ~= filterMode then
+      modal._lf = filterMode
+      ApplyButtonStyle(modal.destFilterBtn, filterMode == "dest" and "tabActive" or "default")
+      ApplyButtonStyle(modal.allFilterBtn, filterMode == "all" and "tabActive" or "default")
+    end
+
+    local rawDrivers = AdapterHost.GetDrivers(filterMode == "all" and "" or dest, false, mageOnly and "mage" or true) or EMPTY
+    local count = 0
+    for idx = 1, #rawDrivers do
+      local drv = rawDrivers[idx]
+      if isTable(drv) and not IsSecret(drv) then
+        local selfCheck = Str(drv.rawName, "")
+        if selfCheck == "" then selfCheck = Str(drv.name, "") end
+        if selfCheck == "" then selfCheck = Str(drv.key, "") end
+        if not OS.IsSelf(selfCheck) then
+          count = count + 1
+          driverBuf[count] = drv
+        end
+      end
+    end
+    for idx = count + 1, #driverBuf do driverBuf[idx] = nil end
+
+    local mySumPrice = max(0, floor(Num(shift and shift.price or ddb.price, 0)))
+    local myMagePrice = max(0, floor(Num(shift and shift.magePrice or ddb.mageScrollPrice, 0)))
+    local myPrice = mageOnly and myMagePrice or (wlOn and mySumPrice or (mageOn and myMagePrice or 0))
+    local hasMyPrice = mageOnly or wlOn or mageOn
+
+    local openCount, cheaperCount = 0, 0
+    for idx = 1, count do
+      local drv = driverBuf[idx]
+      local state = Str(drv.state, "")
+      local seats = OS.OptNum(drv.seats)
+      if state == "open" and (seats == nil or seats > 0) then
+        local listedPrice
+        if mageOnly then
+          if drv.mageScroll == true then
+            listedPrice = max(0, floor(Num(drv.magePrice, 0)))
+          end
+        elseif drv.warlockOpen ~= false then
+          local p = max(0, floor(Num(drv.price, 0)))
+          if p > 0 or (p == 0 and not drv.readOnly and (drv.quickRide == true or Str(drv.adapterId, "") == "wyft")) then
+            listedPrice = p
+          end
+        end
+        if listedPrice ~= nil then
+          openCount = openCount + 1
+          priceBuf[openCount] = listedPrice
+          if hasMyPrice and myPrice > 0 and listedPrice < myPrice then
+            cheaperCount = cheaperCount + 1
+          end
+        end
+      end
+    end
+    for idx = openCount + 1, #priceBuf do priceBuf[idx] = nil end
+    if openCount > 1 then table.sort(priceBuf) end
+
+    local shiftBadge = (Driver and Driver.state == "open") and "|cff34d399OPEN|r"
+      or ((Driver and Driver.state == "paused") and "|cfffbbf24PAUSED|r" or "|cff94a3b8SETUP|r")
+    modal.yourPriceText:SetText(
+      "You (" .. shiftBadge .. "): |cfff8fafc" .. TruncUtf8(dest, 16) .. "|r · SUM "
+        .. (wlOn and ("|cfffef08a" .. FormatMoney(mySumPrice, ddb.acceptQuickRides == true and "Free" or nil) .. "|r") or "|cff94a3b8OFF|r")
+        .. (mageOn and (" · MSS |cff38bdf8" .. formatFreePrice(myMagePrice) .. "|r") or "")
+    )
+
+    if count == 0 then
+      modal.marketText:SetText("Market (0 open / 0): No competing drivers found.")
+    elseif openCount == 0 then
+      modal.marketText:SetText("Market (0 open / " .. count .. "): No priced open listings.")
+    else
+      local low = priceBuf[1]
+      local high = priceBuf[openCount]
+      local med = openCount % 2 == 1
+        and priceBuf[(openCount + 1) / 2]
+        or floor((priceBuf[openCount / 2] + priceBuf[openCount / 2 + 1]) / 2)
+      modal.marketText:SetText(
+        "Market (" .. openCount .. " open / " .. count .. "): Low " .. formatFreePrice(low)
+          .. " · Med " .. formatFreePrice(med) .. " · High " .. formatFreePrice(high)
+          .. ((hasMyPrice and myPrice > 0)
+            and (cheaperCount == 0 and " · |cff34d399Lowest|r" or (" · |cfffbbf24" .. cheaperCount .. " cheaper|r"))
+            or "")
+      )
+    end
+
+    modal.countLabel:SetText(count .. (count == 1 and " driver" or " drivers") .. " · " .. openCount .. " open")
+    UI.compScrollOffset = min(max(0, UI.compScrollOffset or 0), max(0, count - 8))
+    local rowWidth = (modal.compScroll and modal.compScroll:Update(UI.compScrollOffset, 8, count)) and 420 or 432
+    setShown(modal.listFrame, count > 0)
+    setShown(modal.emptyLabel, count == 0)
+    if count == 0 then
+      modal.emptyLabel:SetText(
+        filterMode == "dest"
+          and ("No other drivers heard for " .. TruncUtf8(dest, 24) .. ". Click All or Refresh.")
+          or "No other drivers heard yet. Click Refresh."
+      )
+    end
+
+    for idx = 1, 8 do
+      local row, drv = modal.rows[idx], driverBuf[UI.compScrollOffset + idx]
+      if drv then
+        if row._lw ~= rowWidth then
+          row._lw = rowWidth
+          row:SetWidth(rowWidth)
+        end
+        row.driver = drv
+        local name = Sanitize(Str(drv.name, ""), 32)
+        if name == "" then name = Sanitize(Str(drv.key, "?"), 32) end
+        local drvDest = Sanitize(Str(drv.dest, ""), 32)
+        local st = Str(drv.state, "?")
+        local seats = OS.OptNum(drv.seats)
+        local qLen = max(0, floor(Num(drv.queue, 0)))
+        local sumPrice = max(0, floor(Num(drv.price, 0)))
+        local magePrice = max(0, floor(Num(drv.magePrice, 0)))
+
+        local priceTxt
+        if mageOnly or (drv.warlockOpen == false and drv.mageScroll == true) then
+          priceTxt = "|cff38bdf8MSS|r " .. formatFreePrice(magePrice)
+        else
+          local freeLbl = (drv.quickRide == true or (not drv.readOnly and Str(drv.adapterId, "") == "wyft")) and "Free" or nil
+          priceTxt = FormatMoney(sumPrice, freeLbl)
+            .. (drv.quickRide == true and " |cfffbbf24QR|r" or "")
+            .. (drv.mageScroll == true and " |cff38bdf8+M|r" or "")
+        end
+
+        local statusTxt
+        if st == "open" and seats ~= nil and seats <= 0 then
+          statusTxt = "|cfffb7185FULL|r"
+        elseif st == "open" then
+          statusTxt = "|cff34d399open|r"
+        elseif st == "busy" then
+          statusTxt = "|cfff59e0bbusy|r"
+        elseif st == "paused" then
+          statusTxt = "|cfffb7185paus|r"
+        else
+          statusTxt = "|cff94a3b8" .. st .. "|r"
+        end
+
+        row.nameTxt:SetText(TruncUtf8(name, 15))
+        row.destTxt:SetText(TruncUtf8(drvDest, 15))
+        row.priceTxt:SetText(priceTxt)
+        row.metaTxt:SetText(statusTxt .. " Q:" .. qLen .. " " .. formatAdapterBadges(drv))
+        setShown(row, true)
+      elseif row.driver ~= nil or row:IsShown() then
+        row.driver = nil
+        row.nameTxt:SetText("")
+        row.destTxt:SetText("")
+        row.priceTxt:SetText("")
+        row.metaTxt:SetText("")
+        setShown(row, false)
+      end
+    end
+
+    if count > 8 then
+      modal.moreLabel:SetText(
+        "Showing " .. (UI.compScrollOffset + 1) .. "-" .. min(count, UI.compScrollOffset + 8) .. " of " .. count .. " (scroll wheel)"
+      )
+      setShown(modal.moreLabel, true)
+    elseif modal.moreLabel:IsShown() then
+      modal.moreLabel:SetText("")
+      setShown(modal.moreLabel, false)
+    end
+  end
+
+  function UI.ToggleCompetitionModal()
+    if not modal then
+      if not isFunc(CreateFrame) then return end
+      modal = createModalFrame("OpenSummonCompetitionModal", 460, 444)
+      addSpecialFrame("OpenSummonCompetitionModal")
+      modal.titleText = makeClip(modal, "|cfff8fafcCompetition Prices|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+      modal.subText = makeClip(modal, "|cff94a3b8Live network listings (excludes you)|r", "GameFontDisableSmall", 14, -32, nil, nil, -14)
+
+      local summaryCard = makeCard(modal, 432, 46, 14, -50, PALETTE.bannerBg, PALETTE.voidPurpleLight)
+      modal.yourPriceText = makeClip(summaryCard, "", "GameFontHighlightSmall", 10, -7, nil, nil, -10)
+      modal.marketText = makeClip(summaryCard, "", "GameFontDisableSmall", 10, -26, nil, nil, -10)
+      modal.summaryCard = summaryCard
+
+      modal.destFilterBtn = anchor(
+        makeBtn(modal, "My Destination", 148, 22, function()
+          UI.compFilterMode = "dest"
+          UI.compScrollOffset = 0
+          UI.RefreshCompetitionModal()
+        end, "default", "My Destination", "Filter to your shift destination."),
+        "TOPLEFT", modal, 14, -102
+      )
+      modal.allFilterBtn = anchorRel(
+        makeBtn(modal, "All", 84, 22, function()
+          UI.compFilterMode = "all"
+          UI.compScrollOffset = 0
+          UI.RefreshCompetitionModal()
+        end, "default", "All Destinations", "Show all destinations."),
+        "LEFT", modal.destFilterBtn, "RIGHT", 4, 0
+      )
+      modal.countLabel = makeClip(modal, "", "GameFontDisableSmall", 258, -107, nil, nil, -14)
+      modal.countLabel:SetJustifyH("RIGHT")
+
+      modal.hdrDriver = makeClip(modal, "Driver", "GameFontDisableSmall", 22, -130, nil, nil, -330)
+      modal.hdrDest = makeClip(modal, "Destination", "GameFontDisableSmall", 134, -130, nil, nil, -226)
+      modal.hdrPrice = makeClip(modal, "Price", "GameFontDisableSmall", 238, -130, nil, nil, -132)
+      modal.hdrStatus = makeClip(modal, "Status", "GameFontDisableSmall", 332, -130, nil, nil, -22)
+      modal.hdrStatus:SetJustifyH("RIGHT")
+
+      local listFrame = CreateFrame("Frame", nil, modal)
+      listFrame:SetSize(432, 240)
+      anchor(listFrame, "TOPLEFT", modal, 14, -146)
+      if listFrame.EnableMouseWheel then
+        listFrame:EnableMouseWheel(true)
+        listFrame:SetScript("OnMouseWheel", function(_, delta)
+          UI.compScrollOffset = max(0, (UI.compScrollOffset or 0) - (delta or 0))
+          UI.RefreshCompetitionModal()
+        end)
+      end
+      modal.compScroll = anchor(
+        UITheme.CreateScrollbar(listFrame, 8, 237, function(off)
+          UI.compScrollOffset = off
+          UI.RefreshCompetitionModal()
+        end),
+        "TOPRIGHT", listFrame, 0, 0
+      )
+      modal.listFrame = listFrame
+      modal.rows = {}
+
+      local function rowTipTitle(row)
+        local drv = row.driver
+        return drv and (Sanitize(Str(drv.name, "?"), 32) .. " — " .. Sanitize(Str(drv.dest, ""), 32)) or ""
+      end
+
+      local function rowTipBody(row)
+        local drv = row.driver
+        if not drv then return "" end
+        local sumPrice = max(0, floor(Num(drv.price, 0)))
+        local magePrice = max(0, floor(Num(drv.magePrice, 0)))
+        local seats = OS.OptNum(drv.seats)
+        local note = Sanitize(Str(drv.note, ""), 64)
+        local freeLbl = (drv.quickRide == true or (not drv.readOnly and Str(drv.adapterId, "") == "wyft")) and "Free" or nil
+        return "SUM: " .. (drv.warlockOpen == false and "OFF" or FormatMoney(sumPrice, freeLbl))
+          .. (drv.mageScroll == true and (" · MageSS: " .. formatFreePrice(magePrice)) or "")
+          .. " · " .. Str(drv.state, "?")
+          .. " · Seats: " .. (seats ~= nil and tostring(floor(seats)) or "?")
+          .. " · Q:" .. max(0, floor(Num(drv.queue, 0)))
+          .. " · " .. formatAdapterBadges(drv)
+          .. " · " .. max(0, floor(OS.Now() - Num(drv.ts, OS.Now()))) .. "s ago"
+          .. (note ~= "" and ("\nNote: " .. note) or "")
+      end
+
+      for idx = 1, 8 do
+        -- Competition rows are strictly read-only frames (tooltips only, no booking clicks).
+        local row = CreateFrame("Frame", nil, listFrame, "BackdropTemplate")
+        row:SetSize(432, 27)
+        anchor(row, "TOPLEFT", listFrame, 0, -(idx - 1) * 30)
+        UITheme.ApplyCard(row, false)
+        row._lw = 432
+        row:EnableMouse(true)
+        attachTooltip(row, rowTipTitle, rowTipBody)
+        row.nameTxt = makeClip(row, "", "GameFontHighlightSmall", 8, nil, row, "LEFT", 116)
+        row.destTxt = makeClip(row, "", "GameFontHighlightSmall", 120, nil, row, "LEFT", 220)
+        row.priceTxt = makeClip(row, "", "GameFontHighlightSmall", 224, nil, row, "LEFT", 314)
+        row.metaTxt = makeClip(row, "", "GameFontHighlightSmall", 318, nil, nil, nil, -8)
+        row.metaTxt:SetJustifyH("RIGHT")
+        row:Hide()
+        modal.rows[idx] = row
+      end
+
+      modal.emptyLabel = makeClip(modal, "", "GameFontDisableSmall", 24, -172, nil, nil, -24)
+      modal.emptyLabel:Hide()
+      modal.moreLabel = makeClip(modal, "", "GameFontDisableSmall", 14, -390, nil, nil, -14)
+      modal.refreshBtn = anchor(
+        makeBtn(modal, "Refresh", 212, 26, function()
+          local sent, cd = AdapterHost.PingAll()
+          if sent > 0 then
+            Print("Refreshed active networks for competition prices.")
+          elseif cd and cd > 0 then
+            Print("Refresh cooldown: " .. cd .. "s.")
+          end
+          UI.RefreshCompetitionModal()
+        end, "primary", "Refresh Networks", "Ping active summon networks (20s cooldown)."),
+        "BOTTOMLEFT", modal, 14, 12
+      )
+      modal.closeBtn = anchor(
+        makeBtn(modal, "Close", 212, 26, function() setShown(modal) end, "default", "Close", "Close competition prices."),
+        "BOTTOMRIGHT", modal, -14, 12
+      )
+      modal:Hide()
+      UI.compModal = modal
+    end
+
+    if modal:IsShown() then
+      modal:Hide()
+    else
+      UI.compScrollOffset = 0
+      UI.RefreshCompetitionModal()
+      modal:Show()
+    end
+  end
+end)()
+
+-- ==== Stats Import & Reset Modals ====
+
+;(function()
+  local modal
+  local IMPORT_PERIODS = {
+    { "All Time", "all" },
+    { "30 Days", "d30" },
+    { "7 Days", "d7" },
+    { "Today", "today" },
+  }
+
+  local function formatSummary(entry)
+    return floor(Num(entry and entry.r, 0)) .. " rides · "
+      .. FormatMoney(entry and entry.g, "0c") .. " · " .. formatDurationHM(entry and entry.s)
+  end
+
+  local function makeStepPane(parent)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane:SetSize(420, 234)
+    anchor(pane, "TOPLEFT", parent, 0, -52)
+    return pane
+  end
+
+  local function makeStepBtn(parent, label, w, onClick, style, pt, x, rel, relPt)
+    local btn = makeBtn(parent, label, w, 26, onClick, style)
+    return rel and anchorRel(btn, pt, rel, relPt, x, 0) or anchor(btn, pt, parent, x, 12)
+  end
+
+  local function refreshImport()
+    if not modal then return end
+    local step = modal.step or 1
+    local sources = isFunc(OS.ListImportSources) and OS.ListImportSources() or EMPTY
+    setShown(modal.step1, step == 1)
+    setShown(modal.step2, step == 2)
+    setShown(modal.step3, step == 3)
+
+    if step == 1 then
+      modal.subText:SetText("|cff94a3b8Select a connection.|r")
+      for idx = 1, 2 do
+        local card = modal.cards[idx]
+        local src = sources[idx] or { source = idx == 1 and "wuber" or "wyft", label = idx == 1 and "Wuber" or "Wyft" }
+        local btn, found = card.btn, (src.found == true)
+        btn.src = src.source
+        card.head:SetText(src.label .. (src.alreadyImported and " |cff34d399(Imported)|r" or ""))
+        card.meta:SetText(found and formatSummary(src.all) or (src.loaded and "No stats" or ("Enable " .. src.label .. " & /reload")))
+        btn.text:SetText(found and "Select" or "No data")
+        btn:SetEnabled(found)
+        ApplyButtonStyle(btn, found and "primary" or "subtle")
+        btn._osTipTitle = src.label
+        btn._osTipBody = found and ("Import from " .. src.label) or ("Enable " .. src.label .. ", /reload, import.")
+      end
+    elseif step == 2 then
+      local preview = isFunc(OS.ScanImportStats) and OS.ScanImportStats(modal.sel) or nil
+      if not preview or not preview.found then
+        modal.step = 1
+        refreshImport()
+        return
+      end
+      modal.subText:SetText("|cff94a3b8Review before importing.|r")
+      modal.pHead:SetText("|cffc084fc" .. preview.label .. " — Preview|r")
+      for idx = 1, 4 do
+        local p = IMPORT_PERIODS[idx]
+        modal.pRows[idx]:SetText(p[1] .. ": " .. formatSummary(preview[p[2]]))
+      end
+      modal.pNote:SetText(
+        preview.alreadyImported
+          and ("|cfffbbf24Replaces previous " .. preview.label .. " import (live stats untouched).|r")
+          or ""
+      )
+      setShown(modal.pNote, preview.alreadyImported == true)
+      modal.confirmText:SetText("Do you want to import these statistics from " .. preview.label .. " in OpenSummon?")
+    elseif step == 3 then
+      local done = modal.doneRes or EMPTY
+      local label = Str(done.label, "addon")
+      modal.subText:SetText("|cff34d399Import complete.|r")
+      modal.dHead:SetText("|cff34d399Imported from " .. label .. "!|r")
+      modal.dSummary:SetText("All Time: " .. formatSummary(done.all))
+      modal.dHint:SetText("Merged under " .. (done.source == "wyft" and "|cff2dd4bf[WY]|r " or "|cffa855f7[W]|r ") .. label .. ".")
+    end
+  end
+  UI.RefreshImportModal = refreshImport
+
+  function UI.ToggleImportModal()
+    if not modal then
+      if not isFunc(CreateFrame) then return end
+      modal = createModalFrame("OpenSummonImportModal", 420, 286)
+      modal.titleText = makeClip(modal, "|cfff8fafcImport Statistics|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+      modal.subText = makeClip(modal, "", "GameFontDisableSmall", 14, -32, nil, nil, -14)
+
+      local step1 = makeStepPane(modal)
+      modal.step1 = step1
+      modal.cards = {}
+      for idx = 1, 2 do
+        local card = makeCard(step1, 392, 62, 14, -(idx - 1) * 70)
+        card.btn = anchor(
+          makeBtn(card, "Select", 80, 24, function(self)
+            if self.src then
+              modal.sel = self.src
+              modal.step = 2
+              refreshImport()
+            end
+          end, "primary"),
+          "RIGHT", card, -10, 0
+        )
+        enableDisabledMotion(card.btn)
+        card.head = makeClip(card, "", "GameFontNormal", 12, -12, card.btn, "LEFT", -8)
+        card.meta = makeClip(card, "", "GameFontDisableSmall", 12, -34, card.btn, "LEFT", -8)
+        modal.cards[idx] = card
+      end
+      makeClip(step1, "Re-importing replaces prior import (live stats stay).", "GameFontDisableSmall", 14, -142, nil, nil, -14, true)
+      modal.refreshBtn = makeStepBtn(step1, "Refresh", 190, refreshImport, "default", "BOTTOMLEFT", 14)
+      modal.closeBtn = makeStepBtn(step1, "Close", 190, function() setShown(modal) end, "default", "BOTTOMRIGHT", -14)
+
+      local step2 = makeStepPane(modal)
+      modal.step2 = step2
+      modal.pRows = {}
+      local previewCard = makeCard(step2, 392, 112, 14, 0)
+      modal.pHead = makeClip(previewCard, "", "GameFontNormalSmall", 12, -8, nil, nil, -12)
+      for idx = 1, 4 do
+        modal.pRows[idx] = makeClip(previewCard, "", "GameFontHighlightSmall", 12, -28 - (idx - 1) * 16, nil, nil, -12)
+      end
+      modal.pNote = makeClip(previewCard, "", "GameFontDisableSmall", 12, -93, nil, nil, -12)
+      modal.confirmText = makeClip(step2, "", "GameFontHighlight", 14, -120, nil, nil, -14, true)
+      modal.yesBtn = makeStepBtn(step2, "Yes", 126, function()
+        local ok, res
+        if isFunc(OS.ApplyImportedStats) then ok, res = OS.ApplyImportedStats(modal.sel) end
+        if ok then
+          modal.doneRes = res
+          modal.step = 3
+          if isMainShown() and UI.activeTab == "drive" then UI.RefreshDrive() end
+          Print("Imported from " .. Str(res.label, "addon") .. ".")
+          refreshImport()
+        else
+          Print(res == "test_mode" and "[Test Mode] Disabled in Test Mode." or ("Import failed: " .. Str(res, "error")))
+        end
+      end, "primary", "BOTTOMLEFT", 14)
+      modal.noBtn = makeStepBtn(step2, "No", 126, function() setShown(modal) end, "default", "LEFT", 7, modal.yesBtn, "RIGHT")
+      modal.backBtn = makeStepBtn(step2, "Back", 126, function()
+        modal.step = 1
+        refreshImport()
+      end, "subtle", "BOTTOMRIGHT", -14)
+
+      local step3 = makeStepPane(modal)
+      modal.step3 = step3
+      local doneCard = makeCard(step3, 392, 132, 14, 0)
+      modal.dHead = makeClip(doneCard, "", "GameFontNormalLarge", 12, -14, nil, nil, -12)
+      modal.dSummary = makeClip(doneCard, "", "GameFontHighlight", 12, -46, nil, nil, -12)
+      modal.dHint = makeClip(doneCard, "", "GameFontDisableSmall", 12, -76, nil, nil, -12, true)
+      modal.anotherBtn = makeStepBtn(step3, "Import Another", 190, function()
+        modal.step = 1
+        refreshImport()
+      end, "default", "BOTTOMLEFT", 14)
+      modal.doneBtn = makeStepBtn(step3, "Done", 190, function() setShown(modal) end, "primary", "BOTTOMRIGHT", -14)
+
+      setShown(modal)
+      UI.importModal = modal
+    end
+
+    if modal:IsShown() then
+      setShown(modal)
+    else
+      modal.step = 1
+      modal.sel = nil
+      modal.doneRes = nil
+      refreshImport()
+      modal:Show()
+    end
+  end
+end)()
+
+function UI.ToggleResetStatsModal()
+  local modal = UI.resetStatsModal
+  if not modal then
+    if not isFunc(CreateFrame) then return end
+    modal = createModalFrame("OpenSummonResetStatsModal", 340, 126)
+    modal.titleText = makeClip(modal, "|cfff8fafcReset Statistics|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+    modal.promptText = makeClip(modal, "Are you sure you want to reset your statistics?", "GameFontHighlight", 14, -44, nil, nil, -14, true)
+    modal.confirmBtn = anchor(
+      makeBtn(modal, "Yes, reset", 150, 26, function()
+        setShown(modal)
+        if isFunc(OS.ResetDriverStats) then OS.ResetDriverStats() end
+        if isMainShown() and UI.activeTab == "drive" then UI.RefreshDrive() end
+      end, "danger", "Reset Statistics", "Clear local driver stats."),
+      "BOTTOMLEFT", modal, 14, 12
+    )
+    modal.cancelBtn = anchor(
+      makeBtn(modal, "Cancel", 150, 26, function() setShown(modal) end, "default", "Cancel", "Keep statistics."),
+      "BOTTOMRIGHT", modal, -14, 12
+    )
+    setShown(modal)
+    UI.resetStatsModal = modal
+  end
+  if modal:IsShown() then setShown(modal) else modal:Show() end
+end
+
+-- ==== Networks & Blocklist Tab Refreshers ====
+
+function UI.RefreshNetworks()
+  local panel = UI.panels and UI.panels.networks
+  if not panel then return end
+  EnsureDB()
+
+  local function findAdapterFix(adapter, enabled, health)
+    if not adapter or adapter.isStub then return nil end
+    local label = Str(adapter.label or adapter.name, adapter.id)
+    if not enabled then return { label = "Enable " .. label, kind = "enable_nets", target = adapter.id } end
+    if isFunc(adapter.NeedsManualJoin) and adapter.NeedsManualJoin() then
+      local chName = isFunc(adapter.ActiveChannelName) and adapter.ActiveChannelName() or ""
+      local target = (type(chName) == "string" and chName ~= "") and chName
+        or (adapter.id == "sumunion" and "SummonersUnion" or adapter.id)
+      if OS.GetChannelIdByName(target) <= 0 then
+        return { label = "Join " .. target, kind = "join", target = target }
+      end
+    end
+    if health and isTable(health.rows) then
+      local aidLow, lblLow = Str(adapter.id, ""):lower(), label:lower()
+      for i = 1, #health.rows do
+        local row = health.rows[i]
+        if row and row.fix and row.level ~= "ok" then
+          local rLbl = Str(row.label, ""):lower()
+          local rTgt = Str(row.fix.target, ""):lower()
+          if (row.adapterId and row.adapterId == adapter.id)
+            or (aidLow ~= "" and (rLbl:find(aidLow, 1, true) or rTgt == aidLow))
+            or (aidLow == "native" and (rLbl:find("opensummon", 1, true) or rLbl:find("opensum", 1, true)))
+            or (lblLow ~= "" and rLbl:find(lblLow, 1, true)) then
+            return row.fix
+          end
+        end
+      end
+    end
+    return nil
+  end
+
+  local dbStats = OS.db.stats or EMPTY
+  local adapters = AdapterHost.List()
+  local health = getConnectionHealth()
+
+  for idx = 1, 8 do
+    local row, adapter = panel.rows[idx], adapters[idx]
+    if adapter then
+      local enabled = AdapterHost.IsEnabled(adapter.id)
+      local st = isFunc(adapter.Stats) and adapter:Stats() or EMPTY
+      local label = Str(adapter.label or adapter.name, adapter.id)
+      local tag = (not adapter.isStub) and ADAPTER_TAGS[adapter.id] or nil
+      row.title:SetText(label .. (tag and (" " .. tag) or "") .. "  " .. (enabled and "|cff34d399ON|r" or "|cff94a3b8OFF|r"))
+
+      if adapter.isStub then
+        row.meta:SetText(adapter.stubNote or "Stub")
+      elseif adapter.id == "chat" then
+        row.meta:SetText(
+          "RX: " .. (st.rx or 0) .. "  Seen: " .. (st.seen or 0)
+            .. "  Ads: " .. (dbStats.chatAdsSeen or 0)
+            .. "  /Services: " .. (dbStats.servicesPosts or 0)
+            .. ((Num(dbStats.generalPosts, 0) > 0) and ("  Gen: " .. floor(Num(dbStats.generalPosts, 0))) or "")
+        )
+      elseif adapter.id == "native" or adapter.id == "wuber" or adapter.id == "wyft" or adapter.id == "sumunion" then
+        local facts = isFunc(adapter.ReachFacts) and adapter.ReachFacts() or nil
+        local rawCh = (isFunc(adapter.ActiveChannelName) and adapter.ActiveChannelName()) or (facts and facts.channel) or ""
+        local chName = (type(rawCh) == "string" and rawCh ~= "") and rawCh or (adapter.id == "sumunion" and "SummonersUnion" or nil)
+        local needsManual = (isFunc(adapter.NeedsManualJoin) and adapter.NeedsManualJoin()) or (facts and facts.needsManualJoin) or false
+        local isJoined = enabled and ((facts and facts.joined) or (chName and chName ~= "" and OS.GetChannelIdByName(chName) > 0))
+        local chanSuffix = ""
+        if enabled and chName and chName ~= "" then
+          if facts and facts.channelCapHit then
+            chanSuffix = "  |cfffb7185Channels full|r"
+          elseif facts and facts.refusedReason then
+            chanSuffix = "  |cfffb7185" .. OS.RefusalText(facts.refusedReason) .. "|r"
+          elseif isJoined then
+            chanSuffix = "  Ch: " .. chName
+          elseif needsManual then
+            chanSuffix = "  |cfff59e0bFix: /join " .. chName .. "|r"
+          elseif OS.IsChannelDisabled(chName) then
+            chanSuffix = "  |cfff59e0bDisabled slot|r"
+          elseif facts and facts.loginDeferred then
+            chanSuffix = "  |cfff59e0bJoining...|r"
+          else
+            chanSuffix = "  |cfff59e0bNot joined|r"
+          end
+        end
+        local suNote = (adapter.id == "sumunion" and not (enabled and (needsManual or (facts and (facts.refusedReason or facts.channelCapHit)))))
+          and (chanSuffix ~= "" and " · Passive; ignores flag sync" or "  Passive; ignores flag sync")
+          or ""
+        row.meta:SetText("RX:" .. (st.rx or 0) .. " TX:" .. (st.tx or 0) .. " Seen:" .. (st.seen or 0) .. chanSuffix .. suNote)
+      else
+        row.meta:SetText(
+          "RX: " .. (st.rx or 0) .. "  TX: " .. (st.tx or 0) .. "  Seen: " .. (st.seen or 0) .. "  Dropped: " .. (st.dropped or 0)
+        )
+      end
+
+      row.aid = adapter.id
+      row.toggleBtn.adapterId = adapter.id
+      row.toggleBtn.text:SetText(enabled and "Disable" or "Enable")
+      row.toggleBtn._osTipBody = adapter.id == "sumunion"
+        and "Enable or disable Summoners Union (Passive; ignores flag sync)."
+        or "Enable or disable network adapter."
+
+      local showCh = not adapter.isStub
+      if showCh then
+        row.chBtn.adapterId = adapter.id
+        row.chBtn._osTipTitle = label .. " - Channels"
+        row.chBtn:Show()
+      else
+        row.chBtn.adapterId = nil
+        setShown(row.chBtn)
+      end
+
+      local fix = findAdapterFix(adapter, enabled, health)
+      local rightInset = fix ~= nil and -188 or (showCh and -128 or -88)
+      if row._lastRI ~= rightInset then
+        row._lastRI = rightInset
+        repoint(row.title, "TOPLEFT", row, 10, -8)
+        anchor(row.title, "TOPRIGHT", row, rightInset, -8)
+        repoint(row.meta, "TOPLEFT", row, 10, -27)
+        anchor(row.meta, "TOPRIGHT", row, rightInset, -27)
+      end
+      if fix then
+        row.fixBtn.fix = fix
+        row.fixBtn._osTipTitle = Str(fix.label, "Fix Network")
+        row.fixBtn._osTipBody = "Run one-click fix for " .. label .. "."
+        row.fixBtn:Show()
+      else
+        row.fixBtn.fix = nil
+        setShown(row.fixBtn)
+      end
+      row:Show()
+    else
+      row.aid = nil
+      row.chBtn.adapterId = nil
+      row.fixBtn.fix = nil
+      setShown(row)
+    end
+  end
+end
+
+do
+  local letDownBuf = {}
+
+  function UI.RefreshBlocklist()
+    local panel = UI.panels and UI.panels.blocklist
+    if not panel then return end
+    EnsureDB()
+    local entries = Block.List()
+    UI.blockScrollOffset = min(UI.blockScrollOffset, max(0, #entries - 9))
+
+    local epoch = OS.Epoch()
+    local count = 0
+    local rawLetDown = OS.db.rider.letDown
+    for name, ts in pairs((not IsSecret(rawLetDown) and isTable(rawLetDown)) and rawLetDown or EMPTY) do
+      if OS.FairSort.IsLetDownActive(ts, epoch) then
+        count = count + 1
+        letDownBuf[count] = name
+      end
+    end
+    for i = count + 1, #letDownBuf do letDownBuf[i] = nil end
+    if count > 1 then table.sort(letDownBuf) end
+
+    panel.letDownLabel:SetText(
+      count > 0
+        and ("Active let-downs (" .. count .. "): " .. tconcat(letDownBuf, ", ", 1, count))
+        or "Active let-downs (24h local penalty): none."
+    )
+    setShown(panel.emptyLabel, #entries == 0)
+
+    for idx = 1, 9 do
+      local row, entry = panel.rows[idx], entries[UI.blockScrollOffset + idx]
+      if entry then
+        row.text:SetText(
+          entry.name .. " |cffa855f7[" .. entry.role .. "]|r"
+            .. ((entry.note and entry.note ~= "") and (" - " .. entry.note) or "")
+        )
+        row.unblockBtn.entryKey = entry.key
+        row.unblockBtn.entryName = entry.name
+        row:Show()
+      else
+        setShown(row)
+      end
+    end
+
+    local remaining = #entries - (UI.blockScrollOffset + 9)
+    panel.moreLabel:SetText(remaining > 0 and ("+" .. remaining .. " more blocked (scroll wheel)") or ("Total blocked: " .. #entries))
+  end
+end
+
+local function syncSettingsTestModeBtn()
+  local btn = UI.panels and UI.panels.settings and UI.panels.settings.testModeBtn
+  if not btn then return end
+  local on = IsTestMode()
+  btn.text:SetText(on and "ON" or "OFF")
+  ApplyButtonStyle(btn, on and "warn" or "subtle")
+end
+
+-- ==== Alert Sounds & Focus Audio Modal ====
+
+local refreshSoundsIfShown, onSoundsCvarUpdate
+;(function()
+  local modal
+  local CHANNELS = { "Master", "Dialog", "SFX" }
+  local VOL_STEPS = { 0, 0.25, 0.5, 0.75, 1 }
+  local EVENTS = { "Request", "Arrived", "Cancel" }
+
+  local function clampVol(val, minVal)
+    return max(minVal, min(1, floor(Num(val, 1) * 100 + 0.5) / 100))
+  end
+
+  local function formatPct(val)
+    return floor(max(0, min(1, val)) * 100 + 0.5) .. "%"
+  end
+
+  local function nextVolStep(cur, startIdx)
+    for i = startIdx, 5 do
+      if VOL_STEPS[i] > cur + 0.005 then return VOL_STEPS[i] end
+    end
+    return VOL_STEPS[startIdx]
+  end
+
+  local function eventDbKey(idx)
+    return "sound" .. (EVENTS[idx] and idx > 1 and EVENTS[idx] or "Preset")
+  end
+
+  local function setCvarToggleVisual(btn, val)
+    if val == nil then
+      btn.text:SetText("--")
+      ApplyButtonStyle(btn, "subtle")
+    else
+      setToggleVisual(btn, val)
+    end
+  end
+
+  local function refreshSounds()
+    if not modal then return end
+    EnsureDB()
+    local ddb = getDriverDb()
+    local activeEv = modal.activeEvent or 1
+    setToggleVisual(modal.soundsBtn, ddb.sounds)
+    setToggleVisual(modal.flashBtn, ddb.soundFlash ~= false)
+
+    local chan = OS.NormalizeSoundChannel(ddb.soundChannel)
+    local curPreset = Str(ddb[eventDbKey(activeEv)], "default"):lower()
+    local matched
+    for i = 1, 3 do
+      local chBtn = modal.chanBtns[i]
+      ApplyButtonStyle(chBtn, chBtn.channel == chan and "gold" or "subtle")
+      ApplyButtonStyle(modal.eventBtns[i], i == activeEv and "primary" or "subtle")
+    end
+    for i = 1, #modal.presetBtns do
+      local btn = modal.presetBtns[i]
+      local isSel = (btn.presetKey == curPreset)
+      if isSel then matched = true end
+      ApplyButtonStyle(btn, isSel and "gold" or "subtle")
+    end
+    if not matched and modal.presetBtns[1] then
+      ApplyButtonStyle(modal.presetBtns[1], "gold")
+    end
+
+    modal.focusTitle:SetText(
+      "|cffc084fcFocus Sound — active during shift or ride|r"
+        .. (OS.IsFocusSoundActive() and " |cff34d399(Active)|r" or "")
+    )
+    setToggleVisual(modal.focusBtn, ddb.focusSound)
+    setToggleVisual(modal.muteOtherBtn, ddb.focusSoundMuteOther ~= false)
+    modal.focusVolBtn.text:SetText(formatPct(clampVol(ddb.focusSoundVolume, 0.1)))
+    setCvarToggleVisual(modal.bgSoundBtn, OS.GetAudioCVar("Sound_EnableSoundWhenGameIsInBG"))
+
+    for i = 1, 3 do
+      local row = modal.cvarRows[i]
+      local vol = OS.GetAudioCVar(row.cvar)
+      row.valBtn.text:SetText(vol == nil and "--" or formatPct(vol))
+      setCvarToggleVisual(row.enBtn, OS.GetAudioCVar(row.enCvar))
+    end
+  end
+  UI.RefreshSoundsModal = refreshSounds
+
+  refreshSoundsIfShown = function()
+    if modal and modal:IsShown() then refreshSounds() end
+  end
+
+  onSoundsCvarUpdate = function(_, cvar)
+    if OS._focusAudioBusy or not (modal and modal:IsShown()) or IsSecret(cvar)
+      or (type(cvar) == "string" and cvar ~= "" and not cvar:lower():find("sound", 1, true)) then
+      return
+    end
+    refreshSounds()
+  end
+
+  local function adjustFocusVol(delta)
+    EnsureDB()
+    local cur = clampVol(getDriverDb().focusSoundVolume, 0.1)
+    getDriverDb().focusSoundVolume = clampVol(delta and (cur + delta) or nextVolStep(cur, 2), 0.1)
+    OS.SyncFocusSound()
+    refreshSounds()
+  end
+
+  local function adjustAudioCvar(cvar, delta)
+    local cur = OS.GetAudioCVar(cvar)
+    if cur == nil then
+      if InCombat() or IsRestricted() then Print("Finish combat before changing WoW audio settings.") end
+      return
+    end
+    local nextVal
+    if type(cur) == "boolean" then
+      nextVal = (cur ~= true)
+    else
+      nextVal = delta and clampVol(cur + delta, 0) or nextVolStep(cur, 1)
+    end
+    local ok, err = OS.SetAudioCVar(cvar, nextVal)
+    if not ok and err == "combat" then Print("Finish combat before changing WoW audio settings.") end
+    refreshSounds()
+  end
+
+  local function makeSectionCard(parent, h, y, title)
+    local card = makeCard(parent, 420, h, 14, y)
+    return card, makeClip(card, "|cffc084fc" .. title .. "|r", "GameFontNormalSmall", 10, h == 150 and -7 or -6, nil, nil, -10)
+  end
+
+  -- Col 0 keys (sounds, focusSound) default false when nil; col 1 keys (soundFlash, focusSoundMuteOther) default true.
+  local function makeToggleRow(card, col, label, tip, dbKey, onToggle)
+    local isLeft = (col == 0)
+    makeClip(card, label, nil, isLeft and 10 or 214, -24, nil, nil, isLeft and -274 or -64)
+    return anchor(
+      makeBtn(card, "ON", 48, 18, function()
+        EnsureDB()
+        local ddb = getDriverDb()
+        if isLeft then
+          ddb[dbKey] = (ddb[dbKey] ~= true)
+        else
+          ddb[dbKey] = (ddb[dbKey] == false)
+        end
+        if onToggle then onToggle() end
+        refreshSounds()
+      end, "default", label, tip),
+      isLeft and "TOPLEFT" or "TOPRIGHT", card, isLeft and 152 or -10, -21
+    )
+  end
+
+  local function makeVolumeRow(card, y, title, cycleHint, onChange)
+    local upBtn = anchor(makeBtn(card, "+", 26, 18, function() onChange(0.1) end, "default", title, "+10%"), "TOPRIGHT", card, -10, y)
+    local valBtn = anchorRel(makeBtn(card, "100%", 66, 18, function() onChange() end, "default", title, "Cycle " .. cycleHint), "RIGHT", upBtn, "LEFT", -4, 0)
+    local downBtn = anchorRel(makeBtn(card, "-", 26, 18, function() onChange(-0.1) end, "default", title, "-10%"), "RIGHT", valBtn, "LEFT", -4, 0)
+    return downBtn, valBtn, upBtn
+  end
+
+  function UI.ToggleSoundsModal()
+    if not modal then
+      if not isFunc(CreateFrame) then return end
+      local frame = createModalFrame("OpenSummonSoundsModal", 448, 532)
+      frame.titleText = makeClip(frame, "|cfff8fafcAlert Sounds & Focus Audio|r", "GameFontNormalLarge", 14, -12, nil, nil, -14)
+      frame.subText = makeClip(frame, "|cff94a3b8Choose alert cue, Focus Sound & WoW client volume.|r", "GameFontDisableSmall", 14, -32, nil, nil, -14)
+
+      local alertsCard = makeSectionCard(frame, 66, -48, "Addon Alerts")
+      frame.soundsBtn = makeToggleRow(alertsCard, 0, "Alert Sounds", "Toggle alerts.", "sounds", UI.RefreshSettings)
+      frame.flashBtn = makeToggleRow(alertsCard, 1, "Flash Taskbar", "Flash icon.", "soundFlash")
+      makeClip(alertsCard, "Channel:", nil, 10, -46, nil, nil, -310)
+      frame.chanBtns = {}
+      for i = 1, 3 do
+        local chName = CHANNELS[i]
+        local btn = anchor(
+          makeBtn(alertsCard, chName, 92, 18, function()
+            EnsureDB()
+            getDriverDb().soundChannel = chName
+            refreshSounds()
+          end, "default"),
+          "TOPLEFT", alertsCard, 122 + (i - 1) * 98, -43
+        )
+        btn.channel = chName
+        frame.chanBtns[i] = btn
+      end
+
+      local presetsCard = makeSectionCard(frame, 150, -120, "Alert Sound — click to select & preview")
+      frame.activeEvent = 1
+      frame.eventBtns = {}
+      for i = 1, 3 do
+        local btn = anchor(
+          makeBtn(presetsCard, EVENTS[i], 130, 20, function()
+            frame.activeEvent = i
+            refreshSounds()
+          end, "default"),
+          "TOPLEFT", presetsCard, 10 + (i - 1) * 135, -24
+        )
+        frame.eventBtns[i] = btn
+      end
+
+      local presets = OS.SOUND_PRESETS
+      frame.presetBtns = {}
+      for i = 1, min(12, #presets) do
+        local spec = presets[i]
+        local pKey = Str(spec.key, "default"):lower()
+        local pLbl = Str(spec.label, "Default")
+        local btn = anchor(
+          makeBtn(presetsCard, pLbl, 94, 26, function()
+            EnsureDB()
+            local ev = frame.activeEvent
+            getDriverDb()[eventDbKey(ev)] = pKey
+            refreshSounds()
+            OS.PreviewSound(pKey, getDriverDb().soundChannel, (EVENTS[ev] or EVENTS[1]):lower())
+          end, "default", nil, "Preview."),
+          "TOPLEFT", presetsCard, 10 + ((i - 1) % 4) * 102, -50 - floor((i - 1) / 4) * 32
+        )
+        btn.presetKey = pKey
+        frame.presetBtns[i] = btn
+      end
+
+      local focusCard, focusTitle = makeSectionCard(frame, 84, -276, "Focus Sound — active during shift or ride")
+      frame.focusTitle = focusTitle
+      frame.focusBtn = makeToggleRow(focusCard, 0, "Focus Sound", "Shift/ride audio.", "focusSound", OS.SyncFocusSound)
+      frame.muteOtherBtn = makeToggleRow(focusCard, 1, "Mute Music/Amb.", "Mute music/amb.", "focusSoundMuteOther", OS.SyncFocusSound)
+      makeClip(focusCard, "Focus Volume:", nil, 10, -46, nil, nil, -148)
+      frame.focusVolDown, frame.focusVolBtn, frame.focusVolUp = makeVolumeRow(focusCard, -43, "Focus Volume", "25/50/75/100%", adjustFocusVol)
+      makeClip(focusCard, "Auto-enables BG sound while active & restores on stop/logout.", "GameFontDisableSmall", 10, -66, nil, nil, -10)
+
+      local wowCard = makeSectionCard(frame, 114, -366, "WoW Client Audio (Global)")
+      makeClip(wowCard, "Sound in Background", nil, 10, -24, nil, nil, -148)
+      frame.bgSoundBtn = anchor(
+        makeBtn(wowCard, "ON", 48, 18, function() adjustAudioCvar("Sound_EnableSoundWhenGameIsInBG") end, "default", "BG Sound"),
+        "TOPRIGHT", wowCard, -10, -21
+      )
+      frame.cvarRows = {}
+      for i = 1, 3 do
+        local chName = CHANNELS[i]
+        local enCvar = "Sound_Enable" .. (i == 1 and "AllSound" or chName)
+        local volLabel = chName .. " Volume"
+        local volCvar = "Sound_" .. chName .. "Volume"
+        local y = -43 - (i - 1) * 23
+        makeClip(wowCard, volLabel, nil, 10, y - 3, nil, nil, -200)
+        local downBtn, valBtn, upBtn = makeVolumeRow(wowCard, y, volLabel, "0/25/50/75/100%", function(delta)
+          adjustAudioCvar(volCvar, delta)
+        end)
+        local enBtn = anchorRel(
+          makeBtn(wowCard, "ON", 48, 18, function() adjustAudioCvar(enCvar) end, "default", chName .. " Sound", "Toggle WoW " .. chName .. " audio."),
+          "RIGHT", downBtn, "LEFT", -6, 0
+        )
+        frame.cvarRows[i] = {
+          key = chName:lower(),
+          cvar = volCvar,
+          enCvar = enCvar,
+          enBtn = enBtn,
+          downBtn = downBtn,
+          valBtn = valBtn,
+          upBtn = upBtn,
+        }
+      end
+
+      frame.cards = { alertsCard, presetsCard, focusCard, wowCard }
+      frame.testBtn = anchor(
+        makeBtn(frame, "Test", 136, 26, function()
+          EnsureDB()
+          OS.PreviewSound(nil, getDriverDb().soundChannel, (EVENTS[frame.activeEvent] or EVENTS[1]):lower())
+        end, "primary"),
+        "BOTTOMLEFT", frame, 14, 12
+      )
+      frame.resetBtn = anchorRel(
+        makeBtn(frame, "Reset", 136, 26, function()
+          EnsureDB()
+          local ddb = getDriverDb()
+          ddb.sounds = true
+          ddb.soundFlash = true
+          ddb.soundChannel = CHANNELS[1]
+          ddb.focusSound = false
+          ddb.focusSoundVolume = 1
+          ddb.focusSoundMuteOther = true
+          frame.activeEvent = 1
+          for i = 1, 3 do ddb[eventDbKey(i)] = "default" end
+          OS.SyncFocusSound()
+          UI.RefreshSettings()
+          refreshSounds()
+          Print("Sound settings reset.")
+        end, "subtle"),
+        "LEFT", frame.testBtn, "RIGHT", 6, 0
+      )
+      frame.closeBtn = anchor(
+        makeBtn(frame, "Close", 136, 26, function() setShown(frame) end, "default"),
+        "BOTTOMRIGHT", frame, -14, 12
+      )
+      frame:SetScript("OnShow", refreshSounds)
+      frame:Hide()
+      modal = frame
+      UI.soundsModal = frame
+    end
+
+    if modal:IsShown() then
+      modal:Hide()
+    else
+      refreshSounds()
+      modal:Show()
+    end
+  end
+end)()
+
+-- ==== Settings Tab Refresher ====
+
+function UI.RefreshSettings()
+  local panel = UI.panels and UI.panels.settings
+  if not panel then return end
+  EnsureDB()
+  local ddb, rdb, hist = OS.db.driver, OS.db.rider, OS.db.history or EMPTY
+
+  setToggleVisual(panel.autoInviteBtn, ddb.autoInvite ~= false)
+  setToggleVisual(panel.whisperBackBtn, ddb.whisperBack)
+  setToggleVisual(panel.autoThankBtn, rdb.autoThank ~= false)
+  setToggleVisual(panel.soundsBtn, ddb.sounds)
+  setToggleVisual(panel.autoPauseBtn, ddb.autoPause)
+  setToggleVisual(panel.autoLeaveBtn, rdb.autoLeaveOnCancel)
+  setToggleVisual(panel.partyCalloutBtn, ddb.partyCallout)
+  setToggleVisual(panel.minimapBtn, OS.db.ui.showMinimap ~= false)
+  if panel.mapPinsBtn then setToggleVisual(panel.mapPinsBtn, OS.db.ui.showMapPins ~= false) end
+  if panel.driverAutoTradeBtn then setToggleVisual(panel.driverAutoTradeBtn, ddb.autoTrade ~= false) end
+  if panel.riderAutoTradeBtn then setToggleVisual(panel.riderAutoTradeBtn, rdb.autoTrade ~= false) end
+  if panel.autoAcceptMageScrollBtn then setToggleVisual(panel.autoAcceptMageScrollBtn, rdb.autoAcceptMageScroll ~= false) end
+
+  if panel.mapIconSizeBtn then
+    local mode = Str(OS.db.ui.mapIconSize, "large"):lower()
+    panel.mapIconSizeBtn.text:SetText(mode == "small" and "Small Pin" or (mode == "logo" and "Logo" or "Large Pin"))
+  end
+
+  local detected, savedRuleset = OS.DetectRuleset() or "", Str(ddb.ruleset, "")
+  panel.rulesetBtn.text:SetText(
+    savedRuleset ~= "" and savedRuleset or (detected ~= "" and ("Auto (" .. detected .. ")") or "Auto")
+  )
+
+  if panel.seatsModeBtn then
+    local mode = Str(ddb.seatsMode, "auto"):lower()
+    panel.seatsModeBtn.text:SetText(mode:sub(1, 1):upper() .. mode:sub(2))
+    if panel.seatsBox and not hasFocusSafe(panel.seatsBox) then
+      panel.seatsBox:SetText(tostring(floor(Num(ddb.seats, 3))))
+    end
+    if panel.seatsBox and panel.seatsBox.SetEnabled then
+      panel.seatsBox:SetEnabled(mode == "manual")
+    end
+  end
+
+  if not hasFocusSafe(panel.minShardsBox) then panel.minShardsBox:SetText(tostring(floor(Num(ddb.minShards, 1)))) end
+  if not hasFocusSafe(panel.adCooldownBox) then panel.adCooldownBox:SetText(tostring(floor(Num(ddb.adCooldown, 900)))) end
+  if not hasFocusSafe(panel.kwBox) then panel.kwBox:SetText(Str(ddb.whisperKeyword, "summon")) end
+  if panel.aggWhispBtn then setToggleVisual(panel.aggWhispBtn, ddb.aggressiveWhispers == true) end
+  if panel.aggWordsBox and not hasFocusSafe(panel.aggWordsBox) then
+    local words = Str(ddb.aggressiveWords, "")
+    panel.aggWordsBox:SetText(words ~= "" and words or "sum, summ, +, +1, 1+, 1, inv")
+  end
+
+  syncSettingsTestModeBtn()
+  if panel.historyLabel then
+    panel.historyLabel:SetText(
+      "Local history: " .. floor(Num(hist.rides, 0)) .. " rides | " .. floor(Num(hist.summons, 0)) .. " summons"
+    )
+  end
+  if UI.messagesModal and UI.messagesModal:IsShown() then UI.RefreshMessagesModal() end
+  refreshSoundsIfShown()
+end
+
+-- ==== Tab Navigation & Window Geometry ====
+
+do
+  local function refreshActivePanel(tabId, force)
+    if tabId == "ride" then
+      UI.RefreshRide(force)
+    elseif tabId == "drive" then
+      UI.RefreshDrive()
+    elseif tabId == "networks" then
+      UI.RefreshNetworks()
+    elseif tabId == "blocklist" then
+      UI.RefreshBlocklist()
+    elseif tabId == "settings" then
+      UI.RefreshSettings()
+    end
+  end
+
+  function UI.RefreshAll()
+    if not isMainShown() then return end
+    refreshTabs()
+    UI.RefreshTestBadge()
+    UI.RefreshConnectionBadge()
+    refreshActivePanel(UI.activeTab, true)
+  end
+
+  function UI.SetDriveMode(mode)
+    UI.driveMode = (mode == "stats") and "stats" or "overview"
+    if not UI.frame then UI.Create() end
+    if UI.panels and UI.panels.drive then
+      if isMainShown() and UI.activeTab == "drive" then
+        UI.RefreshDrive()
+      else
+        UI.ShowTab("drive")
+      end
+    end
+  end
+
+  function UI.SetRideMode(mode)
+    UI.rideMode = (mode == "qb_list" or mode == "qb_map" or mode == "choose") and mode or "drivers"
+    UI.qbScrollOffset = 0
+    UI.listHovering = false
+    UI.listDirty = false
+    local qbm = OS.QuickBookMenu
+    if qbm then
+      qbm.hovering = false
+      qbm.dirty = false
+    end
+    if UI.panels and UI.panels.ride then
+      if isMainShown() and UI.activeTab == "ride" then
+        UI.RefreshRide(true)
+      else
+        UI.ShowTab("ride")
+      end
+    end
+  end
+
+  function UI.OpenDriversFiltered(query, driverKey, mageOnly)
+    if not UI.frame then UI.Create() end
+    UI.rideMode = "drivers"
+    UI.selectedDriverKey = driverKey
+    UI.mageOnlyFilter = (mageOnly == true)
+    local panel = UI.panels and UI.panels.ride
+    if panel and panel.filterBox and query ~= nil then
+      local txt = Str(query, "")
+      panel._suppressFilterChange = true
+      panel.filterBox:SetText(txt)
+      panel._suppressFilterChange = false
+      setShown(panel.filterHint, txt == "")
+      UI.driverScrollOffset = 0
+    end
+    UI.ShowTab("ride")
+  end
+
+  function UI.ShowTab(tabId)
+    if not UI.frame then UI.Create() end
+    if not UI.frame then return end
+    local id = Str(tabId, "ride"):lower()
+    if not UI.panels[id] then id = "ride" end
+    local wasShown = UI.frame:IsShown()
+    UI.activeTab = id
+    EnsureDB()
+    OS.db.ui.activeTab = id
+    if id == "drive" and Driver and Driver.RequestCrewExternalRefresh then
+      Driver.RequestCrewExternalRefresh()
+    end
+    for key, panel in pairs(UI.panels) do
+      if key == id then panel:Show() else setShown(panel) end
+    end
+    UI.frame:Show()
+    UI.SyncRiderHud()
+    refreshTabs()
+    if not wasShown then
+      UI.RefreshTestBadge()
+      UI.RefreshConnectionBadge()
+    end
+    refreshActivePanel(id, true)
+  end
+
+  function UI.Toggle()
+    if not UI.frame then UI.Create() end
+    if not UI.frame then return end
+    if UI.frame:IsShown() then
+      setShown(UI.frame)
+      UI.SyncCastButton()
+      UI.SyncRiderHud()
+    else
+      UI.ShowTab(OS.db and OS.db.ui and OS.db.ui.activeTab or "ride")
+    end
+  end
+end
+
+local restoreMainWindowPos, saveMainWindowPos
+do
+  local VALID_ANCHOR_POINTS = {
+    TOPLEFT = true, TOP = true, TOPRIGHT = true,
+    LEFT = true, CENTER = true, RIGHT = true,
+    BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true,
+  }
+
+  restoreMainWindowPos = function(frame)
+    if not frame then return end
+    local udb = OS.db and OS.db.ui
+    frame:SetScale(OS.ClampScale(isTable(udb) and udb.scaleMain or 1))
+    local pt = (isTable(udb) and not IsSecret(udb.point) and type(udb.point) == "string" and VALID_ANCHOR_POINTS[udb.point])
+      and udb.point or "CENTER"
+    local x = OS.OptNum(isTable(udb) and udb.x or nil) or 0
+    local y = OS.OptNum(isTable(udb) and udb.y or nil) or 0
+    if math.abs(x) > 12000 or math.abs(y) > 12000 then
+      pt, x, y = "CENTER", 0, 0
+    end
+    repoint(frame, pt, UIParent, x, y)
+  end
+
+  saveMainWindowPos = function(frame, returnOnly)
+    if not frame or not isFunc(frame.GetPoint) then return end
+    local ok, pt, _, _, rawX, rawY = pcall(frame.GetPoint, frame, 1)
+    if not ok or IsSecret(pt) or type(pt) ~= "string" or not VALID_ANCHOR_POINTS[pt] then return end
+    local x, y = OS.OptNum(rawX), OS.OptNum(rawY)
+    if not x or not y or math.abs(x) > 12000 or math.abs(y) > 12000 then return end
+    if returnOnly then return { pt, x, y } end
+    EnsureDB()
+    OS.db.ui.point = pt
+    OS.db.ui.x = floor(x + 0.5)
+    OS.db.ui.y = floor(y + 0.5)
+  end
+end
+
+-- ==== Live HUD Resize Mode ====
+
+local exitResizeMode
+;(function()
+  local SCALE_PRESETS = { 0.5, 0.75, 1, 1.25, 1.5 }
+  local BAR_PREFIXES = { "Main ", "Driver ", "Rider " }
+  local draftScales = { 1, 1, 1 }
+  local savedScales = { 1, 1, 1 }
+  local resizeTargets = {}
+  local activeDrag, savedMainPos
+
+  local function setScaleSafe(frame, scale)
+    if frame and frame.SetScale then frame:SetScale(scale) end
+  end
+
+  local function getScaleSafe(frame, fallback)
+    local s = SafeNum(frame, "GetScale") or fallback or 1
+    return s > 0 and s or 1
+  end
+
+  local function readSavedScales()
+    EnsureDB()
+    local udb = OS.db.ui
+    return OS.ClampScale(udb.scaleMain), OS.ClampScale(udb.scaleDriver), OS.ClampScale(udb.scaleRider)
+  end
+
+  local function safePairCall(fn, arg)
+    if isFunc(fn) then
+      local ok, a, b = pcall(fn, arg)
+      a, b = ok and OS.OptNum(a), ok and OS.OptNum(b)
+      if a and b then return a, b end
+    end
+  end
+
+  local function rescaleCentered(frame, newScale, prevScale)
+    if not frame then return end
+    local oldScale = getScaleSafe(frame, prevScale)
+    local cx, cy = safePairCall(frame.GetCenter, frame)
+    local targetScale = newScale and OS.ClampScale(newScale) or oldScale
+    if newScale then setScaleSafe(frame, targetScale) end
+    if cx then
+      local uiW = SafeNum(UIParent, "GetWidth") or 1024
+      local uiH = SafeNum(UIParent, "GetHeight") or 768
+      repoint(frame, "CENTER", UIParent, (cx * oldScale - uiW * 0.5) / targetScale, (cy * oldScale - uiH * 0.5) / targetScale)
+    end
+  end
+
+  local function refreshScaleLabels()
+    local bar = UI.resizeBar
+    for idx = 1, 3 do
+      local pctTxt = floor(OS.ClampScale(draftScales[idx]) * 100 + 0.5) .. "%"
+      if resizeTargets[idx] then
+        local pill = resizeTargets[idx].pill
+        pill.text:SetText(pctTxt)
+        pill._osTipTitle = pctTxt
+      end
+      if bar then
+        local btn = bar._b[idx]
+        local barTxt = BAR_PREFIXES[idx] .. pctTxt
+        btn.text:SetText(barTxt)
+        btn._osTipTitle = barTxt
+      end
+    end
+  end
+
+  local function stopDrag(skipCenter)
+    local drag = activeDrag
+    if drag then
+      activeDrag = nil
+      if drag.h then drag.h:SetScript("OnUpdate", nil) end
+      if not skipCenter then rescaleCentered(drag.f, nil, drag.s) end
+    end
+  end
+
+  exitResizeMode = function(save)
+    stopDrag(not save)
+    if not UI.resizeMode then return end
+    UI.resizeMode = false
+    for idx = 1, 3 do setShown(resizeTargets[idx]) end
+    setShown(UI.resizeMage)
+    setShown(UI.resizeBar)
+    local mainFrame = UI.frame
+    if save then
+      EnsureDB()
+      local udb = OS.db.ui
+      udb.scaleMain = OS.ClampScale(draftScales[1])
+      udb.scaleDriver = OS.ClampScale(draftScales[2])
+      udb.scaleRider = OS.ClampScale(draftScales[3])
+      if mainFrame then saveMainWindowPos(mainFrame) end
+      UI.ApplyAllScales()
+      Print("HUD scales saved.")
+    elseif mainFrame then
+      setScaleSafe(mainFrame, savedScales[1] or 1)
+      if savedMainPos then
+        repoint(mainFrame, savedMainPos[1], UIParent, savedMainPos[2], savedMainPos[3])
+      else
+        restoreMainWindowPos(mainFrame)
+      end
+    end
+  end
+
+  local function onDragUpdate()
+    local drag = activeDrag
+    if not drag then return end
+    if InCombat() or not UI.resizeMode then
+      exitResizeMode()
+      return
+    end
+    if not drag.f or not drag.f:IsShown() then
+      stopDrag()
+      return
+    end
+    if isFunc(IsMouseButtonDown) then
+      local ok, held = pcall(IsMouseButtonDown, "LeftButton")
+      if ok and not IsSecret(held) and not held then
+        stopDrag()
+        return
+      end
+    end
+    local curX, curY = safePairCall(GetCursorPosition)
+    if not curX then return end
+    local dx = curX / drag.u + drag.x - drag.l
+    local dy = drag.t - (curY / drag.u - drag.y)
+    local nextScale = OS.ClampScale((dx * drag.w + dy * drag.H) / (drag.w * drag.w + drag.H * drag.H))
+    if nextScale ~= drag.s then
+      drag.s = nextScale
+      draftScales[drag.k] = nextScale
+      setScaleSafe(drag.f, nextScale)
+      if drag.k == 2 and UI.resizeMage and UI.resizeMage:IsShown() then
+        setScaleSafe(UI.resizeMage, nextScale)
+      end
+      drag.f:ClearAllPoints()
+      anchorRel(drag.f, "TOPLEFT", UIParent, "BOTTOMLEFT", drag.l / nextScale, drag.t / nextScale)
+      refreshScaleLabels()
+    end
+  end
+
+  local function applyTargetScale(idx, scale)
+    scale = OS.ClampScale(scale)
+    draftScales[idx] = scale
+    rescaleCentered(idx == 1 and UI.frame or resizeTargets[idx], scale)
+    if idx == 2 and UI.resizeMage and UI.resizeMage:IsShown() then
+      setScaleSafe(UI.resizeMage, scale)
+    end
+    refreshScaleLabels()
+  end
+
+  local function cyclePreset(idx)
+    if InCombat() or not UI.resizeMode then return end
+    stopDrag()
+    local cur, nextVal = draftScales[idx] or 1, 0.5
+    for i = 1, 5 do
+      if SCALE_PRESETS[i] > cur + 0.005 then
+        nextVal = SCALE_PRESETS[i]
+        break
+      end
+    end
+    applyTargetScale(idx, nextVal)
+  end
+
+  local function attachResizeHandle(owner, targetFrame, idx, baseW, baseH, offX, offY)
+    local handle = CreateFrame("Button", nil, owner)
+    local level = (SafeNum(owner, "GetFrameLevel") or 1) + 10
+    local texPrefix = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+    handle:SetSize(18, 18)
+    anchor(handle, "BOTTOMRIGHT", owner, offX, offY)
+    handle:EnableMouse(true)
+    handle:SetFrameLevel(level)
+    if handle.SetNormalTexture then
+      handle:SetNormalTexture(texPrefix .. "Up")
+      if handle.SetHighlightTexture then handle:SetHighlightTexture(texPrefix .. "Highlight") end
+      if handle.SetPushedTexture then handle:SetPushedTexture(texPrefix .. "Down") end
+    elseif handle.CreateTexture then
+      local tex = handle:CreateTexture(nil, "OVERLAY")
+      if tex then
+        tex:SetSize(18, 18)
+        anchor(tex, "CENTER", handle)
+        tex:SetTexture(texPrefix .. "Up")
+      end
+    end
+
+    handle:SetScript("OnMouseDown", function(_, mouseBtn)
+      if (mouseBtn and mouseBtn ~= "LeftButton") or InCombat() or not UI.resizeMode then return end
+      stopDrag()
+      local uiScale = SafeNum(UIParent, "GetEffectiveScale") or 1
+      local curX, curY = safePairCall(GetCursorPosition)
+      uiScale = uiScale > 0 and uiScale or 1
+      if not curX then return end
+      local curScale = getScaleSafe(targetFrame)
+      local left = (SafeNum(targetFrame, "GetLeft") or 0) * curScale
+      local top = (SafeNum(targetFrame, "GetTop") or 0) * curScale
+      activeDrag = {
+        k = idx, f = targetFrame, h = handle, w = baseW, H = baseH, u = uiScale,
+        l = left, t = top,
+        x = left + baseW * curScale - curX / uiScale,
+        y = curY / uiScale - (top - baseH * curScale),
+        s = curScale,
+      }
+      handle:SetScript("OnUpdate", onDragUpdate)
+    end)
+
+    local function releaseDrag()
+      if activeDrag and activeDrag.h == handle then stopDrag() end
+    end
+    handle:SetScript("OnMouseUp", releaseDrag)
+    hookOnHide(handle, releaseDrag)
+
+    local pill = anchorRel(makeBtn(owner, "100%", 54, 20, function() cyclePreset(idx) end), "RIGHT", handle, "LEFT", -4, 0)
+    pill:SetFrameLevel(level)
+    owner.handle = handle
+    owner.pill = pill
+  end
+
+  local function makeMockSummonBtn(parent, w, h, x, y, title, sub, accent)
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(w, h)
+    anchor(btn, "TOPLEFT", parent, x, y)
+    btn.text = makeLabel(btn, title, "GameFontNormalLarge", 0, 0, "CENTER")
+    UITheme.ApplySummonButton(btn)
+    if accent then UITheme.SetSummonButtonAccent(btn, accent) end
+    if btn.sub then btn.sub:SetText(sub) end
+    btn:EnableMouse(false)
+  end
+
+  local function makeMockStepBar(parent, w, y, isDriver, caption, customLabels)
+    local sb = OS.StepBar
+    local bar = (sb and isFunc(sb.Create)) and sb.Create(parent, w, 5, isDriver)
+    if bar then
+      anchor(bar, "TOPLEFT", parent, 10, y)
+      setStepBarState(bar, 3, customLabels or (isDriver and sb.DRIVER_LABELS or sb.RIDER_LABELS), "purple", caption)
+    end
+  end
+
+  local function makeMockSubPanel(parent, h, y)
+    local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    f:SetSize(416, h)
+    anchor(f, "TOPLEFT", parent, 0, y)
+    UITheme.ApplyPanelFrame(f, PALETTE.stoneBorder)
+    return f
+  end
+
+  local function ensureResizePreviews()
+    if not isFunc(CreateFrame) then return end
+    local mainFrame = UI.frame
+    if not UI.resizeOverlay and mainFrame then
+      local overlay = CreateFrame("Frame", nil, mainFrame)
+      overlay:SetSize(80, 24)
+      anchor(overlay, "BOTTOMRIGHT", mainFrame, -10, 10)
+      overlay:EnableMouse(false)
+      overlay:SetFrameLevel((SafeNum(mainFrame, "GetFrameLevel") or 1) + 20)
+      attachResizeHandle(overlay, mainFrame, 1, 520, 580, 0, 0)
+      overlay:Hide()
+      UI.resizeOverlay = overlay
+      resizeTargets[1] = overlay
+    end
+
+    local function buildDriverPreview(name, btnTitle, btnSub, accent, statusTxt, stepCap, stepLabels, row1Txt, row2Txt, queueTxt)
+      local box = createModalFrame(name, 416, 352, "DIALOG", true)
+      makeMockSummonBtn(box, 416, 66, 0, 0, btnTitle, btnSub, accent)
+      local mini = makeMockSubPanel(box, 214, -72)
+      makeClip(makeCard(mini, 396, 30, 10, -10, PALETTE.inputBg, PALETTE.stoneBorder), statusTxt, "GameFontHighlight", 8, nil, nil, nil, -8)
+      makeMockStepBar(mini, 396, -60, true, stepCap, stepLabels)
+      makeLabel(mini, row1Txt, "GameFontHighlightSmall", 10, -106)
+      makeLabel(mini, row2Txt, "GameFontHighlightSmall", 10, -142)
+      makeClip(makeCard(makeMockSubPanel(box, 62, -290), 400, 46, 8, -8, PALETTE.cardBg, CYAN_BORDER), queueTxt, "GameFontHighlightSmall", 6, -4, nil, nil, -6)
+      setShown(box)
+      return box
+    end
+
+    if not UI.resizeDriver then
+      local drv = buildDriverPreview(
+        "OpenSummonResizeDriver",
+        "Summon: DemoRider", "Click or press keybind", nil,
+        "|cffc084fc[SUM]|r |cff34d399AVAILABLE · Orgrimmar · 2g|r",
+        "In group - click Summon", nil,
+        "Whisper: ON | QR: ON | Post ad Services",
+        "Pause · 12 Shards · Stop Service",
+        "#1 |cff38bdf8[NORM]|r[|cff38bdf8OS|r] DemoRider · 2g · joined"
+      )
+      attachResizeHandle(drv, drv, 2, 416, 352, -4, 4)
+      UI.resizeDriver = drv
+      resizeTargets[2] = drv
+    end
+
+    if not UI.resizeMage then
+      UI.resizeMage = buildDriverPreview(
+        "OpenSummonResizeMage",
+        "Invite DemoMage", "MageSS · Click to invite", "blue",
+        "|cff38bdf8[MSS]|r |cff34d399AVAILABLE · Orgrimmar · FREE|r",
+        "In group - waiting for MageSS scroll", OS.StepBar and OS.StepBar.MAGE_DRIVER_LABELS,
+        "MageSS: ON | Post ad Services",
+        "Pause · Resting · 3 Seats · Stop Service",
+        "#1 |cff38bdf8[MageSS]|r[|cff38bdf8OS|r] DemoMage · FREE · joined"
+      )
+    end
+
+    if not UI.resizeRider then
+      local rdr = createModalFrame("OpenSummonResizeRider", 420, 168, "DIALOG")
+      makeMockSummonBtn(rdr, 400, 62, 10, -10, "Accept Summon", "Click to accept portal")
+      makeClip(rdr, "|cff38bdf8[NORMAL]|r Orgrimmar (2g) · Portal up", "GameFontHighlight", 12, -79, nil, nil, -70)
+      makeMockStepBar(rdr, 400, -104, false)
+      attachResizeHandle(rdr, rdr, 3, 420, 168, -4, 4)
+      repoint(rdr.pill, "TOPRIGHT", rdr, -10, -76)
+      rdr:Hide()
+      UI.resizeRider = rdr
+      resizeTargets[3] = rdr
+    end
+
+    if not UI.resizeBar then
+      local bar = createModalFrame("OpenSummonResizeBar", 400, 78)
+      repoint(bar, "TOP", UIParent, 0, -40)
+      hookOnHide(bar, function() if UI.resizeMode then exitResizeMode() end end)
+      makeClip(bar, "Resize HUDs — Drag corners (20-200%) or click % (50-150%)", "GameFontHighlightSmall", 10, -8, nil, nil, -10)
+      bar._b = {}
+      for idx, field in ipairs({ "mainBtn", "driverBtn", "riderBtn" }) do
+        bar[field] = anchor(
+          makeBtn(bar, BAR_PREFIXES[idx] .. "100%", 122, 20, function() cyclePreset(idx) end),
+          "TOPLEFT", bar, 11 + (idx - 1) * 128, -26
+        )
+        bar._b[idx] = bar[field]
+      end
+      bar.saveBtn = anchor(makeBtn(bar, "Save / Done", 122, 20, function() exitResizeMode(true) end, "primary"), "TOPLEFT", bar, 11, -50)
+      bar.resetBtn = anchor(
+        makeBtn(bar, "Reset 100%", 122, 20, function()
+          if not InCombat() and UI.resizeMode then
+            stopDrag()
+            for idx = 1, 3 do applyTargetScale(idx, 1) end
+          end
+        end, "subtle"),
+        "TOPLEFT", bar, 139, -50
+      )
+      bar.cancelBtn = anchor(makeBtn(bar, "Cancel", 122, 20, function() exitResizeMode() end), "TOPLEFT", bar, 267, -50)
+      bar:Hide()
+      UI.resizeBar = bar
+    end
+  end
+
+  function UI.ApplyAllScales()
+    local sMain, sDriver, sRider = readSavedScales()
+    setScaleSafe(UI.frame, sMain)
+    if InCombat() then
+      UI.castScaleDirty = true
+      UI.castButtonDirty = true
+      return
+    end
+    local mainHud, mageHud = UI.miniHud, UI.mageMiniHud
+    UI.castScaleDirty = false
+    setScaleSafe(UI.riderHud, sRider)
+    setScaleSafe(mainHud, sDriver)
+    setScaleSafe(UI.castBtn, sDriver)
+    setScaleSafe(mageHud, sDriver)
+    setScaleSafe(UI.mageCastBtn, sDriver)
+    if mainHud and mainHud.queueDrawer then positionQueueDrawer(mainHud, mainHud.queueDrawer._lastH or 80) end
+    if mageHud and mageHud.queueDrawer then positionQueueDrawer(mageHud, mageHud.queueDrawer._lastH or 80) end
+  end
+
+  function UI.ToggleResizeMode()
+    if UI.resizeMode then
+      exitResizeMode()
+      return
+    end
+    if InCombat() then
+      Print("Finish combat before resizing HUDs.")
+      return
+    end
+    EnsureDB()
+    local mainFrame = UI.frame or UI.Create()
+    if not mainFrame then return end
+    local sMain, sDriver, sRider = readSavedScales()
+    savedScales = { sMain, sDriver, sRider }
+    draftScales = { sMain, sDriver, sRider }
+    savedMainPos = saveMainWindowPos(mainFrame, true)
+    ensureResizePreviews()
+    UI.resizeMode = true
+    if not mainFrame:IsShown() then UI.ShowTab(OS.db.ui.activeTab or "ride") end
+    setScaleSafe(mainFrame, sMain)
+
+    local split = isSplitHud()
+    local uiW = SafeNum(UIParent, "GetWidth") or 1024
+    local driverX = split and max(8 + 208 * draftScales[2] - uiW * 0.5, min(260, uiW * 0.5 - 8 - 636 * draftScales[2])) or 260
+    for idx, offset in ipairs({ { driverX, 0 }, { -260, -180 } }) do
+      local target, scale = resizeTargets[idx + 1], draftScales[idx + 1]
+      if target then
+        setScaleSafe(target, scale)
+        repoint(target, "CENTER", UIParent, offset[1] / scale, offset[2] / scale)
+        target:Show()
+      end
+    end
+    if UI.resizeMage then
+      if split and resizeTargets[2] then
+        setScaleSafe(UI.resizeMage, draftScales[2])
+        UI.resizeMage:ClearAllPoints()
+        anchorRel(UI.resizeMage, "TOPLEFT", resizeTargets[2], "TOPRIGHT", 12, 0)
+        UI.resizeMage:Show()
+      else
+        setShown(UI.resizeMage)
+      end
+    end
+    setShown(resizeTargets[1], true)
+    setShown(UI.resizeBar, true)
+    refreshScaleLabels()
+  end
+end)()
+
+-- ==== Main Window Tab Builders & Frame Creation ====
+
+do
+  local function buildRide(panel)
+    panel.modeListBtn = anchor(
+      makeBtn(panel, "List", 152, 24, function() UI.SetRideMode("drivers") end, "default", "List", "Browse all active summon drivers."),
+      "TOPLEFT", panel, 8, -6
+    )
+    panel.modeMapBtn = anchorRel(
+      makeBtn(panel, "Map", 152, 24, function() UI.SetRideMode("qb_map") end, "default", "Map", "View active summon hubs on the Azeroth map."),
+      "LEFT", panel.modeListBtn, "RIGHT", 4, 0
+    )
+    panel.modeQuickBtn = anchorRel(
+      makeBtn(panel, "Quick Ride", 152, 24, function() UI.SetRideMode("qb_list") end, "default", "Quick Ride", "Fair-price Quick Ride hub list."),
+      "LEFT", panel.modeMapBtn, "RIGHT", 4, 0
+    )
+
+    local chooseWrap = CreateFrame("Frame", nil, panel)
+    chooseWrap:SetSize(464, 404)
+    anchor(chooseWrap, "TOPLEFT", panel, 8, -40)
+    makeLabel(chooseWrap, "|cfff8fafcChoose how to find a summon|r", "GameFontNormalLarge", 0, -10, "TOP")
+
+    local quickIcon = UITheme.WOW.iconQuick
+    local spellTexFn = (isTable(C_Spell) and isFunc(C_Spell.GetSpellTexture) and C_Spell.GetSpellTexture)
+      or (isFunc(GetSpellTexture) and GetSpellTexture) or nil
+    if spellTexFn then
+      local ok, tex = pcall(spellTexFn, 698)
+      tex = ok and OS.Plain(tex, nil) or nil
+      if tex and tex ~= "" then quickIcon = tex end
+    end
+
+    local choiceSpecs = {
+      { key = "list", title = "List", sub = "Browse every active driver and price", mode = "drivers", icon = UITheme.WOW.iconList, accent = "purple", w = 396, h = 90, y = -42 },
+      { key = "map", title = "Map", sub = "Pick a hub on the Azeroth map", mode = "qb_map", icon = UITheme.WOW.iconMap, accent = "purple", w = 396, h = 90, y = -144 },
+      { key = "quick", title = "Quick Ride", sub = "Fair-price hubs · Free or 10s - 2g", mode = "qb_list", icon = quickIcon, accent = "gold", w = 464, h = 126, y = -250 },
+    }
+    chooseWrap.btns = {}
+    for idx = 1, #choiceSpecs do
+      local spec = choiceSpecs[idx]
+      local btn = CreateFrame("Button", nil, chooseWrap)
+      btn:SetSize(spec.w, spec.h)
+      anchor(btn, "TOP", chooseWrap, 0, spec.y)
+      btn:SetScript("OnClick", function() UI.SetRideMode(spec.mode) end)
+      attachTooltip(btn, spec.title, spec.sub)
+      UITheme.ApplyChoiceCard(btn, spec.accent, spec)
+      chooseWrap.btns[spec.key] = btn
+    end
+    chooseWrap:Hide()
+    panel.chooseWrap = chooseWrap
+
+    local filterCard = makeCard(panel, 464, 34, 8, -34)
+    panel.filterCard = filterCard
+    panel.filterBox = anchor(makeBox(filterCard, 146, 22), "TOPLEFT", filterCard, 8, -6)
+    panel.filterHint = makeLabel(panel.filterBox, "|cff64748bWhere to or driver?|r", "GameFontHighlightSmall", 8, -5)
+    panel.filterBox:SetScript("OnTextChanged", function(self)
+      if Str(self:GetText(), "") ~= "" then
+        setShown(panel.filterHint)
+      else
+        panel.filterHint:Show()
+      end
+      if not panel._suppressFilterChange then
+        UI.driverScrollOffset = 0
+        UI.qbScrollOffset = 0
+        UI.RefreshRide(true)
+      end
+    end)
+    panel.filterBox:SetScript("OnEnterPressed", function(self)
+      self:ClearFocus()
+      UI.RefreshRide(true)
+    end)
+
+    panel.clearFilterBtn = anchorRel(
+      makeBtn(filterCard, "X", 20, 22, function()
+        panel._suppressFilterChange = true
+        panel.filterBox:SetText("")
+        panel._suppressFilterChange = false
+        if panel.filterHint then panel.filterHint:Show() end
+        UI.driverScrollOffset = 0
+        UI.qbScrollOffset = 0
+        UI.RefreshRide(true)
+      end, "subtle", "Clear Filter", "Reset destination search."),
+      "LEFT", panel.filterBox, "RIGHT", 2, 0
+    )
+    panel.mageFilterBtn = anchorRel(
+      makeBtn(filterCard, "Mage friendly", 96, 22, function()
+        UI.mageOnlyFilter = not (UI.mageOnlyFilter == true)
+        UI.driverScrollOffset = 0
+        UI.RefreshRide(true)
+      end, "subtle", "Mage Friendly", "Filter driver list to Resting drivers offering MageSS (Mage Scroll Service)."),
+      "LEFT", panel.clearFilterBtn, "RIGHT", 4, 0
+    )
+    panel.pingBtn = anchorRel(
+      makeBtn(filterCard, "Refresh", 74, 22, function()
+        local sent, cd = AdapterHost.PingAll()
+        if sent > 0 then
+          Print("Refreshed active networks for drivers.")
+        elseif cd and cd > 0 then
+          Print("Refresh cooldown: " .. cd .. "s.")
+        end
+        UI.RefreshRide(true)
+      end, "default", "Refresh Networks", "Refresh active summon networks (20s cooldown)."),
+      "LEFT", panel.mageFilterBtn, "RIGHT", 4, 0
+    )
+    panel.countLabel = makeClip(filterCard, "", "GameFontDisableSmall", 358, nil, filterCard, "RIGHT", -8)
+    panel.countLabel:SetJustifyH("RIGHT")
+
+    local banner = makeCard(panel, 464, 58, 8, -72, PALETTE.bannerBg, PALETTE.voidPurpleLight)
+    banner.actionBtn = anchor(
+      makeBtn(banner, "Cancel", 58, 18, function(self)
+        if self._isDismiss then
+          if Rider.EndRide then Rider.EndRide() end
+        else
+          Rider.Cancel()
+        end
+      end, "danger", "Cancel Ride", "Cancel active summon request."),
+      "TOPRIGHT", banner, -6, -4
+    )
+    banner.actionBtn:Hide()
+    banner.text = makeClip(banner, "", "GameFontHighlightSmall", 10, -7, nil, nil, -70)
+    banner.stepBar = (OS.StepBar and isFunc(OS.StepBar.Create)) and OS.StepBar.Create(banner, 444, 5, true) or nil
+    if banner.stepBar then
+      anchor(banner.stepBar, "BOTTOMLEFT", banner, 10, 2)
+      banner.stepBar:Hide()
+    end
+    banner:Hide()
+    panel.banner = banner
+
+    local listFrame = CreateFrame("Frame", nil, panel)
+    listFrame:SetSize(464, 300)
+    anchor(listFrame, "TOPLEFT", panel, 8, -72)
+    local function onListEnter() UI.listHovering = true end
+    local function onListLeave()
+      if listFrame.IsMouseOver and listFrame:IsMouseOver() then return end
+      UI.listHovering = false
+      if UI.listDirty then
+        UI.listDirty = false
+        if listFrame:IsShown() then UI.RefreshRide(true) end
+      end
+    end
+    listFrame:EnableMouse(true)
+    listFrame:SetScript("OnEnter", onListEnter)
+    listFrame:SetScript("OnLeave", onListLeave)
+    listFrame:SetScript("OnHide", function()
+      UI.listHovering = false
+      UI.listDirty = false
+    end)
+    if listFrame.EnableMouseWheel then
+      listFrame:EnableMouseWheel(true)
+      listFrame:SetScript("OnMouseWheel", function(_, delta)
+        UI.driverScrollOffset = max(0, UI.driverScrollOffset - (delta or 0))
+        UI.RefreshRide(true)
+      end)
+    end
+
+    panel.listFrame = listFrame
+    panel.rows = {}
+    panel.driverScroll = anchor(
+      UITheme.CreateScrollbar(listFrame, 8, 297, function(off)
+        UI.driverScrollOffset = off
+        UI.RefreshRide(true)
+      end),
+      "TOPRIGHT", listFrame, 0, 0
+    )
+    if panel.driverScroll.HookScript then panel.driverScroll:HookScript("OnLeave", onListLeave) end
+
+    for idx = 1, 10 do
+      local row = CreateFrame("Button", nil, listFrame, "BackdropTemplate")
+      row:SetSize(464, 27)
+      anchor(row, "TOPLEFT", listFrame, 0, -(idx - 1) * 30)
+      UITheme.ApplyCard(row, false)
+      row._lastW = 464
+      row._lastSel = false
+      row._lastFav = false
+      row._lastLine = ""
+      row._lastShowS = false
+      row:SetScript("OnEnter", onListEnter)
+      row:SetScript("OnLeave", onListLeave)
+      row:SetScript("OnClick", function(self)
+        local key = self.driverKey
+        if not key or UI.selectedDriverKey == key then return end
+        local prevKey = UI.selectedDriverKey
+        UI.selectedDriverKey = key
+        for i = 1, 10 do
+          local r = panel.rows[i]
+          if r and r.driverKey then
+            if r.driverKey == prevKey and r._lastSel ~= false then
+              r._lastSel = false
+              UITheme.ApplyCard(r, false)
+            elseif r.driverKey == key and r._lastSel ~= true then
+              r._lastSel = true
+              UITheme.ApplyCard(r, true)
+            end
+          end
+        end
+      end)
+
+      row.blockBtn = anchor(
+        makeBtn(row, "Block", 42, 20, function(self)
+          if self.driver then Block.Add(self.driver.name, "driver", "", "ride_row") end
+        end, "subtle", "Block Driver", "Hide driver locally."),
+        "RIGHT", row, -6, 0
+      )
+      row.favBtn = anchorRel(
+        makeBtn(row, "Fav", 42, 20, function(self)
+          if self.driver then
+            Rider.ToggleFav(self.driver.name)
+            UI.RefreshRide(true)
+          end
+        end, "default", "Favorite", "Pin driver locally."),
+        "RIGHT", row.blockBtn, "LEFT", -4, 0
+      )
+      row.actBtn = anchorRel(
+        makeBtn(row, "Book", 56, 20, function(self)
+          local drv = self.driver
+          if not drv then return end
+          if drv.readOnly then
+            local chat = AdapterHost.Get("chat")
+            if chat and chat.OpenWhisper then chat.OpenWhisper(drv.name, drv.dest) end
+          elseif self._isMageAct or UI.mageOnlyFilter or drv.warlockOpen == false then
+            if Rider.BookMageScroll then
+              local ok, err = Rider.BookMageScroll(drv)
+              if not ok and (err == "invalid" or err == "no_adapter" or err == "send_failed") then
+                Print("Book failed: " .. Str(err, "error"))
+              end
+            end
+          else
+            local ok, err = Rider.BookDriver(drv)
+            if not ok then Print("Book failed: " .. Str(err, "error")) end
+          end
+        end, "primary", "Book / Scroll / Whisper", "Book driver, request MageSS (Mage Scroll Service), or whisper [Chat] listing."),
+        "RIGHT", row.favBtn, "LEFT", -4, 0
+      )
+      row.scrollBtn = anchorRel(
+        makeBtn(row, "S", 22, 20, function(self)
+          local drv = self.driver
+          if drv and Rider.BookMageScroll then
+            local ok, err = Rider.BookMageScroll(drv)
+            if not ok and (err == "invalid" or err == "no_adapter" or err == "send_failed") then
+              Print("Book failed: " .. Str(err, "error"))
+            end
+          end
+        end, "blue", "Book MageSS", "Request Mage Scroll Service (Scroll of Liminal Passage)."),
+        "RIGHT", row.actBtn, "LEFT", -4, 0
+      )
+      row.scrollBtn:Hide()
+
+      for _, child in ipairs({ row.scrollBtn, row.actBtn, row.favBtn, row.blockBtn }) do
+        if child.HookScript then
+          child:HookScript("OnEnter", onListEnter)
+          child:HookScript("OnLeave", onListLeave)
+        end
+      end
+      row.text = makeClip(row, "", "GameFontHighlightSmall", 8, nil, row.actBtn, "LEFT", -6)
+      row:Hide()
+      panel.rows[idx] = row
+    end
+
+    panel.emptyLabel = makeClip(panel, "No drivers heard yet. Click Refresh or open Quick Ride.", "GameFontDisableSmall", 16, -94, nil, nil, -16)
+    panel.moreLabel = makeClip(panel, "", "GameFontDisableSmall", 16, -380, nil, nil, -16)
+
+    local actionBtn = CreateFrame("Button", "OpenSummonRideActionBtn", panel)
+    actionBtn:SetSize(436, 46)
+    anchor(actionBtn, "TOPLEFT", panel, 22, -408)
+    actionBtn.text = makeLabel(actionBtn, "Quick Ride Summons", "GameFontNormalLarge", 0, 0, "CENTER")
+    attachTooltip(
+      actionBtn,
+      function() return (UI.lastRidePlan and UI.lastRidePlan.title) or "Quick Ride Summons" end,
+      function() return (UI.lastRidePlan and UI.lastRidePlan.sub) or "Select bookings with fair drivers." end
+    )
+    UITheme.ApplySummonButton(actionBtn)
+    if actionBtn.sub then actionBtn.sub:SetText("Select bookings with fair drivers") end
+    actionBtn:SetScript("OnClick", function()
+      if actionBtn._osDimmed then return end
+      if Rider.active then
+        local plan = Rider.NextButtonPlan and Rider.NextButtonPlan()
+        if plan and plan.kind == "mage_scroll" and not IsTestMode() then
+          if UI.frame then setShown(UI.frame) end
+          UI.SyncRiderHud()
+          return
+        end
+        runRiderNextAction()
+        return
+      end
+      if UI.rideMode == "qb_list" or UI.rideMode == "qb_map" then
+        local qbm = OS.QuickBookMenu
+        local loc = qbm and qbm.lastLoc
+        if loc and loc.bestIsQr then
+          Rider.QuickRideLocation(loc.key, loc.qrPrice)
+        elseif loc and loc.canBookNormal then
+          Rider.QuickBookLocation(loc.key, loc.normalBookPrice)
+        end
+        return
+      end
+      UI.SetRideMode("qb_list")
+    end)
+    panel.rideActionBtn = actionBtn
+  end
+
+  local function buildDrive(panel)
+    panel.modeOverviewBtn = anchor(
+      makeBtn(panel, "Setup", 230, 24, function()
+        UI.driveMode = "overview"
+        UI.RefreshDrive()
+      end, "default", "Setup", "Configure Warlock shift, MageSS (Mage Scroll Service), and Clicker Crew."),
+      "TOPLEFT", panel, 8, -6
+    )
+    panel.modeStatsBtn = anchor(
+      makeBtn(panel, "Statistics", 230, 24, function()
+        UI.driveMode = "stats"
+        UI.RefreshDrive()
+      end, "default", "Statistics", "View local driver statistics and earnings by service."),
+      "TOPLEFT", panel, 242, -6
+    )
+
+    local overview = CreateFrame("Frame", nil, panel)
+    overview:SetSize(480, 428)
+    anchor(overview, "TOPLEFT", panel, 0, -34)
+    panel.overviewWrap = overview
+
+    local shiftCard = makeCard(overview, 464, 150, 8, 0)
+    panel.shiftTitle = makeClip(shiftCard, "|cffc084fcWarlock Summon Setup|r", "GameFontNormalSmall", 10, -7, nil, nil, -140)
+    local wlLbl = makeClip(shiftCard, "Warlock:", "GameFontHighlightSmall", 336, -8, nil, nil, -68)
+    wlLbl:SetJustifyH("RIGHT")
+    panel.warlockToggleBtn = anchor(
+      makeBtn(
+        shiftCard, "ON", 54, 18,
+        function()
+          if not OS.IsQuickRideEligible() then return end
+          EnsureDB()
+          Driver.SetWarlockEnabled(not (getDriverDb().warlockEnabled ~= false))
+        end,
+        "primary",
+        "Warlock Summons",
+        function()
+          return OS.IsQuickRideEligible()
+            and "Enable or disable Warlock Ritual of Summoning on this shift."
+            or "Requires Warlock (level 20+)."
+        end
+      ),
+      "TOPRIGHT", shiftCard, -10, -5
+    )
+    enableDisabledMotion(panel.warlockToggleBtn)
+
+    makeClip(shiftCard, "Destination:", "GameFontHighlightSmall", 10, -30, nil, nil, -368)
+    panel.destBox = anchor(makeBox(shiftCard, 224, 20), "TOPLEFT", shiftCard, 100, -26)
+    panel.currentLocBtn = anchorRel(
+      makeBtn(shiftCard, "Current Location", 122, 20, function()
+        local zone = OS.Places.Current()
+        if zone and zone ~= "" then
+          panel.destBox:SetText(zone)
+          Driver.UpdateShiftFields(zone, nil, nil)
+        else
+          Print("Could not read your current zone.")
+        end
+      end, "default", "Use Current Location", "Fill Destination with your current WoW zone or subzone."),
+      "LEFT", panel.destBox, "RIGHT", 6, 0
+    )
+
+    makeClip(shiftCard, "Price:", "GameFontHighlightSmall", 10, -54, nil, nil, -368)
+    panel.priceBox = anchor(makeBox(shiftCard, 100, 20), "TOPLEFT", shiftCard, 100, -50)
+    makeClip(shiftCard, "e.g. 1g, 50s, 0", "GameFontDisableSmall", 206, -54, nil, nil, -140)
+    panel.compBtn = anchor(
+      makeBtn(shiftCard, "Check competition", 124, 20, function() UI.ToggleCompetitionModal() end, "default", "Check competition", "See other active summon drivers and compare prices."),
+      "TOPRIGHT", shiftCard, -10, -50
+    )
+
+    makeClip(shiftCard, "Note:", "GameFontHighlightSmall", 10, -78, nil, nil, -368)
+    panel.noteBox = anchor(makeBox(shiftCard, 352, 20), "TOPLEFT", shiftCard, 100, -74)
+
+    makeClip(shiftCard, "Quick Rides:", "GameFontHighlightSmall", 10, -102, nil, nil, -368)
+    makeClip(shiftCard, "Free or 10s - 2g", "GameFontDisableSmall", 100, -102, nil, nil, -92)
+    panel.qrOptInBtn = anchor(
+      makeBtn(shiftCard, "OFF", 76, 20, function()
+        EnsureDB()
+        Driver.SetAcceptQuickRides(not (getDriverDb().acceptQuickRides == true))
+        syncQuickRideBtn(panel.qrOptInBtn, "ON", "OFF")
+      end, "subtle", "Quick Rides", qrEligibleTooltip),
+      "TOPRIGHT", shiftCard, -10, -98
+    )
+    enableDisabledMotion(panel.qrOptInBtn)
+
+    makeClip(shiftCard, "Whisper back:", "GameFontHighlightSmall", 10, -126, nil, nil, -368)
+    panel.wbSetupBtn = anchor(
+      makeBtn(shiftCard, "OFF", 54, 20, function()
+        EnsureDB()
+        getDriverDb().whisperBack = not getDriverDb().whisperBack
+        UI.RefreshDrive()
+      end, "subtle", "Whisper Back", "Opt-in auto-whisper to matching /Services demand (1x/player/hr, >=8s gap)."),
+      "TOPLEFT", shiftCard, 100, -122
+    )
+    makeClip(shiftCard, "Post Ad:", "GameFontHighlightSmall", 172, -125, nil, nil, -130)
+    panel.adChannelBtn = anchor(
+      makeBtn(shiftCard, "Services", 114, 20, function()
+        EnsureDB()
+        getDriverDb().adChannel = (Str(getDriverDb().adChannel, "services"):lower() == "general") and "services" or "general"
+        updatePostAdButtons()
+        UI.RefreshDrive()
+      end, "default", "Post Ad Channel", "Toggle Mini HUD Post Ad between /Services and /General (/General enforces a 10m anti-spam floor and 60s cross-channel gap)."),
+      "TOPRIGHT", shiftCard, -10, -122
+    )
+
+    local mageCard = makeCard(overview, 464, 86, 8, -156)
+    makeClip(mageCard, "|cff38bdf8MageSS (Mage Scroll Service)|r", "GameFontNormalSmall", 10, -7, nil, nil, -190)
+    panel.mageRestBadge = makeClip(mageCard, "", "GameFontHighlightSmall", 280, -8, nil, nil, -70)
+    panel.mageRestBadge:SetJustifyH("RIGHT")
+    panel.mageScrollBtn = anchor(
+      makeBtn(mageCard, "OFF", 54, 18, function()
+        EnsureDB()
+        Driver.SetMageScrollEnabled(not (getDriverDb().mageScrollEnabled == true))
+      end, "subtle", "MageSS (Mage Scroll Service)", "Allow Mages to teleport to you with Scroll of Liminal Passage while you are Resting."),
+      "TOPRIGHT", mageCard, -10, -5
+    )
+
+    local mageInfo = createFs(mageCard, "GameFontDisableSmall")
+    anchor(mageInfo, "TOPLEFT", mageCard, 10, -26)
+    anchor(mageInfo, "TOPRIGHT", mageCard, -10, -26)
+    mageInfo:SetWidth(444)
+    mageInfo:SetWordWrap(true)
+    mageInfo:SetJustifyH("LEFT")
+    mageInfo:SetText("Mages can teleport with a scroll towards a City or Inn, wanna help? (Scroll of Liminal Passage)")
+
+    local function parsePriceInput(raw)
+      local copper = OS.ParseMoney(raw)
+      local low = raw:lower()
+      local isFree = low == ""
+        or low:find("^0+%.?0*%s*[gsc]?$") ~= nil
+        or low:find("^0+%s*g%s+0+%s*s$") ~= nil
+        or low:find("free", 1, true) ~= nil
+        or low:find("ask", 1, true) ~= nil
+      return copper, (copper > 0 or isFree)
+    end
+
+    local function resetMagePriceBox()
+      EnsureDB()
+      local copper = max(0, floor(Num(getDriverDb().mageScrollPrice, 0)))
+      local label = copper > 0 and FormatMoney(copper) or "FREE"
+      panel._lastDbMagePrice = label
+      panel.magePriceBox:SetText(label)
+      UI.RefreshDrive()
+    end
+
+    local function commitMagePrice()
+      EnsureDB()
+      local raw = Sanitize(panel.magePriceBox:GetText(), 24)
+      local copper, valid = parsePriceInput(raw)
+      if not valid then
+        Print("Invalid MageSS Price '" .. raw .. "' — use e.g. 50s, 1g, or FREE.")
+        resetMagePriceBox()
+        return false
+      end
+      Driver.SetMageScrollPrice(copper)
+      resetMagePriceBox()
+      return true
+    end
+
+    makeClip(mageCard, "Price:", "GameFontHighlightSmall", 10, -60, nil, nil, -368)
+    panel.magePriceBox = anchor(makeBox(mageCard, 94, 20, commitMagePrice, resetMagePriceBox), "TOPLEFT", mageCard, 100, -57)
+    panel.mageFreeBtn = anchor(
+      makeBtn(mageCard, "FREE", 52, 20, function()
+        EnsureDB()
+        panel.magePriceBox._osEsc = true
+        panel.magePriceBox:ClearFocus()
+        panel.magePriceBox._osEsc = nil
+        Driver.SetMageScrollPrice(0)
+        panel._lastDbMagePrice = "FREE"
+        panel.magePriceBox:SetText("FREE")
+      end, "default", "Free MageSS", "Set MageSS (Mage Scroll Service) price to FREE (0c)."),
+      "TOPLEFT", mageCard, 200, -57
+    )
+    makeClip(mageCard, "HUD:", "GameFontHighlightSmall", 260, -60, nil, nil, -170)
+    panel.hudLayoutBtn = anchor(
+      makeBtn(mageCard, "All-in-One", 156, 20, function()
+        EnsureDB()
+        Driver.SetHudLayout(isSplitHud() and "allinone" or "split")
+      end, "default", "Driver HUD Layout", "All-in-One uses one Mini HUD. Split HUD adds a separate blue MageSS HUD beside the Warlock HUD."),
+      "TOPRIGHT", mageCard, -10, -57
+    )
+
+    local crewCard = makeCard(overview, 464, 124, 8, -248)
+    makeClip(crewCard, "|cffc084fcClicker Crew|r", "GameFontNormalSmall", 10, -7, nil, nil, -112)
+    panel.inviteCrewBtn = anchor(
+      makeBtn(crewCard, "Invite Crew", 96, 20, function()
+        local count, err = Driver.InviteCrew()
+        if count and count > 0 then
+          Print("Invited " .. count .. " crew member(s).")
+        elseif err then
+          Print("Invite Crew failed: " .. err)
+        end
+      end, "default", "Invite Crew", "Invite listed clicker crew to party/raid."),
+      "TOPRIGHT", crewCard, -10, -5
+    )
+
+    local function submitCrewAdd()
+      local ok, err = Driver.AddCrew(panel.crewBox:GetText())
+      if ok then
+        panel.crewBox:SetText("")
+      else
+        Print("Crew add failed: " .. Str(err, "error"))
+      end
+    end
+
+    panel.crewBox = anchor(makeBox(crewCard, 386, 20), "TOPLEFT", crewCard, 10, -27)
+    panel.crewBox:SetScript("OnEnterPressed", function(self)
+      submitCrewAdd()
+      self:ClearFocus()
+    end)
+    panel.addCrewBtn = anchorRel(
+      makeBtn(crewCard, "Add", 52, 20, submitCrewAdd, "default", "Add Crew", "Add clicker character name (max 3)."),
+      "LEFT", panel.crewBox, "RIGHT", 6, 0
+    )
+    panel.crewEmptyLabel = makeClip(crewCard, "Add up to 3 clicker names (Friends/Guild for pre-invite online status).", "GameFontDisableSmall", 12, -62, nil, nil, -12)
+    panel.crewRows = {}
+    for idx = 1, 3 do
+      local row = makeCard(crewCard, 444, 20, 10, -52 - (idx - 1) * 23, PALETTE.cardSubBg, PALETTE.btnBorder)
+      row.rmBtn = anchor(
+        makeBtn(row, "x", 20, 16, function(self) if self.crewName then Driver.RemoveCrew(self.crewName) end end, "danger", "Remove Crew", "Remove clicker from list."),
+        "RIGHT", row, -3, 0
+      )
+      row.statusBadge = anchorRel(createFs(row, "GameFontHighlightSmall"), "RIGHT", row.rmBtn, "LEFT", -8, 0)
+      row.statusBadge:SetWidth(60)
+      row.statusBadge:SetJustifyH("RIGHT")
+      row.text = makeClip(row, "", "GameFontHighlightSmall", 8, nil, row.statusBadge, "LEFT", -8)
+      row:Hide()
+      panel.crewRows[idx] = row
+    end
+
+    local startBtn = CreateFrame("Button", nil, overview)
+    startBtn:SetSize(436, 44)
+    anchor(startBtn, "TOPLEFT", overview, 22, -378)
+    startBtn.text = makeLabel(startBtn, "Start Summon Service", "GameFontNormalLarge", 0, 0, "CENTER")
+    attachTooltip(startBtn, "Start / Return", "Open the Mini HUD as your only active shift window.")
+    UITheme.ApplySummonButton(startBtn)
+    if startBtn.sub then startBtn.sub:SetText("Opens Mini HUD & Summon Portal") end
+    startBtn:SetScript("OnClick", function()
+      EnsureDB()
+      local eligible = OS.IsQuickRideEligible()
+      local wlOn = (getDriverDb().warlockEnabled ~= false and eligible)
+      local mageOn = (getDriverDb().mageScrollEnabled == true)
+      if not wlOn and not mageOn then
+        Print(
+          eligible
+            and "Enable Warlock Summons or MageSS (Mage Scroll Service) in Drive Setup first."
+            or "Warlock Summons require a Warlock (level 20+). Enable MageSS (Mage Scroll Service) to host Resting Mages."
+        )
+        return
+      end
+      if not wlOn and mageOn and Driver and isFunc(Driver.CanInvite) and not Driver.CanInvite() then
+        local msg = "Only the party leader (or solo) can start MageSS."
+        Print(msg)
+        if UIErrorsFrame and isFunc(UIErrorsFrame.AddMessage) then
+          pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, msg, 1, 0.25, 0.25)
+        end
+        return
+      end
+
+      local dest = Sanitize(panel.destBox:GetText(), 40)
+      local rawPrice = Sanitize(panel.priceBox:GetText(), 24)
+      local note = Sanitize(panel.noteBox:GetText(), 48)
+      local rawMagePrice = Sanitize(panel.magePriceBox:GetText(), 24)
+      if dest == "" then
+        Print("Enter a Destination or click Current Location first.")
+        return
+      end
+
+      local sumCopper
+      if wlOn then
+        local parsed, valid = parsePriceInput(rawPrice)
+        if not valid then
+          Print("Invalid Price '" .. rawPrice .. "' — use e.g. 1g, 1g 50s, or 0 for free.")
+          return
+        end
+        sumCopper = parsed
+      end
+
+      local mageCopper
+      if mageOn then
+        local parsed, valid = parsePriceInput(rawMagePrice)
+        if not valid then
+          Print("Invalid MageSS Price '" .. rawMagePrice .. "' — use e.g. 50s, 1g, or FREE.")
+          return
+        end
+        mageCopper = parsed
+      end
+
+      panel.magePriceBox._osEsc = true
+      clearFocusAll({ panel.destBox, panel.priceBox, panel.noteBox, panel.crewBox, panel.magePriceBox })
+      panel.magePriceBox._osEsc = nil
+      panel._lastDbDest = nil
+      panel._lastDbPrice = nil
+      panel._lastDbNote = nil
+      panel._lastDbMagePrice = nil
+      if mageCopper ~= nil then Driver.SetMageScrollPrice(mageCopper) end
+      if UI.frame then setShown(UI.frame) end
+      if Driver.state == "closed" then
+        Driver.Open(dest, sumCopper, nil, note)
+      elseif not Driver.UpdateShiftFields(dest, sumCopper, note) then
+        UI.SyncCastButton()
+      end
+    end)
+    panel.startServiceBtn = startBtn
+    buildStatsPanel(panel)
+  end
+
+  local function buildNetworks(panel)
+    panel.rows = {}
+    for idx = 1, 8 do
+      local row = makeCard(panel, 464, 48, 8, -8 - (idx - 1) * 53)
+      row.toggleBtn = anchor(
+        makeBtn(row, "Toggle", 72, 24, function(self)
+          if not self.adapterId then return end
+          if InCombat() or IsRestricted() then
+            Print("Finish combat/restriction before toggling networks.")
+            return
+          end
+          AdapterHost.SetEnabled(self.adapterId, not AdapterHost.IsEnabled(self.adapterId))
+        end, "default", "Toggle Adapter", "Enable or disable network adapter."),
+        "RIGHT", row, -10, 0
+      )
+      row.chBtn = anchorRel(
+        makeBtn(row, "CH", 34, 24, function(self)
+          local aid = self.adapterId or row.aid
+          if aid then UI.ToggleChannelsModal(aid) end
+        end, "default", "Channels", "Inspect live/next channels, WoW slots, and activity."),
+        "RIGHT", row.toggleBtn, "LEFT", -6, 0
+      )
+      setShown(row.chBtn)
+      row.fixBtn = anchorRel(
+        makeBtn(row, "Fix", 54, 24, function(self)
+          if self.fix then runConnectionFix(self.fix) end
+        end, "warn", "Fix Network", "Run one-click fix for this network."),
+        "RIGHT", row.chBtn, "LEFT", -6, 0
+      )
+      setShown(row.fixBtn)
+      row.title = makeClip(row, "", "GameFontNormal", 10, -8, nil, nil, -188)
+      row.meta = makeClip(row, "", "GameFontDisableSmall", 10, -27, nil, nil, -188)
+      row._lastRI = -188
+      setShown(row)
+      panel.rows[idx] = row
+    end
+  end
+
+  local function buildBlocklist(panel)
+    local ROLES = { "both", "driver", "rider" }
+    local topCard = makeCard(panel, 464, 62, 8, -6)
+    makeLabel(topCard, "Name:", "GameFontHighlightSmall", 8, -13)
+    panel.nameBox = anchor(makeBox(topCard, 156, 22), "TOPLEFT", topCard, 50, -8)
+    makeLabel(topCard, "Role:", "GameFontHighlightSmall", 214, -13)
+    panel.roleBtn = anchor(
+      makeBtn(topCard, "both", 68, 22, function()
+        UI.blockRoleIdx = (UI.blockRoleIdx % #ROLES) + 1
+        panel.roleBtn.text:SetText(ROLES[UI.blockRoleIdx])
+      end, "default", "Block Role", "Cycle both / driver / rider."),
+      "TOPLEFT", topCard, 248, -8
+    )
+    panel.addBtn = anchor(
+      makeBtn(topCard, "Add Block", 132, 22, function()
+        local ok, err = Block.Add(panel.nameBox:GetText(), ROLES[UI.blockRoleIdx] or "both", panel.noteBox:GetText(), "manual")
+        if ok then
+          panel.nameBox:SetText("")
+          panel.noteBox:SetText("")
+        else
+          Print("Block failed: " .. Str(err, "invalid"))
+        end
+      end, "primary", "Add Block", "Add player to local blocklist (silent drop)."),
+      "TOPLEFT", topCard, 324, -8
+    )
+    makeLabel(topCard, "Note:", "GameFontHighlightSmall", 8, -39)
+    panel.noteBox = anchor(makeBox(topCard, 266, 22), "TOPLEFT", topCard, 50, -34)
+    panel.clearLetDownBtn = anchor(
+      makeBtn(topCard, "Clear Let-Downs", 132, 22, function()
+        Rider.ClearLetDown()
+        Print("Cleared local let-down penalties.")
+        UI.RefreshBlocklist()
+      end, "subtle", "Clear Let-Downs", "Clear active 24h let-down penalties."),
+      "TOPLEFT", topCard, 324, -34
+    )
+
+    panel.letDownLabel = makeClip(panel, "", "GameFontDisableSmall", 10, -76, nil, nil, -10)
+    local listFrame = CreateFrame("Frame", nil, panel)
+    listFrame:SetSize(464, 290)
+    anchor(listFrame, "TOPLEFT", panel, 8, -96)
+    if listFrame.EnableMouseWheel then
+      listFrame:EnableMouseWheel(true)
+      listFrame:SetScript("OnMouseWheel", function(_, delta)
+        UI.blockScrollOffset = max(0, UI.blockScrollOffset - (delta or 0))
+        UI.RefreshBlocklist()
+      end)
+    end
+
+    panel.rows = {}
+    for idx = 1, 9 do
+      local row = makeCard(listFrame, 464, 28, 0, -(idx - 1) * 32)
+      row.unblockBtn = anchor(
+        makeBtn(row, "Unblock", 66, 20, function(self)
+          if self.entryKey or self.entryName then Block.Remove(self.entryKey or self.entryName) end
+        end, "default", "Unblock", "Remove from blocklist."),
+        "RIGHT", row, -6, 0
+      )
+      row.text = makeClip(row, "", "GameFontHighlightSmall", 8, nil, row.unblockBtn, "LEFT", -6)
+      setShown(row)
+      panel.rows[idx] = row
+    end
+
+    panel.emptyLabel = makeClip(panel, "Blocklist is empty.", "GameFontDisableSmall", 16, -110, nil, nil, -16)
+    panel.moreLabel = makeClip(panel, "", "GameFontDisableSmall", 24, -418, nil, nil, -24)
+  end
+
+  local function buildSettings(panel)
+    local RULESETS = { "", "EU-PvE", "EU-PvP", "EU-RP", "EU-RP-PvP", "EU-HC", "US-PvE", "US-PvP", "US-RP", "US-RP-PvP", "US-HC" }
+    local SEATS_MODES = { "auto", "raid", "manual" }
+    local card = makeCard(panel, 464, 436, 8, -2)
+    makeClip(card, "OpenSummons Settings (saved locally per account):", "GameFontNormal", 12, -6, nil, nil, -12)
+
+    local function addToggle(col, y, label, tip, keyOrGetter, modeOrSetter)
+      makeClip(card, label, "GameFontHighlightSmall", col == 0 and 12 or 237, y - 3, nil, nil, col == 0 and -288 or -63)
+      local btn = makeBtn(card, "ON", 46, 17, function()
+        if type(keyOrGetter) == "string" then
+          local tbl = modeOrSetter < 2 and OS.db.rider or getDriverDb()
+          if modeOrSetter % 2 == 1 then
+            tbl[keyOrGetter] = (tbl[keyOrGetter] == false)
+          else
+            tbl[keyOrGetter] = not tbl[keyOrGetter]
+          end
+        else
+          modeOrSetter(not keyOrGetter())
+        end
+        UI.RefreshSettings()
+      end, "default", label, tip)
+      return col == 0 and anchor(btn, "TOPLEFT", card, 181, y) or anchor(btn, "TOPRIGHT", card, -12, y)
+    end
+
+    panel.autoInviteBtn = addToggle(
+      0, -22, "Auto-Invite Riders", "Invite incoming riders automatically when Available.",
+      function() return getDriverDb().autoInvite ~= false end,
+      function(val)
+        Driver.SetAutoInvite(val)
+        if UI.panels and UI.panels.drive then syncQuickRideBtn(UI.panels.drive.qrOptInBtn, "ON", "OFF") end
+      end
+    )
+    panel.whisperBackBtn = addToggle(
+      1, -22, "Whisper-Back /Services", "Reply once/hr to matching public requests (opt-in).",
+      function() return not not getDriverDb().whisperBack end,
+      function(val)
+        getDriverDb().whisperBack = val
+        if UI.miniHud and UI.miniHud:IsShown() then refreshMiniHud() end
+      end
+    )
+    panel.autoThankBtn = addToggle(0, -41, "Auto-Thank Driver (Rider)", "Whisper thanks on Thank & Leave click.", "autoThank", 1)
+    panel.soundsBtn = addToggle(1, -41, "Alert Sounds & Flash", "Sound & flash on request, invite, summon.", "sounds", 2)
+    panel.autoPauseBtn = addToggle(
+      0, -60, "Auto-Pause Driver Shift", "Auto-pause on combat, death, shards, AFK, taxi, instance.",
+      function() return not not getDriverDb().autoPause end,
+      function(val)
+        getDriverDb().autoPause = val
+        Driver.EvaluateAutoPause()
+      end
+    )
+    panel.autoLeaveBtn = addToggle(1, -60, "Auto-Leave Party on Cancel", "Leave group automatically when clicking Cancel.", "autoLeaveOnCancel", 0)
+    panel.partyCalloutBtn = addToggle(
+      0, -79, "Party Callout in Macro", "Append /p callout trimmed first to <=255B.",
+      function() return not not getDriverDb().partyCallout end,
+      function(val)
+        getDriverDb().partyCallout = val
+        UI.SyncCastButton()
+      end
+    )
+    panel.minimapBtn = addToggle(
+      1, -79, "Show Minimap Button", "Show/hide minimap icon (/os minimap).",
+      function() return OS.db.ui.showMinimap ~= false end,
+      function(val)
+        if OS.MinimapButton then OS.MinimapButton.SetShown(val) else OS.db.ui.showMinimap = val end
+      end
+    )
+    panel.mapPinsBtn = addToggle(
+      0, -98, "Show World Map Pins", "Show OpenSummons logo pins on World Map (/os mappins).",
+      function() return OS.db.ui.showMapPins ~= false end,
+      function(val)
+        OS.db.ui.showMapPins = val
+        if OS.WorldMapPins and OS.WorldMapPins.Refresh then OS.WorldMapPins.Refresh() end
+      end
+    )
+    makeClip(card, "Map icon size", "GameFontHighlightSmall", 237, -101, nil, nil, -112)
+    panel.mapIconSizeBtn = anchor(
+      makeBtn(card, "Large Pin", 94, 17, function()
+        EnsureDB()
+        local cur = Str(OS.db.ui.mapIconSize, "large"):lower()
+        OS.db.ui.mapIconSize = (cur == "small") and "logo" or ((cur == "logo") and "large" or "small")
+        if OS.WorldMapPins and OS.WorldMapPins.Refresh then OS.WorldMapPins.Refresh() end
+        UI.RefreshSettings()
+      end, "default", "Map icon size", "Cycle World Map pin style: Large Pin / Small Pin / Logo."),
+      "TOPRIGHT", card, -12, -98
+    )
+
+    panel.driverAutoTradeBtn = addToggle(
+      0, -117, "Auto-Open Trade (Driver)",
+      "Automatically open trade when a paid rider arrives (never puts gold or accepts).",
+      "autoTrade", 3
+    )
+    panel.riderAutoTradeBtn = addToggle(
+      1, -117, "Auto-Open Trade (Rider)",
+      "Automatically open trade with your driver after arriving (never puts gold or accepts).",
+      "autoTrade", 1
+    )
+    panel.autoAcceptMageScrollBtn = addToggle(
+      0, -136, "Auto-Teleport (MageSS)",
+      "ON: auto-accepts MageSS scroll teleport popup. OFF: click Accept Summon manually.",
+      "autoAcceptMageScroll", 1
+    )
+
+    makeClip(card, "Realm Ruleset", "GameFontHighlightSmall", 12, -162, nil, nil, -108)
+    panel.rulesetBtn = anchor(
+      makeBtn(card, "Auto", 78, 20, function()
+        EnsureDB()
+        local cur, nextVal = Str(getDriverDb().ruleset, ""), RULESETS[1]
+        for i = 1, #RULESETS do
+          if RULESETS[i]:lower() == cur:lower() then
+            nextVal = RULESETS[(i % #RULESETS) + 1]
+            break
+          end
+        end
+        getDriverDb().ruleset = nextVal
+        if OS.ClearOtherRuleset then OS.ClearOtherRuleset() end
+        if AdapterHost and AdapterHost.RemoveDriver then
+          for _, drv in ipairs(AdapterHost.GetDrivers("", true)) do
+            local name = drv.rawName or drv.name
+            for _, aid in ipairs({ "native", "wuber", "wyft", "sumunion" }) do
+              AdapterHost.RemoveDriver(aid, name)
+            end
+          end
+        end
+        if AdapterHost and AdapterHost.PingAll then AdapterHost.PingAll(true) end
+        if Driver.IsBroadcasting() then AdapterHost.BroadcastShift(Driver.GetShift()) end
+        UI.RefreshSettings()
+      end, "default", "Realm Ruleset", "Cycle Auto / EU-PvE..US-HC ruleset code."),
+      "TOPRIGHT", card, -12, -158
+    )
+
+    makeClip(card, "Seats Mode", "GameFontHighlightSmall", 12, -186, nil, nil, -168)
+    panel.seatsModeBtn = anchor(
+      makeBtn(card, "Auto", 78, 20, function()
+        EnsureDB()
+        local cur, nextVal = Str(getDriverDb().seatsMode, "auto"):lower(), SEATS_MODES[1]
+        for i = 1, #SEATS_MODES do
+          if SEATS_MODES[i] == cur then
+            nextVal = SEATS_MODES[(i % #SEATS_MODES) + 1]
+            break
+          end
+        end
+        Driver.SetSeatsMode(nextVal)
+        UI.RefreshSettings()
+      end, "default", "Seats Mode", "Auto detects party (5) / raid (40); Manual uses the count beside it."),
+      "TOPRIGHT", card, -62, -182
+    )
+
+    local settingsBoxes = {}
+    local function addTrackedBox(...)
+      local box = makeBox(...)
+      settingsBoxes[#settingsBoxes + 1] = box
+      return box
+    end
+
+    panel.seatsBox = anchor(
+      addTrackedBox(card, 42, 20, function(self)
+        local n = floor(Num(self:GetText(), -1))
+        if n >= 0 then Driver.SetSeats(n) end
+        UI.RefreshSettings()
+      end),
+      "TOPRIGHT", card, -12, -182
+    )
+
+    local function saveMinShards()
+      EnsureDB()
+      getDriverDb().minShards = max(0, floor(Num(panel.minShardsBox:GetText(), 1)))
+      Driver.EvaluateAutoPause()
+    end
+
+    local function saveAdCooldown()
+      EnsureDB()
+      getDriverDb().adCooldown = max(300, min(1800, floor(Num(panel.adCooldownBox:GetText(), 900))))
+    end
+
+    local function saveKeyword()
+      EnsureDB()
+      local kw = Sanitize(panel.kwBox:GetText(), 20)
+      if kw ~= "" then getDriverDb().whisperKeyword = kw end
+    end
+
+    local function saveAggWords()
+      EnsureDB()
+      local words = Sanitize(panel.aggWordsBox:GetText(), 120)
+      getDriverDb().aggressiveWords = words ~= "" and words or "sum, summ, +, +1, 1+, 1, inv"
+    end
+
+    makeLabel(card, "Min Shards:", "GameFontHighlightSmall", 12, -210)
+    panel.minShardsBox = anchor(addTrackedBox(card, 38, 20, function() saveMinShards(); UI.RefreshSettings() end), "TOPLEFT", card, 84, -207)
+    makeLabel(card, "CD(s):", "GameFontHighlightSmall", 132, -210)
+    panel.adCooldownBox = anchor(addTrackedBox(card, 52, 20, function() saveAdCooldown(); UI.RefreshSettings() end), "TOPLEFT", card, 170, -207)
+    makeLabel(card, "Whisper word:", "GameFontHighlightSmall", 232, -210)
+    panel.kwBox = anchor(addTrackedBox(card, 134, 20, function() saveKeyword(); UI.RefreshSettings(); UI.SyncCastButton() end), "TOPRIGHT", card, -12, -207)
+
+    makeClip(card, "Aggressive whispers:", "GameFontHighlightSmall", 12, -234, nil, nil, -334)
+    panel.aggWhispBtn = anchor(
+      makeBtn(card, "OFF", 44, 20, function()
+        EnsureDB()
+        getDriverDb().aggressiveWhispers = not (getDriverDb().aggressiveWhispers == true)
+        UI.RefreshSettings()
+      end, "subtle", "Aggressive Whispers", "Also accept whispers containing any comma-separated word below (ignores '?' and thanks/cancel)."),
+      "TOPLEFT", card, 132, -231
+    )
+    makeClip(card, "Words:", "GameFontHighlightSmall", 184, -234, nil, nil, -240)
+    panel.aggWordsBox = anchor(addTrackedBox(card, 224, 20, function() saveAggWords(); UI.RefreshSettings() end), "TOPRIGHT", card, -12, -231)
+
+    makeClip(card, "Custom Messages", "GameFontHighlightSmall", 12, -262, nil, nil, -154)
+    panel.customMsgsBtn = anchor(
+      makeBtn(card, "Custom Messages", 134, 22, function() UI.ToggleMessagesModal() end, "default", "Custom Messages", "Edit ad, whisper-back, invite, party & thank-you messages."),
+      "TOPRIGHT", card, -12, -258
+    )
+    makeClip(card, "Alert Sounds", "GameFontHighlightSmall", 12, -288, nil, nil, -154)
+    panel.soundsModalBtn = anchor(
+      makeBtn(card, "Sounds...", 134, 22, function() UI.ToggleSoundsModal() end, "default", "Alert Sounds", "Configure alert cue, audio channel, Focus Sound & WoW volume (/os sounds)."),
+      "TOPRIGHT", card, -12, -284
+    )
+    makeClip(card, "Resize HUDs", "GameFontHighlightSmall", 12, -314, nil, nil, -154)
+    panel.resizeHudsBtn = anchor(
+      makeBtn(card, "Resize HUDs", 134, 22, function() UI.ToggleResizeMode() end, "default", "Resize HUDs", "Resize Main Panel, Driver HUD, and Rider HUD with live previews (/os resize)."),
+      "TOPRIGHT", card, -12, -310
+    )
+
+    panel.saveBtn = anchor(
+      makeBtn(card, "Save Settings", 112, 24, function()
+        clearFocusAll(settingsBoxes)
+        saveMinShards()
+        saveAdCooldown()
+        saveKeyword()
+        saveAggWords()
+        Print("Settings saved.")
+        UI.RefreshAll()
+      end, "primary", "Save Settings", "Apply numeric and keyword settings."),
+      "TOPLEFT", card, 12, -340
+    )
+    panel.historyLabel = makeClip(card, "", "GameFontNormalSmall", 136, -346, nil, nil, -12)
+
+    makeClip(card, "Test Mode (UI Sandbox)", "GameFontHighlightSmall", 12, -376, nil, nil, -108)
+    panel.testModeBtn = anchor(
+      makeBtn(card, "OFF", 78, 20, function() OS.TestMode.SetEnabled(not IsTestMode()) end, "subtle", "Test Mode (UI Sandbox)", "Seed local synthetic drivers to test UI without sending network traffic (/os testmode)."),
+      "TOPRIGHT", card, -12, -372
+    )
+    makeClip(card, "Keybindings: ESC -> Key Bindings -> AddOns -> OpenSummons", "GameFontDisableSmall", 12, -402, nil, nil, -12)
+  end
+
+  function UI.Create()
+    if UI.frame or not isFunc(CreateFrame) then return UI.frame end
+    local frame = CreateFrame("Frame", "OpenSummonMainFrame", UIParent, "BackdropTemplate")
+    frame:SetSize(520, 580)
+    restoreMainWindowPos(frame)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", function(self)
+      self._dragging = true
+      self:StartMoving()
+    end)
+    frame:SetScript("OnDragStop", function(self)
+      self._dragging = false
+      self:StopMovingOrSizing()
+      if not UI.resizeMode then saveMainWindowPos(self) end
+    end)
+    hookOnHide(frame, function(self)
+      local wasDragging = self._dragging
+      self._dragging = false
+      safeStopMoving(self)
+      if wasDragging and not UI.resizeMode then saveMainWindowPos(self) end
+    end)
+
+    UITheme.ApplyWindowChrome(frame)
+    UITheme.ApplyHeader(frame)
+
+    local testBadge = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    testBadge:SetSize(48, 18)
+    if frame._osHeader and frame._osHeader.title then
+      anchorRel(testBadge, "LEFT", frame._osHeader.title, "RIGHT", 8, 0)
+    else
+      anchor(testBadge, "TOPLEFT", frame, 240, -30)
+    end
+    PaintBackdrop(testBadge, PALETTE.warnBg, PALETTE.warnBorder)
+    testBadge.text = makeLabel(testBadge, "|cfffbbf24[TEST]|r", "GameFontHighlightSmall", 0, 0, "CENTER")
+    testBadge:Hide()
+    UI.testBadge = testBadge
+
+    UI.connBtn = anchor(
+      makeBtn(frame, "..", 24, 24, function() UI.ToggleReachModal() end, "warn", "Connection Status", "Click to open Connection & Fix diagnostics."),
+      "TOPRIGHT", frame, -74, -27
+    )
+    anchor(
+      makeBtn(frame, "X", 24, 24, function()
+        setShown(frame)
+        UI.SyncCastButton()
+        UI.SyncRiderHud()
+      end, "danger", "Close", "Hide OpenSummons."),
+      "TOPRIGHT", frame, -44, -27
+    )
+
+    local tabStrip = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+    UITheme.SetSolid(tabStrip, { 0.06, 0.055, 0.048, 1 })
+    anchor(tabStrip, "TOPLEFT", frame, 18, -61)
+    anchor(tabStrip, "TOPRIGHT", frame, -18, -61)
+    tabStrip:SetHeight(34)
+
+    local tabDivider = frame:CreateTexture(nil, "BORDER", nil, 1)
+    UITheme.SetSolid(tabDivider, { 0.62, 0.52, 0.3, 0.9 })
+    anchor(tabDivider, "TOPLEFT", frame, 18, -95)
+    anchor(tabDivider, "TOPRIGHT", frame, -18, -95)
+    tabDivider:SetHeight(1)
+
+    UI.tabs = {}
+    UI.panels = {}
+    local tabSpecs = {
+      { "ride", "Ride", 26, 54, "Browse drivers and book summons." },
+      { "drive", "Drive", 86, 58, "Run a Warlock shift, crew, and queue." },
+      { "networks", "Networks", 150, 78, "Enable or disable summon networks." },
+      { "blocklist", "Blocklist (0)", 322, 96, "Manage local blocklist and let-downs." },
+      { "settings", "Settings", 424, 68, "Configure alerts, ruleset, and templates." },
+    }
+    for idx = 1, #tabSpecs do
+      local spec = tabSpecs[idx]
+      UI.tabs[spec[1]] = anchor(
+        makeBtn(frame, spec[2], spec[4], 32, function() UI.ShowTab(spec[1]) end, "tab", spec[2], spec[5]),
+        "TOPLEFT", frame, spec[3], -62
+      )
+      local panel = CreateFrame("Frame", nil, frame)
+      panel:SetSize(480, 462)
+      anchor(panel, "TOPLEFT", frame, 20, -98)
+      panel:Hide()
+      UI.panels[spec[1]] = panel
+    end
+
+    buildRide(UI.panels.ride)
+    local qbm = OS.QuickBookMenu
+    if qbm and qbm.Build then qbm.Build(UI.panels.ride) end
+    buildDrive(UI.panels.drive)
+    buildNetworks(UI.panels.networks)
+    buildBlocklist(UI.panels.blocklist)
+    buildSettings(UI.panels.settings)
+
+    frame:Hide()
+    UI.frame = frame
+    ensureCastBtn(false)
+    if isSplitHud() then ensureCastBtn(true) end
+    UI.SyncRiderHud()
+    refreshTabs()
+    UI.RefreshTestBadge()
+    UI.RefreshConnectionBadge()
+    return frame
+  end
+end
+
+-- ==== Event Bus, WoW Events & Periodic Ticker ====
+
+-- Debounce DRIVERS_CHANGED (0.2s) with both outer and inner :IsShown() guards
+-- so hidden windows/modals schedule zero timers and perform zero refreshes.
+do
+  local driversPending = false
+
+  local function flushDriversChanged()
+    driversPending = false
+    local compShown = UI.compModal and UI.compModal:IsShown()
+    if not (isMainShown() or (UI.reachModal and UI.reachModal:IsShown()) or compShown) then return end
+    refreshConnThrottled()
+    if isMainShown() and UI.activeTab == "ride" then UI.RefreshRide() end
+    if compShown then UI.RefreshCompetitionModal() end
+  end
+
+  OS.On("DRIVERS_CHANGED", function()
+    if UI.channelsModal and UI.channelsModal:IsShown() then UI.RefreshChannelsModal() end
+    if driversPending then return end
+    if not (isMainShown() or (UI.reachModal and UI.reachModal:IsShown()) or (UI.compModal and UI.compModal:IsShown())) then
+      return
+    end
+    driversPending = true
+    OS.After(0.2, flushDriversChanged)
+  end)
+end
+
+OS.On("DEMAND_CHANGED", function()
+  if isMainShown() and UI.activeTab == "ride" and (UI.rideMode == "qb_list" or UI.rideMode == "qb_map") then
+    UI.RefreshRide()
+  end
+end)
+
+OS.On("RIDER_CHANGED", function()
+  local qbm = OS.QuickBookMenu
+  if qbm then qbm._cache = nil end
+  local rideId = Rider.active and (Rider.active.id or Rider.active) or nil
+  if rideId and rideId ~= UI.lastRideId and isMainShown() then setShown(UI.frame) end
+  UI.lastRideId = rideId
+  UI.SyncRiderHud()
+  if isMainShown() and UI.activeTab == "ride" then UI.RefreshRide(true) end
+  refreshSoundsIfShown()
+end)
+
+OS.On("DRIVER_CHANGED", function()
+  refreshConnThrottled()
+  if isMainShown() and UI.activeTab == "drive" then
+    UI.RefreshDrive()
+  else
+    UI.SyncCastButton()
+  end
+  if UI.compModal and UI.compModal:IsShown() then UI.RefreshCompetitionModal() end
+  refreshSoundsIfShown()
+end)
+
+OS.On("NETWORKS_CHANGED", function()
+  refreshConnThrottled(true)
+  if isMainShown() and UI.activeTab == "networks" then UI.RefreshNetworks() end
+  if UI.channelsModal and UI.channelsModal:IsShown() then UI.RefreshChannelsModal() end
+end)
+
+OS.On("TESTMODE_CHANGED", function()
+  if not IsTestMode() then
+    UI.selectedReqId = nil
+    UI.selectedMageReqId = nil
+  end
+  UI.SyncCastButton()
+  UI.SyncRiderHud()
+  syncSettingsTestModeBtn()
+  if isMainShown() then UI.RefreshAll() else UI.RefreshTestBadge() end
+  if UI.compModal and UI.compModal:IsShown() then UI.RefreshCompetitionModal() end
+end)
+
+OS.On("BLOCKLIST_CHANGED", function()
+  refreshTabs()
+  if isMainShown() then
+    if UI.activeTab == "blocklist" then
+      UI.RefreshBlocklist()
+    elseif UI.activeTab == "ride" then
+      UI.RefreshRide(true)
+    end
+  end
+  if UI.compModal and UI.compModal:IsShown() then UI.RefreshCompetitionModal() end
+end)
+
+OS.On("DB_READY", function()
+  UI.lastRideId = Rider.active and (Rider.active.id or Rider.active) or nil
+  if UI.frame then restoreMainWindowPos(UI.frame) end
+  UI.ApplyAllScales()
+  UI.SyncCastButton()
+  UI.SyncRiderHud()
+  if isMainShown() then UI.RefreshAll() end
+  if UI.compModal and UI.compModal:IsShown() then UI.RefreshCompetitionModal() end
+  refreshSoundsIfShown()
+end)
+
+do
+  local function dimCastOnCombat(cb, showOverlay)
+    if not cb then return end
+    UI.castButtonDirty = true
+    if cb.combatText and cb._osLastCbtTxt ~= "|cfff59e0bPaused during combat|r" then
+      cb._osLastCbtTxt = "|cfff59e0bPaused during combat|r"
+      cb.combatText:SetText("|cfff59e0bPaused during combat|r")
+    end
+    if cb.combatLabel and showOverlay then cb.combatLabel:Show() end
+    SetButtonDim(cb, true)
+    SetButtonAttention(cb, false)
+  end
+
+  local function flushDeferredDrag(hud, isMage)
+    if hud and hud._stopDragOnRegen then
+      hud._stopDragOnRegen = false
+      safeStopMoving(hud)
+      refreshQueueDrawer(true, isMage)
+    end
+  end
+
+  local function clearCastAfterCombat(cb)
+    if not cb then return end
+    if cb.combatLabel then setShown(cb.combatLabel) end
+    SetButtonDim(cb, false)
+    if UI.castButtonDirty then cb._osLastMacro = nil end
+  end
+
+  OS.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+    if UI.resizeMode then exitResizeMode() end
+    dimCastOnCombat(UI.castBtn, UI.castBtn and (UI.castBtn:IsShown() or (not isSplitHud() and Driver and Driver.state ~= "closed")))
+    dimCastOnCombat(UI.mageCastBtn, UI.mageCastBtn and UI.mageCastBtn:IsShown())
+    if UI.riderHud and UI.riderHud.actionBtn then
+      UI.riderBtnDirty = true
+      SetButtonDim(UI.riderHud.actionBtn, true)
+      SetButtonAttention(UI.riderHud.actionBtn, false)
+    end
+    if isMainShown() and UI.activeTab == "ride" then UI.RefreshRide(true) end
+  end)
+
+  OS.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+    flushDeferredDrag(UI.miniHud)
+    flushDeferredDrag(UI.mageMiniHud, true)
+    if UI.riderHud and UI.riderHud._stopDragOnRegen then
+      UI.riderHud._stopDragOnRegen = nil
+      UI.riderHud._dragging = nil
+      safeStopMoving(UI.riderHud)
+    end
+    if UI.castScaleDirty then UI.ApplyAllScales() end
+    clearCastAfterCombat(UI.castBtn)
+    clearCastAfterCombat(UI.mageCastBtn)
+    if UI.castButtonDirty or (Driver and Driver.state ~= "closed") then UI.SyncCastButton() end
+    if UI.riderBtnDirty and UI.riderHud and UI.riderHud.actionBtn then
+      UI.riderHud.actionBtn._osLastMacro = nil
+    end
+    UI.SyncRiderHud()
+    if isMainShown() and UI.activeTab == "ride" then UI.RefreshRide(true) end
+    refreshSoundsIfShown()
+  end)
+end
+
+OS.RegisterEvent("CVAR_UPDATE", onSoundsCvarUpdate)
+
+OS.RegisterEvent("PLAYER_UPDATE_RESTING", function()
+  if isMainShown() and UI.activeTab == "drive" then
+    UI.RefreshDrive()
+  elseif Driver and Driver.state ~= "closed" and isSplitHud() then
+    UI.SyncCastButton()
+  else
+    if UI.miniHud and UI.miniHud:IsShown() then refreshMiniHud() end
+    if UI.mageMiniHud and UI.mageMiniHud:IsShown() then refreshMiniHud(true) end
+  end
+end)
+
+OS.RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED", function()
+  UI.SyncCastButton()
+  UI.SyncRiderHud()
+  if isMainShown() and UI.activeTab == "ride" then UI.RefreshRide(true) end
+end)
+
+OS.RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED", function()
+  if Driver and Driver.state ~= "closed" then UI.SyncCastButton() end
+end)
+
+OS.Every(1, function()
+  local mainHudShown = (UI.miniHud and UI.miniHud:IsShown())
+  local mageHudShown = (UI.mageMiniHud and UI.mageMiniHud:IsShown())
+  if mainHudShown or mageHudShown then updatePostAdButtons() end
+  if mainHudShown and Driver and (Driver.lastCompleted ~= nil or Driver.lastCompletedSum ~= nil) then
+    refreshQueueDrawer()
+  end
+  if mageHudShown and Driver and Driver.lastCompletedMss ~= nil then
+    refreshQueueDrawer(false, true)
+  end
+  if Driver and Driver.HasPendingQuickRide and Driver.HasPendingQuickRide() and not InCombat() and not IsRestricted() then
+    UI.SyncCastButton(true)
+  end
+
+  local now = OS.Now()
+  if (now - UI.lastReachTick) >= 5 then
+    UI.lastReachTick = now
+    if mainHudShown or mageHudShown then updateReachabilityButtons() end
+    if isMainShown() and UI.activeTab == "drive" and UI.driveMode == "stats" then refreshStatsPanel() end
+    local health = (UI.connBtn and isMainShown()) and UI.RefreshConnectionBadge() or nil
+    if UI.reachModal and UI.reachModal:IsShown() then UI.RefreshReachModal(health) end
+    if UI.channelsModal and UI.channelsModal:IsShown() then UI.RefreshChannelsModal(true) end
+  end
+
+  if UI.compModal and UI.compModal:IsShown() then syncCompRefreshBtn() end
+  if isMainShown() and UI.activeTab == "ride" and UI.panels and UI.panels.ride and UI.panels.ride.pingBtn then
+    local pingBtn = UI.panels.ride.pingBtn
+    local cd = AdapterHost.PingCooldownRemaining and AdapterHost.PingCooldownRemaining() or 0
+    local txt = cd > 0 and ("Refresh " .. cd .. "s") or "Refresh"
+    if pingBtn._osLastTxt ~= txt then
+      pingBtn._osLastTxt = txt
+      pingBtn.text:SetText(txt)
+    end
+  end
+end)
+
+-- ==== Slash Command Router ====
+
+function UI.HandleSlash(msg)
+  local cmd = Str(msg, ""):lower():match("^%s*(.-)%s*$") or ""
+  if cmd == "" or cmd == "show" or cmd == "toggle" then
+    UI.Toggle()
+  elseif cmd == "open" or cmd == "available" then
+    local st = Driver.Open()
+    Print(
+      st == "open"
+        and ("Now AVAILABLE (" .. Driver.GetShift().dest .. ").")
+        or ("Shift " .. st:upper() .. (Driver.pauseReason and (" (" .. Driver.pauseReason .. ")") or "") .. ".")
+    )
+  elseif cmd == "pause" then
+    if Driver.state == "closed" then
+      Print("Shift is UNAVAILABLE. Start Summon Service first.")
+    else
+      Driver.Pause("manual")
+      Print("Driver shift PAUSED.")
+    end
+  elseif cmd == "resume" then
+    if Driver.state == "closed" then
+      Print("Shift is UNAVAILABLE. Start Summon Service first.")
+    else
+      local st = Driver.Resume()
+      Print("Driver shift " .. st:upper() .. (Driver.pauseReason and (" (" .. Driver.pauseReason .. ")") or "") .. ".")
+    end
+  elseif cmd == "close" or cmd == "unavailable" then
+    Driver.Close()
+    Print("Now UNAVAILABLE.")
+  elseif cmd == "mini" then
+    if Driver and Driver.state ~= "closed" then
+      if UI.frame then setShown(UI.frame) end
+      UI.SyncCastButton()
+    else
+      UI.ShowTab("drive")
+    end
+  elseif cmd == "hud" or cmd:sub(1, 4) == "hud " then
+    EnsureDB()
+    local arg = cmd:sub(5):match("^%s*(.-)%s*$") or ""
+    if arg ~= "" and arg ~= "split" and arg ~= "allinone" then
+      Print("Usage: /os hud [split|allinone]")
+      return
+    end
+    local layout = Driver.SetHudLayout((arg ~= "") and arg or (isSplitHud() and "allinone" or "split"))
+    Print("Driver HUD layout: " .. (layout == "split" and "Split HUD" or "All-in-One") .. ".")
+    if isMainShown() and UI.activeTab == "drive" then UI.RefreshDrive() else UI.SyncCastButton() end
+  elseif cmd == "qb" or cmd == "locations" then
+    UI.SetRideMode("qb_list")
+  elseif cmd == "map" then
+    UI.SetRideMode("qb_map")
+  elseif cmd == "reach" then
+    UI.ToggleReachModal()
+  elseif cmd == "resize" then
+    UI.ToggleResizeMode()
+  elseif cmd == "sounds" then
+    UI.ToggleSoundsModal()
+  elseif cmd == "testmode" then
+    OS.TestMode.SetEnabled(not IsTestMode())
+  elseif cmd == "mappins" then
+    EnsureDB()
+    OS.db.ui.showMapPins = not (OS.db.ui.showMapPins ~= false)
+    if OS.WorldMapPins and OS.WorldMapPins.Refresh then OS.WorldMapPins.Refresh() end
+    if isMainShown() then UI.RefreshSettings() end
+    Print("World Map pins " .. (OS.db.ui.showMapPins and "shown." or "hidden."))
+  elseif cmd == "fairness" then
+    EnsureDB()
+    local st = OS.db.stats or EMPTY
+    Print(
+      "Zero-VIP Guarantee: every driver sorts strictly by local prefs, availability, price, queue, and hourly TieHash (ignored VIP: "
+        .. (st.ignoredVigFlags or 0) .. " flags / " .. (st.ignoredVigProofs or 0) .. " proofs). See FAIRNESS.md."
+    )
+  elseif cmd == "networks" or cmd == "drive" or cmd == "ride" then
+    UI.ShowTab(cmd)
+  elseif cmd == "stats" then
+    UI.SetDriveMode("stats")
+  elseif cmd == "blocklist" or cmd == "block" then
+    UI.ShowTab("blocklist")
+  elseif cmd == "settings" or cmd == "config" then
+    UI.ShowTab("settings")
+  elseif cmd == "minimap" then
+    if OS.MinimapButton and OS.MinimapButton.Toggle then
+      Print("Minimap button " .. (OS.MinimapButton.Toggle() and "shown." or "hidden."))
+      if isMainShown() then UI.RefreshSettings() end
+    end
+  elseif cmd == "status" then
+    EnsureDB()
+    local shift, drivers = Driver.GetShift(), AdapterHost.GetDrivers("")
+    Print(
+      "Shift=" .. Driver.state .. " Dest=" .. shift.dest .. " Shards=" .. OS.ShardCount()
+        .. " Drivers=" .. #drivers .. " IgnoredProofs=" .. (OS.db.stats.ignoredVigProofs or 0)
+    )
+  else
+    Print("Commands: /os [toggle, ride, qb, map, drive, stats, mini, hud, reach, resize, sounds, testmode, mappins, networks, blocklist, settings, minimap, fairness, available, pause, resume, unavailable, status]")
+  end
+end
+
+-- ==== Shared Helpers Export, Keybindings & Login Bootstrap ====
+
+UI.Helpers = {
+  MakeLabel = makeLabel,
+  MakeClip = makeClip,
+  MakeCard = makeCard,
+  MakeBtn = makeBtn,
+  MakeBox = makeBox,
+  HasFocusSafe = hasFocusSafe,
+  SetShown = setShown,
+}
+
+_G.BINDING_HEADER_OPENSUMMON = "OpenSummons"
+_G.BINDING_NAME_OPENSUMMON_TOGGLE = "Toggle OpenSummons Window"
+rawset(_G, "BINDING_NAME_CLICK OpenSummonCastButton:LeftButton", "Driver Summon / Next Action")
+rawset(_G, "BINDING_NAME_CLICK OpenSummonMageCastButton:LeftButton", "Driver MageSS / Next Action")
+rawset(_G, "BINDING_NAME_CLICK OpenSummonRiderHudBtn:LeftButton", "Rider Action / MageSS Teleport")
+
+_G.SLASH_OPENSUMMON1, _G.SLASH_OPENSUMMON2, _G.SLASH_OPENSUMMON3 = "/os", "/opensummon", "/opensummons"
+if not isTable(_G.SlashCmdList) then _G.SlashCmdList = {} end
+_G.SlashCmdList["OPENSUMMON"] = UI.HandleSlash
+
+OS.RegisterEvent("PLAYER_LOGIN", function() UI.Create() end)

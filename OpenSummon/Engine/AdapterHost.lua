@@ -1,1 +1,2492 @@
-local _,a=...local V,U,Z=true,false local aD,aE,aF,aG,aH,aI,aJ,aK,aL,aM,aN,aO,aP,aQ,aR,aS="Waiting for peers...","Echo ok, listening...","not yet this shift","Other peers on ch","Seats riders see","lastOtherHeardAt","DRIVERS_CHANGED","Joined channel ","lastOwnEchoAt","invalid_target","open_settings","active (test)","resume_shift","enable_nets","channel_cap","manual_join"local f,i,p,o,t,a2,C,u,ar,D,h,aA,E,aa,z,ab="native","loading","sumunion","error","string","A rider asked you","test_mode","table","Listed for riders","wuber","ok","opensummon","wyft","summonersunion","open","Shift price"local a1,ac,aT,ad,ae,af,ag,R,ai=" (test)","unavailable","offline","restricted","Disabled","Joining ","Join ","number","paused"local b={}a.AdapterHost=b local v,q,P,aq,c,k,j,ay,az=math.floor,math.max,math.min,math.ceil,type,pcall,pairs,tostring,table.concat local r,e,M,H,N,n=a.Str,a.Num,a.OptNum,a.Key,a.Sanitize,a.IsSecret local function S(a,b)return not n(a)and a==b end local function J(a)return c(a)==u and not n(a)end local function d(a)return c(a)=="function"end local function x(b)return a.Block and a.Block.IsBlocked(b,"driver")or U end local function Q()local b=a.Block and a.db and a.db.blocklist return J(b)and next(b)~=Z end local function as(b,e)if not d(b)then return U end local c,a if e~=Z then c,a=k(b,e)else c,a=k(b)end return not not(c and not n(a)and a)end local function aj(b,d,a)return b and d and(a==Z or a==C or(c(a)==R and a>0))end local l,s,g,m={},{},{},{}local w,bn={native=4,wuber=3,wyft=2,sumunion=1},{open=1,busy=1,paused=1}local function ah(a)return w[a]or 0 end local function O(a,b)b=b or l[a]if b and b.readOnly then return 120 end return(a==D or a==E)and 660 or(a==p and 720 or 180)end local ao,W,K,L,A,ap=0,-20,U,{}local ak,I,X,F,Y=-2,0 local al,am,a9,y local a3,T={},{}function b.GetDriversVersion()return I end local function w()I=I+1 al,am,a9,y=Z,Z,Z,Z end local function B()local b=Y Y=V a.Emit(aJ)Y=b end local function a5(a)m[a]=q(0,(m[a]or 1)-1)end local function an(b,d)local c=g[b]if not c or d==""then return U end local e,a=a.AltRealmlessKey(d),U if c[d]~=Z then c[d]=Z a5(b)a=V end if e and c[e]~=Z then c[e]=Z a5(b)a=V end if a then w()B()end return a end local function G()F=Z B()end local function aB()if not F then F=1 a.After(0,G)end end local function av(b)ao=(b or a.Now())+60+math.random(-10,10)end local function aw(a)local a=M(a)return a~=Z and P(39,q(0,v(a)))or Z end local function F()a.Emit"NETWORKS_CHANGED"end local function G(a,b)return P(b,q(0,v(e(a,0))))end local function ax(a)local c,b,a=v(e(a.mapID,0)),e(a.x,0),e(a.y,0)if c<=0 or c>1e5 or b<0 or b>1 or a<0 or a>1 or(b==0 and a==0)then return 0,0,0 end return c,b,a end local function aC(b,d)if not J(b)then return Z end local a for _,b in j(b)do local b=M(b)if b and b>0 then local b=b+86401 if b>d and(not a or b<a)then a=b end end end return a end function b.Register(e)if c(e)~=u or c(e.id)~=t or e.id==""then return U end local c=e.id:lower()if not l[c]then s[#s+1]=c end l[c],g[c],m[c]=e,g[c]or{},m[c]or 0 if a.db and a.db.adapters and a.db.adapters[c]==Z then a.db.adapters[c]=not not e.enabledDefault end if d(e.Init)then k(e.Init,e,b)end w()return V end function b.Get(a)return c(a)==t and(l[a]or l[a:lower()])or Z end function b.List()local a={}for b=1,#s do a[b]=l[s[b]]end return a end function b.IsEnabled(b)local b=c(b)==t and(l[b]or l[b:lower()])or Z if not b then return U end if ap==b.id then return V end local a=a.db and a.db.adapters if a and a[b.id]~=Z then return not not a[b.id]end return not not b.enabledDefault end function b.SetEnabled(c,e)local c=b.Get(c)if not c then return U end local i=c.id local b,e,h=not not e,b.IsEnabled(i),a.db and a.db.adapters if b then L[i]=Z end if not b and not e then if h then h[i]=U end return V end if not b then if a.ChannelOutbox and d(a.ChannelOutbox.PurgeAdapter)then a.ChannelOutbox.PurgeAdapter(i)end if e and not c.readOnly and a.Driver and d(a.Driver.EvictAdapterQueue)then k(a.Driver.EvictAdapterQueue,i)end if e and not c.readOnly and not a.IsTestMode()and not(i==p and d(c.SetEnabled))and a.Driver and d(a.Driver.IsBroadcasting)and a.Driver.IsBroadcasting()and d(c.CloseShift)then local b=a.Driver.GetShift()if a.IsRestricted()then L[i]=b else k(c.CloseShift,c,b)end end end if h then h[i]=b end if not b then g[i],m[i]={},0 end if d(c.SetEnabled)then k(c.SetEnabled,c,b)end w()F()B()return V end function b.ReportDriver(h,d)local h=b.Get(h)if not h or not b.IsEnabled(h.id)or c(d)~=u then return U end local R,h=h.readOnly,h.id local k=a.FullName(a.Plain(d.rawName)or d.name)local l=k:find("-",1,V)~=Z local y,i,o=l and a.CleanName(k)or k,H(k),H(a.PlayerName())if i==""or(o~=""and i==o)or(l and o:find(" ",1,V)and a.IsSelf(k))then return U end if a.IsOtherRuleset(k)then return U end local l=d.faction local s=(c(l)==t and not n(l)and(l=="H"or l=="A"))and l or r(l,""):upper():sub(1,1)if(s~="H"and s~="A")or s~=a.PlayerFaction()then return U end local o,A=a.Places.Normalize(d.dest)if o==""then return U end local l=d.destWire if l==Z then l=d.dest end local C=(not n(l)and l==o and#o<=32)and o or N(l,32)local l=d.state if c(l)~=t or n(l)or(not bn[l]and l~=aT)then l=r(l,z):lower()if not bn[l]and l~=aT then l=z end end local c=g[h]if not c then c={}g[h],m[h]=c,0 end if l==aT then an(h,i)return V end local n=a.Now()local n=P(e(d.ts,n),n)local z,K,L=ax(d)local D,E,F,u=G(d.price,1e9-1),aw(d.seats),G(d.queue,99),N(d.note,64)if h==p and d.driverLevel~=Z and v(e(d.driverLevel,0))<20 then return U end local Q=h==f local p=Q and r(d.driverClass,"")=="WARLOCK"local v=p and G(d.driverLevel,80)or 0 local H,r,p,a=p and S(d.quickRide,V)and v>=20,S(d.readOnly,V)or not not R,a.AltRealmlessKey(i),c[i]local t=Q and S(d.mageScroll,V)local G=t and G(d.magePrice,1e9-1)or 0 local I=not S(d.warlockOpen,U)local d=Q and S(d.resting,V)if a and a.name==y and a.rawName==k and a.dest==o and a.destKey==A and a.destWire==C and a.mapID==z and a.x==K and a.y==L and a.price==D and a.state==l and a.seats==E and a.queue==F and a.faction==s and a.note==u and a.quickRide==H and a.driverLevel==v and a.readOnly==r and a.mageScroll==t and a.magePrice==G and a.warlockOpen==I and a.resting==d then local d,c=e(a.ts,0),V if n<d then c=U else for f,a in j(g)do local a=f~=h and b.IsEnabled(f)and(a[i]or p and a[p])if a then if r then if not a.readOnly then if a.note==""and u~=""then c=U break end elseif d<=e(a.ts,0)then c=U break end elseif not a.readOnly then local a=e(a.ts,0)if n>d and d<=a and(n>a or(n==a and ah(h)>ah(f)))then c=U break end end end end end a.ts=n if c then return V end w()if not x(i)then B()end return V end if a==Z then if p and c[p]~=Z then c[p]=Z a5(h)end local a=m[h]or 0 if a>=250 then local b,d for c,a in j(c)do local a=a.ts or 0 if not d or a<d then d,b=a,c end end if b then c[b]=Z a=a-1 end end m[h]=a+1 end c[i]={adapterId=h,key=i,name=y,rawName=k,dest=o,destKey=A,destWire=C,mapID=z,x=K,y=L,price=D,state=l,seats=E,queue=F,faction=s,note=u,quickRide=H,driverLevel=v,readOnly=r,mageScroll=t,magePrice=G,warlockOpen=I,resting=d,ts=n}w()if not x(i)then B()end return V end function b.RemoveDriver(a,c)local a=b.Get(a)if a then an(a.id,H(c))end end function b.Prune(d)if X then return end X=1 local i,b=a.Now(),U ak=i for a,d in j(g)do if(m[a]or 0)>0 then local f=O(a,l[a])for g,h in j(d)do if i-(h.ts or 0)>f then d[g]=Z a5(a)b=V end end end end if b then w()end X=Z if b then if d then aB()else B()end end end local function a7(a)if not X and(a-ak>=2 or a<ak)then b.Prune(V)end end function b.ClearAdapterSightings(a)a=c(a)==t and a:lower()or Z local b=a and g[a]if not b then return U end local b=next(b)~=Z g[a],m[a]={},0 if b then w()B()end return b end function b.ClearSightings()for a in j(g)do g[a],m[a]={},0 end w()B()end function b.GetSightingCount(b)local b=c(b)==t and(g[b]or g[b:lower()])or Z if not b then return 0 end local c,a,h=a.PlayerFaction(),0,Q()for d,b in j(b)do if b and b.faction==c and(not h or not x(d))then a=a+1 end end return a end function b.HasStructuredDriver(c)local c=H(c)if c==""or x(c)then return U end local f,h,i=a.AltRealmlessKey(c),a.Now(),a.PlayerFaction()for a,g in j(g)do local d=l[a]if d and not d.readOnly and b.IsEnabled(a)then local b=g[c]or(f and g[f])if b and b.faction==i and(h-e(b.ts,0))<=O(a,d)then return V end end end return U end function b.HasOpenDriverFor(k)local _,n=a.Places.Normalize(k)if n==""then return U end local o,h,p=a.Now(),H(a.PlayerName()),a.PlayerFaction()local S,B,K=h:find(" ",1,V),Q()for d,q in j(g)do local A=l[d]if A and not A.readOnly and b.IsEnabled(d)and(m[d]or 0)>0 then local T=O(d,A)for q,u in j(q)do if u.state==z and not u.readOnly and u.warlockOpen~=U and u.faction==p and q~=h then if o-(u.ts or 0)<=T and(u.seats==Z or e(u.seats,1)>0)then local y=u.destKey if not y or y==""then _,y=a.Places.Normalize(u.dest)else y=y:lower()end local v=y==n if not v then K=K or{}local C=u.dest or""v=K[C]if v==Z then v=not not a.Places.GoesTo(C,k)K[C]=v end end if v and not(S and a.IsSelf(u.rawName or q))and not(B and x(q))then local v,C=U,a.AltRealmlessKey(q)for G,L in j(g)do local A=G~=d and l[G]local w=A and not A.readOnly and b.IsEnabled(G)and(L[q]or C and L[C])if w and w.faction==p and o-(w.ts or 0)<=O(G,A)then local A=U if(u.seats==Z and w.seats~=Z and e(w.seats,1)<=0)or(d~=f and G==f and w.warlockOpen==U)then local C=w.destKey if not C or C==""then _,C=a.Places.Normalize(w.dest)else C=C:lower()end A=C==y end if not A and a.FairSort.ShouldReplace(u,w)then local L=d~=f and G~=f and w.state~=z and b.IsEnabled(f)and g[f]local w=L and not l[f].readOnly and(L[q]or C and L[C])A=not(w and w.state==z and not w.readOnly and w.faction==p and o-(w.ts or 0)<=O(f))end if A then v=V break end end end if not v then return V end end end end end end end return U end local function X(c)if y and y.version==I and y.faction==c then return y.list end local d={}for a,c in j(g)do if b.IsEnabled(a)then d[a]=c end end local a=a.FairSort.Merge(d,c)y={version=I,faction=c,list=a}return a end function b.CountOpenDrivers()a7(a.Now())local b,h,a=X(a.PlayerFaction()),Q(),0 for c=1,#b do local b=b[c]if b.state==z and(not h or not x(b.key))then a=a+1 end end return a end function b.GetDrivers(b,c,m)a7(a.Now())local c,d=r(b,""),not n(c)and not not c local k=not n(m)and m and(m=="mage"and"mage"or V)or Z local e,g=a.PlayerFaction(),a.Epoch()local f,h=v(g/3600),(not k and c==""and not d)local b=k and a9 or(h and al or am)if b and b.version==I and b.faction==e and b.hour==f and(h or(b.wanted==c and b.incHidden==d and b.obj==k))and(b.nextLetDownExp==Z or g<b.nextLetDownExp)then return b.list end local b,o,i,M=X(e),not d and Q(),"",k=="mage"if c~=""then _,i=a.Places.Normalize(c)end local j=b if c~=""or o or M then j={}for e=1,#b do local b=b[e]if(not M or b.mageScroll==V)and(not o or not x(b.key))and(c==""or(i~=""and b.destKey==i)or a.Places.GoesTo(b.dest,c))then j[#j+1]=b end end end if k then T.favs,T.letDown,T.priceField=a3,a3,M and"magePrice"or Z else b=a.db and a.db.rider b=J(b)and b o,i=b and b.favs,b and b.letDown T.favs,T.letDown,T.priceField=J(o)and o or a3,J(i)and i or a3,Z end T.hour,T.epoch,T.dest=f,g,c local i=a.FairSort.Sort(j,T)local a={version=I,faction=e,hour=f,nextLetDownExp=not k and aC(T.letDown,g)or Z,list=i}if k then a.wanted,a.incHidden,a.obj=c,d,k a9=a elseif h then al=a else a.wanted,a.incHidden=c,d am=a end return i end local function y(m,...)local c=0 for a=1,#s do local a=l[s[a]]if a and b.IsEnabled(a.id)and not a.readOnly and d(a[m])and aj(k(a[m],a,...))then c=c+1 end end return c end function b.BroadcastShift(e)if a.IsTestMode()then return 0 end av(a.Now())if a.ChannelOutbox and d(a.ChannelOutbox.DropShiftBeacons)then a.ChannelOutbox.DropShiftBeacons()end if a.IsRestricted()then K,A=V,Z return 0 end K,A=U,Z return y("BroadcastShift",e)end function b.CloseShift(c)if a.IsTestMode()then return end if a.ChannelOutbox and d(a.ChannelOutbox.DropShiftBeacons)then a.ChannelOutbox.DropShiftBeacons()end K=U if a.IsRestricted()then A=c or{}return end A=Z y("CloseShift",c)end function b.ClearCombatDeferred()K,A,L=U,Z,{}end function b.HasCombatDeferred()return A~=Z or K==V or next(L)~=Z or(a.Driver and d(a.Driver.HasPendingDeclines)and a.Driver.HasPendingDeclines()or U)end function b.BroadcastBounty(a,c,g)local f=N(a,32)if f==""then return 0,"invalid_place"end return y("BroadcastBounty",f,P(5e5,q(0,v(e(c,0)))),q(1,P(60,v(e(g,30)))))end local function T(a,b,c)return{label=a,kind=b,target=c}end local function bb(a)a=q(1,v(e(a,0)))return a<60 and(a.."s")or(a<3600 and(v(a/60).."m")or(v(a/3600).."h"))end local function s(a)return a and d(a.ReachFacts)and a.ReachFacts()end local function P(a,b,c)local f=s(a)or{enabled=b,channel=c,joined=U,locked=U,needsManualJoin=U,lastOwnEchoAt=0,lastOtherHeardAt=0}return f,r(f.channel,"")~=""and f.channel or c end local function I(a)return T("Join","join",a)end local function S(a)return T("Enable",aQ,a)end function b.ConnectionHealth()local w,j=a.Now(),a.IsTestMode()a7(w)local c,n,N,O=b.Get(f),b.Get(D),b.Get(E),b.Get(p)local l,k,m,t=b.IsEnabled(f),b.IsEnabled(D),b.IsEnabled(E),b.IsEnabled(p)local y=a.PlayerFaction()local F=y=="A"and"A"or"H"local W,A,B,C="OpenSummon"..F,"WuberRide"..F,"WyftRide"..F,"SummonersUnion"local g,r=P(c,l,W)local n,L=P(n,k,A)local s,M=P(N,m,B)local c,u=P(O,t,C)local H=l or k or m or t local B,b,P=0,X(y),Q()for a=1,#b do local a=b[a]if not a.readOnly and(not P or not x(a.key))then B=B+1 end end local Y=a.Driver local J=Y and d(Y.IsBroadcasting)and Y.IsBroadcasting()or U local X=Y and e(Y.lastRiderAskAt,0)or 0 local R=U local A={}local function b(a,b,c,d,e)A[#A+1]={label=a,value=b,level=c,fix=d,adapterId=e}end if not H then b("Networks","All OFF",o,S"all")else local a={}if l then a[#a+1]="OPENSUM"end if k then a[#a+1]="Wuber"end if m then a[#a+1]="Wyft"end if t then a[#a+1]="Union"end b("Networks",#a==1 and(a[1].." only")or az(a," + "),h)end local x=a.GetChannelSlotStats()local C=(l and g.channelCapHit)or(k and n.channelCapHit)or(m and s.channelCapHit)or(t and c.channelCapHit)or(x and x.count and x.cap and x.count>=x.cap and((l and not g.joined)or(k and not n.joined)or(m and not s.joined)or(t and not c.joined)))if not j and C then b("Channels full",(x and x.count and x.cap)and(x.count.."/"..x.cap.." (leave a channel)")or"Limit reached (leave a channel)",o)end local C,x,F="OpenSummons ch","Union channel","Peers & drivers"local G=(a.db and a.db.driver)or a3 local P=not J or((G.warlockEnabled~=U)and(not d(a.IsQuickRideEligible)or a.IsQuickRideEligible()))local K=J and not P if not l then b(C,ae,(not K and H)and h or o,S(f),f)elseif j then b(C,r..a1,h,Z,f)elseif g.joined and not r:lower():find"^opensummon[ah]$"then b(C,r.." (alt slot)",i,T("Return","join",W),f)elseif g.joined then b(C,r..(g.locked and" (live)"or""),h,Z,f)elseif g.loginDeferred then b(C,af..r.."...",i,I(r),f)elseif g.needsManualJoin then b(C,ag..r,o,I(r),f)else b(C,g.refusedReason and a.RefusalText(g.refusedReason)or("Not on "..r),o,I(r),f)end local function f(c,a,f,d,e)local g=c.." channel"if not f then b(g,ae,H and h or o,S(a),a)elseif j then b(g,d..a1,h,Z,a)elseif e.joined and e.locked then b(g,d.." (live)",h,Z,a)elseif e.addonConflict or e.wuberConflict or e.wyftConflict then b(g,"Disable "..c.." addon & /reload",o,Z,a)elseif e.needsManualJoin then b(g,ag..d,o,I(d),a)elseif e.joined then b(g,d.." (checking)",i,Z,a)else b(g,af..d.."...",i,I(d),a)end end f("Wuber",D,k,L,n)if N then f("Wyft",E,m,M,s)end if O then if not t then b(x,ae,H and h or o,S(p),p)elseif j then b(x,u..a1,h,Z,p)elseif c.tsuConflict then b(x,"TSU active (/su summons off)",i,Z,p)elseif c.joined then b(x,u,h,Z,p)elseif c.loginDeferred then b(x,af..u.."...",i,I(u),p)elseif c.needsManualJoin then b(x,ag..u,c.tsuLoaded and i or o,I(u),p)else b(x,c.refusedReason and a.RefusalText(c.refusedReason)or("Not on "..u),c.tsuLoaded and i or o,I(u),p)end end local function f(a)if K then return l and e(g[a],0)or 0 end return q(l and e(g[a],0)or 0,k and e(n[a],0)or 0,m and e(s[a],0)or 0,t and e(c[a],0)or 0)end local p,f=f(aL),f(aI)local C,D=p>0 and(w-p)<=600,f>0 and(w-f)<=300 local E=J and X>0 and(w-X)<=900 if j then b(F,B..(B==1 and" test driver"or" test drivers"),h)elseif not H then b(F,"Networks off",o,S"all")elseif B>0 or D or E then b(F,B>0 and(B..(B==1 and" driver seen"or" drivers seen"))or(D and("Peers "..v(w-f).."s ago")or"Rider heard"),h)elseif(k and n.needsManualJoin)or(m and s.needsManualJoin)or(t and c.needsManualJoin and not c.tsuLoaded)then local c,a=(l and g.joined)or(k and n.joined)or(m and s.joined)or(t and c.joined)if not c then a=(k and n.needsManualJoin and L)or(m and s.needsManualJoin and M)or u b(F,"Manual join needed",o,I(a))else b(F,C and aE or aD,i)end else b(F,C and aE or aD,i)end if J then local x=q(0,v(e(G.price,0)))local y=(Y and d(Y.ComputeSeats))and Y.ComputeSeats()or v(e(G.seats,0))if Y.pauseReason=="not_resting"or(K and Y.state==z and d(a.PlayerIsResting)and not a.PlayerIsResting())then b(ar,"Not resting",i)elseif Y.state==ai then b(ar,"Paused"..(Y.pauseReason and(" ("..Y.pauseReason..")")or""),i,T("Resume",aP,"resume"))else b(ar,"Open",h)end if y<=0 then b(aH,"0 (Group full)",o,T("Settings",aN,"settings"))else b(aH,ay(y).." open",h)end if not P then local c=q(0,v(e(G.mageScrollPrice,0)))b(ab,"MageSS only ("..(c==0 and"FREE"or a.FormatMoney(c))..", OPENSUM)",h)elseif k and not n.wuberConflict then if x==0 and G.acceptQuickRides==V then b(ab,"Free Quick Ride (OPENSUM)",h)elseif x<1e4 then b("Wuber min price",a.FormatMoney(x).." (< 1g)",o,T("Set 1g","price1g","10000"))else b(ab,a.FormatMoney(x).." (ok)",h)end end local function d(a,d)local b if not K then if k then b=e(n[a],0)if b>0 and w-b<=d then return L,b end end if m then b=e(s[a],0)if b>0 and w-b<=d then return M,b end end end if l then b=e(g[a],0)if b>0 and w-b<=d then return r,b end end if not K and t then b=e(c[a],0)if b>0 and w-b<=d then return u,b end end end local c=j and(k and L or(m and M or(l and r or u)))or d(aL,600)b("Your messages",j and("on "..c..a1)or(c and("on "..c)or"no answer"),c and h or i)local c,g if not j then c,g=d(aI,300)end b(aG,j and aO or(c and(bb(w-g).." ago, "..c)or(f>0 and(bb(w-f).." ago")or aF)),(j or c)and h or i)if j then b(a2,aO,h)elseif X>0 then b(a2,bb(w-X).." ago",(w-X)<=900 and h or i)else b(a2,aF,i)end R=j or(C and(D or E))if not j and(as(IsInGroup)or as(IsInRaid))and not(as(UnitIsGroupLeader,"player")or as(UnitIsGroupAssistant,"player"))then b("Not party leader","Cannot invite riders",i)end end local a,f,j,h,e,b,d=h,j and"Test Mode (sandbox)"or"Connected",U,0 for a=1,#A do local a=A[a]if a.level==o then if not b then b=a end if a.adapterId then h=h+1 else j=V end if not e and a.fix then e=a.fix end elseif a.level==i and not d and not(R and(a.label==aG or a.label==a2))then d=a end end if b then local c=not j and h>0 and((l and g.joined)or(k and n.joined and n.locked)or(m and s.joined and s.locked)or(t and c.joined))a,f=c and i or o,b.label..": "..b.value elseif d then a,f=i,d.label..": "..d.value for a=1,#A do if A[a].level==i and A[a].fix then e=A[a].fix break end end end return{level=a,summary=f,rows=A,primaryFix=e}end function b.RunFix(e)if c(e)~=u or c(e.kind)~=t then return U,"invalid_fix"end local c,h,g,e=e.kind:lower(),r(e.target,""),a.IsTestMode(),a.Print local function y()return V,g and C or Z end if c=="join"then local c=N(h,48)if c==""then return U,aM end local i,h if d(a.PlayerInInstance)then i,h=a.PlayerInInstance()end if a.IsRestricted()then e("Cannot join channel during combat. Type /join "..c.." after combat.")return U,"combat"end if g then e("[Test Mode] Simulated /join "..c..".")return V,C end if i and(h=="pvp"or h=="arena")then e("Cannot join channel in PvP or Arena. Type /join "..c.." after leaving.")F()return U,ad end local f,n,o,i=b.Get(f),b.Get(D),b.Get(E),b.Get(p)local j,l,m,g=s(f),s(n),s(o),s(i)local p=(j and j.loginSettled)or(l and l.loginSettled)or(m and m.loginSettled)or(g and g.loginSettled)if(j and j.loginDeferred)or(l and l.loginDeferred)or(m and m.loginDeferred)or(g and g.loginDeferred)or(not p and not(a.AreServerChannelsReady and a.AreServerChannelsReady()))then e("Waiting for default chat channels to load before joining "..c..".")return U,"login_deferred"end local function j(d)a.HideAddonChannel(c)e(d..c..".")F()b.PingAll(V)return V end local b=c:lower()local Q=b:sub(1,10)==aA if a.GetChannelIdByName(c)>0 then if Q and f and d(f.ResetWalk)and(d(f.ActiveChannelName)and f.ActiveChannelName()or""):lower()~=b then k(f.ResetWalk,U)end return j"Already on channel "end local l=a.IsChannelDisabled(c)local function m()if Q and f and d(f.ClearRefusal)then k(f.ClearRefusal)end if b==aa and i and d(i.ClearRefusal)then k(i.ClearRefusal)end end local function p()if a.GetChannelIdByName(c)>0 then j(aK)return end if not a.IsRestricted()then local b=s((b==aa and i)or(Q and f)or(b:sub(1,5)==D and n)or(b:sub(1,4)==E and o))local f,h,g=a.GetChannelSlotStats(),a.IsChannelDisabled(c),"Cannot join "..c..": "local q=f and f.count or"?"if(b and b.channelCapHit)or(f and f.full)then e(g.."chat channel limit reached ("..q.."/"..(f and f.cap or"?").."). Leave an unused channel (/leave <name>) and click Fix again.")elseif b and(b.refusedReason=="WRONG_PASSWORD"or b.refusedReason=="CHANNEL_PASSWORD_REQUEST")then e(g.."channel is password-protected on this realm.")elseif b and b.refusedReason=="NOT_ALLOWED_IN_CHANNEL"then e(g.."blocked by server (busy/full right now — try again later).")elseif b and b.refusedReason then e(g..a.RefusalText(b.refusedReason)..".")elseif h then e("Channel "..c.." is disabled in your chat list ("..q.." channels active). Type /leave "..c..", wait a moment, then /join "..c..".")else e("Could not auto-join "..c.." ("..q.." channels active). Type /join "..c.." in chat (check /chatlist if at WoW's channel limit).")if d(ChatFrame_OpenChat)then k(ChatFrame_OpenChat,"/join "..c)end end F()end end if l and not(b==aa and g and g.tsuLoaded)and d(a.LeaveChan)then m()a.LeaveChan(c)e("Clearing disabled slot for "..c.." and retrying...")a.After(.6,function()if not a.IsRestricted()then a.JoinChan(c)end end)a.After(2.1,p)F()return U,aS end local function h()e"Chat channel slots are full. Leave an unused channel (/leave <name>) first."F()return U,aR end local g=a.GetChannelSlotStats()if not l and g and g.full then return h()end m()local g,i=a.JoinChan(c)if i==aR then return h()end if i==ad then e("Cannot join channel while restricted. Type /join "..c.." later.")F()return U,ad end local function c(c,e,f)if b:sub(1,#e)==e and c and d(c.ResetWalk)and(g and g>0 or b==f..(a.PlayerFaction()=="A"and"a"or"h"))then k(c.ResetWalk,U)end end c(f,aA,aA)c(n,D,"wuberride")c(o,E,"wyftride")if g and g>0 then return j(aK)end a.After(1.5,p)F()return U,aS elseif c==aQ then if not g and a.IsRestricted()then e"Cannot enable networks during combat."return U,"combat"end local a=h:lower()if a==""or a=="all"then local a={f,D,E,p}for c=1,4 do b.SetEnabled(a[c],V)end e(g and"[Test Mode] Enabled network adapters."or"Enabled OPENSUM, Wuber, Wyft, and Summoners Union networks.")return y()end local a=b.Get(a)if not a or a.isStub then return U,aM end b.SetEnabled(a.id,V)e((g and"[Test Mode] Enabled "or"Enabled ")..r(a.label,a.id)..".")return y()elseif c=="price1g"then if a.Driver and d(a.Driver.SetPrice)then a.Driver.SetPrice(1e4)e(g and"[Test Mode] Set shift price to 1g (Wuber minimum)."or"Shift price set to 1g (minimum for Wuber visibility).")return y()end return U,ac elseif c==aP then if a.Driver and d(a.Driver.Resume)then a.Driver.Resume()return y()end return U,ac elseif c==aN then if a.MainWindow and d(a.MainWindow.ShowTab)then a.MainWindow.ShowTab"settings"if g then e"[Test Mode] Opened settings tab."return V,C end return V end if g then e"[Test Mode] Simulated opening settings tab."return V,C end return U,ac end return U,"unknown_fix"end function b.PingCooldownRemaining()local a=20-(a.Now()-W)return a<=0 and 0 or aq(a)end function b.PingAll(c)local a=a.Now()if not c and(a-W)<20 then return 0,aq(20-(a-W))end local c=y"Ping"if c>0 then W=a end return c,0 end local function e(a,d)if c(a)~=t or a==""then return Z end local a=a:lower()if a=="whisper"or a=="chat"or(d and a~=f)then return Z end local a=b.Get(a)return(a and b.IsEnabled(a.id)and not a.readOnly)and a or Z end local function h(b,a,d)if b=="whisper"or b=="chat"then return Z end local d=not not d if b==f then local a=e(f,d)if a then return a end end if c(a)==u then for b=1,#a do if a[b]==f then local a=e(f,d)if a then return a end end end end local g=e(b,d)if g then return g end if c(a)==u and#a>0 then local c,b=-1 for f=1,#a do local a=e(a[f],d)if a then local d=ah(a.id)if d>c then b,c=a,d end end end return b end return b==Z and e(f,d)or Z end local function e(a,b,...)local a=h(a)if a and d(a[b])then local b,a,c=k(a[b],a,...)if not b then return U,a end return not not a,c end return U,"no_adapter"end function b.CanSendRequest(a,b,e)if c(a)~=u then return U end local a=h(a.adapterId,a.sources,b or e==V)return not not(a and d(a.SendRequest))end function b.SendRequest(b,a)if c(b)~=u then return U,Z,"invalid_driver"end local e=h(b.adapterId,b.sources,c(a)==u and(a.isQuickRide==V or a.isMageScroll==V))if not e or not d(e.SendRequest)then return U,Z,"no_adapter"end local d=a if c(a)==u and a.destWire==Z and c(b.destWire)==t and b.destWire~=""then d={id=a.id,dest=a.dest,destWire=b.destWire,fromZone=a.fromZone,price=a.price,note=a.note,isQuickRide=a.isQuickRide,isMageScroll=a.isMageScroll}end local b,a,c=k(e.SendRequest,e,b.rawName or b.name,d)if not b then return U,e.id,a end return not not a,e.id,c end for _,m in j{"SendAccept","SendDecline","SendCancel","SendQueuePos","SendStage","SendLanded","SendSummonAccepted"}do b[m]=function(a,...)return e(a,m,...)end end function b.OnIncomingRequest(d,b)if c(b)==u then b.adapterId=d a.Emit("RIDE_REQUEST",b)end end function b.OnRideEvent(d,b)if c(b)==u then b.adapterId=d a.Emit("RIDE_EVENT",b)end end function b.FlushCombatDeferred()if a.IsRestricted()then return end if next(L)~=Z then local e=L L={}for e,f in j(e)do local b=not b.IsEnabled(e)and l[e]or Z if b and not b.readOnly and d(b.CloseShift)then local d=(d(b.ActiveChannelName)and b.ActiveChannelName())or(d(b.ReachFacts)and b.ReachFacts().channel)if a.IsTestMode()or(c(d)==t and d~=""and a.GetChannelIdByName(d)>0)then ap=e k(b.CloseShift,b,f)ap=Z end end end end if A then local a=A A=Z b.CloseShift(a)elseif K then K=U if a.Driver and a.Driver.IsBroadcasting and a.Driver.IsBroadcasting()then b.BroadcastShift(a.Driver.GetShift())end end end a.On("BLOCKLIST_CHANGED",w)a.On("TESTMODE_CHANGED",w)local e,h="boolean"local function s(a)return c(a)==t and not n(a)and a or Z end local function A()return d(a.DetectRuleset)and r(a.DetectRuleset(),"")or""end local function y()if a.IsTestMode()or c(a.db)~=u or c(a.db.stats)~=u then return end local e=a.Epoch()if c(e)~=R or not M(e)or e<1e9 then return end if d(time)then local b,a=k(time)if not b or c(a)~=R or not M(a)or a<1e9 then return end end local c,b=a.PlayerName(),a.PlayerFaction()if n(c)or n(b)or(b~="H"and b~="A")then return end local d,c=H(c),r(a.PlayerRealm(),""):lower():gsub("[%s'%-]+","")if d==""or d=="unknown"or c=="unknown"then return end return d.."@"..c.."@"..b,b,a.db.stats,e,c end local o={key=t,name=t,rawName=t,dest=t,destKey=t,destWire=t,faction=t,note=t,state=t,price=R,seats=R,queue=R,mapID=R,x=R,y=R,driverLevel=R,ts=R,quickRide=e,readOnly=e,mageScroll=e,magePrice=R,warlockOpen=e,resting=e}local function C(b,p,d,i,l,k,r,g)if not J(b)or n(b._testMode)or b._testMode then return end for a,d in j(o)do local a=b[a]if a~=Z and(n(a)or c(a)~=d or(d==R and not M(a)))then return end end local g,h,c=b.key or g,b.dest,b.ts if b.faction~=p or not g or not h or not c then return end local e=i and(r-c)or(k-c)if(i and e<-5)or e>l then return end local l,c,m=b.name or"",b.rawName or"",b.state==Z and z or b.state:lower()local c=a.FullName(c~=""and c or l)local g,h,j,s=H(c),H(g),a.Places.Normalize(h)if c==""or h==""or g==""or j==""or not bn[m]then return end if a.IsSelf(c)or a.IsSelf(h)or a.IsOtherRuleset(c)or a.IsOtherRuleset(h)or x(g)or x(h)then return end local h=a.CleanName(l)if h==""then h=a.CleanName(c)end local t,y,u=ax(b)local a,l,C=b.destWire,b.readOnly==V or d.readOnly==V,d.id==f local n=C and G(b.driverLevel,80)or 0 local v=C and not l and b.quickRide==V and n>=20 local o=C and b.mageScroll==V local w=o and G(b.magePrice,1e9-1)or 0 local x=b.warlockOpen~=U local d=C and b.resting==V return g,{adapterId=i,key=g,name=h,rawName=c,dest=j,destKey=s,destWire=N(a and a~=""and a or j,32),mapID=t,x=y,y=u,price=G(b.price,1e9-1),state=m,seats=aw(b.seats),queue=G(b.queue,99),faction=p,note=N(b.note,64),quickRide=v,driverLevel=n,readOnly=l,mageScroll=o,magePrice=w,warlockOpen=x,resting=d,ts=i and(k-q(0,e))or(r-q(0,e))}end function b.SaveDriverCache()local h,o,i,d=y()if not h then return 0 end b.Prune(V)local p,a=a.Now(),i.driverCache if not J(a)then a={}end for f,b in j(a)do local b=J(b)and M(b.savedAt)if not s(f)or not b or d-b>1800 or b>d+60 then a[f]=Z end end local m,f={},0 for g,i in j(g)do local h=l[g]if h and b.IsEnabled(g)and c(i)==u then local c,a=O(g,h),{}for b,e in j(i)do if s(b)then local _,b=C(e,o,h,Z,c,p,d,b)if b then a[#a+1]=b end end end if#a>1 then table.sort(a,function(a,b)return a.ts>b.ts end)end for b=151,#a do a[b]=Z end if#a>0 then m[g]=a f=f+#a end end end if f>0 then a[h]={savedAt=d,faction=o,ruleset=A(),data=m}i.driverCache=a else a[h]=Z i.driverCache=next(a)~=Z and a or Z end return f end function b.RestoreDriverCache()local f,o,d,q=y()if not f then return 0 end h=U local d=d.driverCache if not J(d)then return 0 end local d=d[f]if not J(d)or not J(d.data)or s(d.faction)~=o or(d.ruleset~=Z and not s(d.ruleset))then return 0 end local f,h=d.ruleset or"",A()if f~=""and h~=""and f~=h then return 0 end local p,h=a.Now(),0 for d,f in j(d.data)do local i=s(d)and l[d]if i and b.IsEnabled(d)and J(f)then local b=g[d]if not b then b={}g[d],m[d]=b,0 end local e,c=O(d,i),m[d]or 0 for g=1,#f do if c>=250 then break end local e,f=C(f[g],o,i,d,e,p,q)if e then local a=a.AltRealmlessKey(e)if b[e]==Z and(not a or b[a]==Z)then b[e]=f c=c+1 m[d]=c h=h+1 end end end end end if h>0 then w()B()end return h end a.On("DB_READY",function()w()local d,_,_,_,f=y()local a=not a.IsTestMode()and c(a.db)==u and c(a.db.stats)==u and J(a.db.stats.driverCache)if d then if b.RestoreDriverCache()==0 and f==""and a then h=V end elseif a then h=V end end)a.RegisterEvent("PLAYER_LOGIN",function()if h then h=U b.RestoreDriverCache()end end)a.RegisterEvent("PLAYER_LOGOUT",b.SaveDriverCache)a.On(aJ,function()if not Y then w()end end)a.Every(5,function()b.Prune()if b.HasCombatDeferred()and not a.IsRestricted()then if a.Driver and d(a.Driver.OnCombatExit)then a.Driver.OnCombatExit()end b.FlushCombatDeferred()end if a.Driver and a.Driver.IsBroadcasting and a.Driver.IsBroadcasting()then local c=a.Now()if ao<=0 then av(c)elseif c>=ao then b.BroadcastShift(a.Driver.GetShift())end end end);(function()local M,N,W,Q,hc,J,hv,G,L,S,F={},0,{},0,{},0,-1 local function s(x)return c(x)==t and not(S and S(x))and x or""end local function T(x)return c(x)==u and not(S and S(x))end local function g(x)return c(x)==R and not(S and S(x))and x>0 and x<1e9 and x==x and v(x)or 0 end local function R(v)if v==""then return""end if not v:find"[^%w ]"then v=v:lower()else v=F and F(v)or v:lower()if v:find("\226",1,V)then v=v:gsub("\226\128\153","'")end if v:find"['`]"then v=v:gsub("['`]","")end if v:find"[%c%p]"then v=v:gsub("[%c%p]"," ")end end if v:find("  ",1,V)then v=v:gsub("%s+"," ")end local x,y=v:byte(1),v:byte(-1)if x==32 or y==32 then v=v:match"^%s*(.-)%s*$"or""end return v end local function I(x,f)local z=M[x]if z~=Z then return z,1 end local o,w=k(f,x)if not o or(S and S(w))then return""end z=""if c(w)==u then local m=w.name if S and S(m)then return""end if c(m)==t and m~=""then z=R(m)end end if N>=128 then M,N={},0 end M[x],N=z,N+1 return z,1 end local function B(q,n,w)if T(w)then for j=1,#w do local x=s(w[j])if x~=""then n=n+1 q[n]=x end end end return n end local function K(x,y)local m=W[x]if m~=Z then return m end local q,n,z={},0,s(x.zone)n=B(q,n,{s(x.name),s(x.key),z,s(x.kind)})n=B(q,n,x.aliases)if z~=""and y then local w=y(z)if T(w)and w~=x then n=B(q,n,w.aliases)end end m=n>0 and R(az(q," ",1,n))or""if Q>=256 then W,Q={},0 end W[x],Q=m,Q+1 return m end local O,X={os=f,opensum=f,opensummon=f,opensummons=f,wuber=D,wy=E,wyft=E,su=p,union=p,sumunion=p,chat="chat"},{w=D,u=p,mage=1,magess=1,mss=1}local function A(x,k)local w=s(x.adapterId)if w==k or w:lower()==k then return 1 end local q=x.sources if T(q)then for j=1,#q do w=s(q[j])if w==k or w:lower()==k then return 1 end end end end local function U(x,k)local w=X[k]if w==1 then local m=x.mageScroll return not(S and S(m))and m==V end return w and A(x,w)end function b.SmarterFilter(l,q)S,F=c(issecretvalue)=="function"and issecretvalue or Z,d(a.LowerUtf8)and a.LowerUtf8 if not T(l)or#l==0 then return{}end q=R(r and r(q,"")or s(q))if q==""then return l end local k,n,m,e,h,B={},0,0 for w in q:gmatch"%S+"do local g=O[w]if g then e=e or{}m=m+1 e[m]=g else n=n+1 k[n]=w local g=X[w]if g then h=1 if g~=1 then B=B or{}B[n]=" "..w end end end end local o,P,C={},T(a.Places)and a.Places,T(C_Map)and d(C_Map.GetMapInfo)and C_Map.GetMapInfo if P~=L then L,W,Q,hc,J=P,{},0,{},0 end if C~=G then G,M,N,hc,J=C,{},0,{},0 end local a=b.GetDriversVersion()if hv~=a then hv,hc,J=a,{},0 end local y,z=P and d(P.ByKey)and P.ByKey,P and d(P.Match)and P.Match for j=1,#l do local x=l[j]if c(x)==u and not(S and S(x))then local f=1 if m>0 then for p=1,m do if not A(x,e[p])then f=Z break end end end if f then if n==0 or(h and n==1 and U(x,k[1]))then o[#o+1]=x else local w,H=hc[x]if not S and w and w[2]~=""and w[2]==x.name and w[3]==x.dest and w[4]==(x.destWire or"")and w[5]==(x.destKey or"")and w[6]==(x.note or"")and w[7]==(x.mapID or 0)then H=w[1]else local e=s(x.name)e=e~=""and e or s(x.rawName)e=e~=""and e or s(x.key)local d,f,i,p,r=s(x.dest),s(x.destWire),s(x.destKey),s(x.note),g(x.mapID)if w and w[2]==e and w[3]==d and w[4]==f and w[5]==i and w[6]==p and w[7]==r then H=w[1]else local q=P and(i~=""and y and y(i)or d~=""and z and z(d))H=R(e.." "..d..(i~=""and i~=d and i~=d:lower()and" "..i or"")..(f~=""and f~=d and" "..f or"")..(p~=""and" "..p or""))if T(q)then local w=K(q,y)if w~=""then H=H~=""and H.." "..w or w end end local w=1 if r>0 and C then local z z,w=I(r,C)if z~=""then H=H~=""and H.." "..z or z end end if w then if J>=1024 then hc,J={},0 end hc[x],J={H,e,d,f,i,p,r},J+1 end end end local w=1 for p=1,n do local z=k[p]if not(h and U(x,z))then local o=H:find(z,1,V)if not o or(o>1 and B and B[p]and not H:find(B[p],o-1,V))then w=Z break end end end if w then o[#o+1]=x end end end end end return o end a.SmarterFilter=b.SmarterFilter end)()
+local _, OS = ...
+
+-- ==== Module Setup & Hot-Path Locals ====
+
+-- Unified driver directory, TTL pruning, request routing, health/fix backend,
+-- reload cache persistence, and SmarterFilter search. All callbacks on
+-- OS.AdapterHost use dot syntax (never colon syntax).
+local Host = {}
+OS.AdapterHost = Host
+
+local floor = math.floor
+local max = math.max
+local min = math.min
+local type = type
+local pcall = pcall
+local pairs = pairs
+
+local Str = OS.Str
+local Num = OS.Num
+local OptNum = OS.OptNum
+local Key = OS.Key
+local Sanitize = OS.Sanitize
+local IsSecret = OS.IsSecret
+
+-- ==== Secret Guards & Shared Predicates ====
+
+-- Secret-safe equality check (guards untrusted booleans before comparisons).
+local function safeEq(val, target)
+  return not IsSecret(val) and val == target
+end
+
+-- Secret-safe table check before indexing or calling next()/pairs().
+local function safeTable(val)
+  return type(val) == "table" and not IsSecret(val)
+end
+
+local function isFunc(val)
+  return type(val) == "function"
+end
+
+local function isDriverBlocked(driverKey)
+  return OS.Block and OS.Block.IsBlocked(driverKey, "driver") or false
+end
+
+local function hasBlocklist()
+  local bl = OS.Block and OS.db and OS.db.blocklist
+  return safeTable(bl) and next(bl) ~= nil
+end
+
+-- ==== Adapter Registry, TTL & Directory State ====
+
+local adapters = {}
+local adapterOrder = {}
+local sightings = {}
+local sightingCounts = {}
+
+local ADAPTER_PRIORITY = {
+  native = 4,
+  wuber = 3,
+  wyft = 2,
+  sumunion = 1,
+}
+
+local ACTIVE_STATES = {
+  open = 1,
+  busy = 1,
+  paused = 1,
+}
+
+local function adapterPriority(adapterId)
+  return ADAPTER_PRIORITY[adapterId] or 0
+end
+
+local function getAdapterTtl(adapterId, adapter)
+  adapter = adapter or adapters[adapterId]
+  if adapter and adapter.readOnly then
+    return 120
+  end
+  if adapterId == "wuber" or adapterId == "wyft" then
+    return 660
+  end
+  return adapterId == "sumunion" and 720 or 180
+end
+
+-- Combat-deferred actions and periodic shift heartbeat timer.
+local nextHeartbeatAt = 0
+local deferredBroadcast = false
+local deferredDisableClose = {}
+local deferredClose = nil
+local forceEnabledAdapterId = nil
+
+-- Directory version counter and 4 isolated query/merge caches.
+local driversVersion = 0
+local insideDriversChanged = nil
+local riderCacheDefault = nil
+local riderCacheFiltered = nil
+local objectiveCache = nil
+local mergedCache = nil
+local EMPTY = {}
+
+function Host.GetDriversVersion()
+  return driversVersion
+end
+
+local function bumpVersion()
+  driversVersion = driversVersion + 1
+  riderCacheDefault = nil
+  riderCacheFiltered = nil
+  objectiveCache = nil
+  mergedCache = nil
+end
+
+local function emitDriversChanged()
+  local prev = insideDriversChanged
+  insideDriversChanged = true
+  OS.Emit("DRIVERS_CHANGED")
+  insideDriversChanged = prev
+end
+
+local function decrementCount(adapterId)
+  sightingCounts[adapterId] = max(0, (sightingCounts[adapterId] or 1) - 1)
+end
+
+local function removeSighting(adapterId, driverKey)
+  local bucket = sightings[adapterId]
+  if not bucket or driverKey == "" then
+    return false
+  end
+  local altKey = OS.AltRealmlessKey(driverKey)
+  local removed = false
+  if bucket[driverKey] ~= nil then
+    bucket[driverKey] = nil
+    decrementCount(adapterId)
+    removed = true
+  end
+  if altKey and bucket[altKey] ~= nil then
+    bucket[altKey] = nil
+    decrementCount(adapterId)
+    removed = true
+  end
+  if removed then
+    bumpVersion()
+    emitDriversChanged()
+  end
+  return removed
+end
+
+local function scheduleHeartbeat(now)
+  nextHeartbeatAt = (now or OS.Now()) + 60 + math.random(-10, 10)
+end
+
+-- Preserve nil seats (unknown) distinct from 0 (group full).
+local function clampSeats(val)
+  local parsed = OptNum(val)
+  return parsed ~= nil and min(39, max(0, floor(parsed))) or nil
+end
+
+local function emitNetworksChanged()
+  OS.Emit("NETWORKS_CHANGED")
+end
+
+local function clampInt(val, maxVal)
+  return min(maxVal, max(0, floor(Num(val, 0))))
+end
+
+local function sanitizeCoords(data)
+  local mapID = floor(Num(data.mapID, 0))
+  local x = Num(data.x, 0)
+  local y = Num(data.y, 0)
+  if mapID <= 0 or mapID > 100000 or x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then
+    return 0, 0, 0
+  end
+  return mapID, x, y
+end
+
+-- ==== Adapter Registration & Lifecycle ====
+
+function Host.Register(adapter)
+  if type(adapter) ~= "table" or type(adapter.id) ~= "string" or adapter.id == "" then
+    return false
+  end
+  local id = adapter.id:lower()
+  if not adapters[id] then
+    adapterOrder[#adapterOrder + 1] = id
+  end
+  adapters[id] = adapter
+  sightings[id] = sightings[id] or {}
+  sightingCounts[id] = sightingCounts[id] or 0
+
+  if OS.db and OS.db.adapters and OS.db.adapters[id] == nil then
+    OS.db.adapters[id] = not not adapter.enabledDefault
+  end
+  if isFunc(adapter.Init) then
+    pcall(adapter.Init, adapter, Host)
+  end
+  bumpVersion()
+  return true
+end
+
+function Host.Get(id)
+  return type(id) == "string" and (adapters[id] or adapters[id:lower()]) or nil
+end
+
+function Host.List()
+  local out = {}
+  for idx = 1, #adapterOrder do
+    out[idx] = adapters[adapterOrder[idx]]
+  end
+  return out
+end
+
+function Host.IsEnabled(id)
+  local adapter = type(id) == "string" and (adapters[id] or adapters[id:lower()]) or nil
+  if not adapter then
+    return false
+  end
+  if forceEnabledAdapterId == adapter.id then
+    return true
+  end
+  local dbAdapters = OS.db and OS.db.adapters
+  if dbAdapters and dbAdapters[adapter.id] ~= nil then
+    return not not dbAdapters[adapter.id]
+  end
+  return not not adapter.enabledDefault
+end
+
+function Host.SetEnabled(id, enabled)
+  local adapter = Host.Get(id)
+  if not adapter then
+    return false
+  end
+  local adapterId = adapter.id
+  local wantOn = not not enabled
+  local wasOn = Host.IsEnabled(adapterId)
+  local dbAdapters = OS.db and OS.db.adapters
+
+  if wantOn then
+    deferredDisableClose[adapterId] = nil
+  end
+  if not wantOn and not wasOn then
+    if dbAdapters then
+      dbAdapters[adapterId] = false
+    end
+    return true
+  end
+
+  if not wantOn then
+    if OS.ChannelOutbox and isFunc(OS.ChannelOutbox.PurgeAdapter) then
+      OS.ChannelOutbox.PurgeAdapter(adapterId)
+    end
+    if wasOn and not adapter.readOnly and OS.Driver and isFunc(OS.Driver.EvictAdapterQueue) then
+      pcall(OS.Driver.EvictAdapterQueue, adapterId)
+    end
+    if
+      wasOn
+      and not adapter.readOnly
+      and not OS.IsTestMode()
+      and not (adapterId == "sumunion" and isFunc(adapter.SetEnabled))
+      and OS.Driver
+      and isFunc(OS.Driver.IsBroadcasting)
+      and OS.Driver.IsBroadcasting()
+      and isFunc(adapter.CloseShift)
+    then
+      local shift = OS.Driver.GetShift()
+      if OS.IsRestricted() then
+        deferredDisableClose[adapterId] = shift
+      else
+        pcall(adapter.CloseShift, adapter, shift)
+      end
+    end
+  end
+
+  if dbAdapters then
+    dbAdapters[adapterId] = wantOn
+  end
+  if not wantOn then
+    sightings[adapterId] = {}
+    sightingCounts[adapterId] = 0
+  end
+  if isFunc(adapter.SetEnabled) then
+    pcall(adapter.SetEnabled, adapter, wantOn)
+  end
+  bumpVersion()
+  emitNetworksChanged()
+  emitDriversChanged()
+  return true
+end
+
+-- ==== Sighting Ingest & Pruning ====
+
+function Host.ReportDriver(adapterIdArg, data)
+  local adapter = Host.Get(adapterIdArg)
+  if not adapter or not Host.IsEnabled(adapter.id) or type(data) ~= "table" then
+    return false
+  end
+  local adapterReadOnly = adapter.readOnly
+  local adapterId = adapter.id
+
+  local rawName = OS.FullName(OS.Plain(data.rawName) or data.name)
+  local hasHyphen = rawName:find("-", 1, true) ~= nil
+  local dispName = hasHyphen and OS.CleanName(rawName) or rawName
+  local driverKey = Key(rawName)
+  local selfKey = Key(OS.PlayerName())
+  if
+    driverKey == ""
+    or (selfKey ~= "" and driverKey == selfKey)
+    or (hasHyphen and selfKey:find(" ", 1, true) and OS.IsSelf(rawName))
+  then
+    return false
+  end
+  if OS.IsOtherRuleset(rawName) then
+    return false
+  end
+
+  local rawFaction = data.faction
+  local faction = (
+    type(rawFaction) == "string"
+    and not IsSecret(rawFaction)
+    and (rawFaction == "H" or rawFaction == "A")
+  ) and rawFaction or Str(rawFaction, ""):upper():sub(1, 1)
+  if (faction ~= "H" and faction ~= "A") or faction ~= OS.PlayerFaction() then
+    return false
+  end
+
+  local dest, destKey = OS.Places.Normalize(data.dest)
+  if dest == "" then
+    return false
+  end
+
+  local rawWire = data.destWire
+  if rawWire == nil then
+    rawWire = data.dest
+  end
+  local destWire = (not IsSecret(rawWire) and rawWire == dest and #dest <= 32)
+    and dest
+    or Sanitize(rawWire, 32)
+
+  local state = data.state
+  if type(state) ~= "string" or IsSecret(state) or (not ACTIVE_STATES[state] and state ~= "offline") then
+    state = Str(state, "open"):lower()
+    if not ACTIVE_STATES[state] and state ~= "offline" then
+      state = "open"
+    end
+  end
+
+  local bucket = sightings[adapterId]
+  if not bucket then
+    bucket = {}
+    sightings[adapterId] = bucket
+    sightingCounts[adapterId] = 0
+  end
+  if state == "offline" then
+    removeSighting(adapterId, driverKey)
+    return true
+  end
+
+  local now = OS.Now()
+  local ts = min(Num(data.ts, now), now)
+  local mapID, x, y = sanitizeCoords(data)
+  local price = clampInt(data.price, 999999999)
+  local seats = clampSeats(data.seats)
+  local queue = clampInt(data.queue, 99)
+  local note = Sanitize(data.note, 64)
+
+  if adapterId == "sumunion" and data.driverLevel ~= nil and floor(Num(data.driverLevel, 0)) < 20 then
+    return false
+  end
+
+  local isNative = adapterId == "native"
+  local isWarlock = isNative and Str(data.driverClass, "") == "WARLOCK"
+  local driverLevel = isWarlock and clampInt(data.driverLevel, 80) or 0
+  local quickRide = isWarlock and safeEq(data.quickRide, true) and driverLevel >= 20
+  local readOnly = safeEq(data.readOnly, true) or not not adapterReadOnly
+  local altKey = OS.AltRealmlessKey(driverKey)
+  local existing = bucket[driverKey]
+  local mageScroll = isNative and safeEq(data.mageScroll, true)
+  local magePrice = mageScroll and clampInt(data.magePrice, 999999999) or 0
+  local warlockOpen = not safeEq(data.warlockOpen, false)
+  local resting = isNative and safeEq(data.resting, true)
+
+  -- Heartbeat fast-path: refresh timestamp in place when no visible field or
+  -- cross-adapter merge winner changes, avoiding unnecessary UI refreshes.
+  if
+    existing
+    and existing.name == dispName
+    and existing.rawName == rawName
+    and existing.dest == dest
+    and existing.destKey == destKey
+    and existing.destWire == destWire
+    and existing.mapID == mapID
+    and existing.x == x
+    and existing.y == y
+    and existing.price == price
+    and existing.state == state
+    and existing.seats == seats
+    and existing.queue == queue
+    and existing.faction == faction
+    and existing.note == note
+    and existing.quickRide == quickRide
+    and existing.driverLevel == driverLevel
+    and existing.readOnly == readOnly
+    and existing.mageScroll == mageScroll
+    and existing.magePrice == magePrice
+    and existing.warlockOpen == warlockOpen
+    and existing.resting == resting
+  then
+    local prevTs = Num(existing.ts, 0)
+    local canSkipEmit = true
+    if ts < prevTs then
+      canSkipEmit = false
+    else
+      for otherId, otherBucket in pairs(sightings) do
+        local peer = otherId ~= adapterId
+          and Host.IsEnabled(otherId)
+          and (otherBucket[driverKey] or altKey and otherBucket[altKey])
+        if peer then
+          if readOnly then
+            if not peer.readOnly then
+              if peer.note == "" and note ~= "" then
+                canSkipEmit = false
+                break
+              end
+            elseif prevTs <= Num(peer.ts, 0) then
+              canSkipEmit = false
+              break
+            end
+          elseif not peer.readOnly then
+            local peerTs = Num(peer.ts, 0)
+            if
+              ts > prevTs
+              and prevTs <= peerTs
+              and (ts > peerTs or (ts == peerTs and adapterPriority(adapterId) > adapterPriority(otherId)))
+            then
+              canSkipEmit = false
+              break
+            end
+          end
+        end
+      end
+    end
+    existing.ts = ts
+    if canSkipEmit then
+      return true
+    end
+    bumpVersion()
+    if not isDriverBlocked(driverKey) then
+      emitDriversChanged()
+    end
+    return true
+  end
+
+  -- Enforce per-adapter sighting cap (250) by evicting the oldest entry.
+  if existing == nil then
+    if altKey and bucket[altKey] ~= nil then
+      bucket[altKey] = nil
+      decrementCount(adapterId)
+    end
+    local count = sightingCounts[adapterId] or 0
+    if count >= 250 then
+      local oldestKey, oldestTs
+      for key, entry in pairs(bucket) do
+        local entryTs = entry.ts or 0
+        if not oldestTs or entryTs < oldestTs then
+          oldestTs = entryTs
+          oldestKey = key
+        end
+      end
+      if oldestKey then
+        bucket[oldestKey] = nil
+        count = count - 1
+      end
+    end
+    sightingCounts[adapterId] = count + 1
+  end
+
+  bucket[driverKey] = {
+    adapterId = adapterId,
+    key = driverKey,
+    name = dispName,
+    rawName = rawName,
+    dest = dest,
+    destKey = destKey,
+    destWire = destWire,
+    mapID = mapID,
+    x = x,
+    y = y,
+    price = price,
+    state = state,
+    seats = seats,
+    queue = queue,
+    faction = faction,
+    note = note,
+    quickRide = quickRide,
+    driverLevel = driverLevel,
+    readOnly = readOnly,
+    mageScroll = mageScroll,
+    magePrice = magePrice,
+    warlockOpen = warlockOpen,
+    resting = resting,
+    ts = ts,
+  }
+  bumpVersion()
+  if not isDriverBlocked(driverKey) then
+    emitDriversChanged()
+  end
+  return true
+end
+
+function Host.RemoveDriver(adapterId, name)
+  local adapter = Host.Get(adapterId)
+  if adapter then
+    removeSighting(adapter.id, Key(name))
+  end
+end
+
+local maybePrune
+do
+  local isPruning = nil
+  local lastPrunedAt = -2
+  local deferEmitQueued = nil
+
+  local function flushDeferredEmit()
+    deferEmitQueued = nil
+    emitDriversChanged()
+  end
+
+  local function deferEmit()
+    if not deferEmitQueued then
+      deferEmitQueued = 1
+      OS.After(0, flushDeferredEmit)
+    end
+  end
+
+  function Host.Prune(shouldDefer)
+    if isPruning then
+      return
+    end
+    isPruning = 1
+    local now = OS.Now()
+    local removedAny = false
+    lastPrunedAt = now
+
+    for adapterId, bucket in pairs(sightings) do
+      if (sightingCounts[adapterId] or 0) > 0 then
+        local ttl = getAdapterTtl(adapterId, adapters[adapterId])
+        for key, entry in pairs(bucket) do
+          if now - (entry.ts or 0) > ttl then
+            bucket[key] = nil
+            decrementCount(adapterId)
+            removedAny = true
+          end
+        end
+      end
+    end
+
+    if removedAny then
+      bumpVersion()
+    end
+    isPruning = nil
+    if removedAny then
+      if shouldDefer then
+        deferEmit()
+      else
+        emitDriversChanged()
+      end
+    end
+  end
+
+  function maybePrune(now)
+    if not isPruning and (now - lastPrunedAt >= 2 or now < lastPrunedAt) then
+      Host.Prune(true)
+    end
+  end
+end
+
+function Host.ClearAdapterSightings(adapterId)
+  adapterId = type(adapterId) == "string" and adapterId:lower() or nil
+  local bucket = adapterId and sightings[adapterId]
+  if not bucket then
+    return false
+  end
+  local hadRows = next(bucket) ~= nil
+  sightings[adapterId] = {}
+  sightingCounts[adapterId] = 0
+  if hadRows then
+    bumpVersion()
+    emitDriversChanged()
+  end
+  return hadRows
+end
+
+function Host.ClearSightings()
+  for adapterId in pairs(sightings) do
+    sightings[adapterId] = {}
+    sightingCounts[adapterId] = 0
+  end
+  bumpVersion()
+  emitDriversChanged()
+end
+
+function Host.GetSightingCount(adapterId)
+  local bucket = type(adapterId) == "string" and (sightings[adapterId] or sightings[adapterId:lower()]) or nil
+  if not bucket then
+    return 0
+  end
+  local faction = OS.PlayerFaction()
+  local count = 0
+  local hasBlk = hasBlocklist()
+  for key, entry in pairs(bucket) do
+    if entry and entry.faction == faction and (not hasBlk or not isDriverBlocked(key)) then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+-- ==== Driver Queries & Merging ====
+
+function Host.HasStructuredDriver(name)
+  local driverKey = Key(name)
+  if driverKey == "" or isDriverBlocked(driverKey) then
+    return false
+  end
+  local altKey = OS.AltRealmlessKey(driverKey)
+  local now = OS.Now()
+  local faction = OS.PlayerFaction()
+  for adapterId, bucket in pairs(sightings) do
+    local adapter = adapters[adapterId]
+    if adapter and not adapter.readOnly and Host.IsEnabled(adapterId) then
+      local entry = bucket[driverKey] or (altKey and bucket[altKey])
+      if entry and entry.faction == faction and (now - Num(entry.ts, 0)) <= getAdapterTtl(adapterId, adapter) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+function Host.HasOpenDriverFor(dest)
+  local _, normTarget = OS.Places.Normalize(dest)
+  if normTarget == "" then
+    return false
+  end
+  local now = OS.Now()
+  local selfKey = Key(OS.PlayerName())
+  local faction = OS.PlayerFaction()
+  local hasSpaceInSelf = selfKey:find(" ", 1, true)
+  local hasBlk = hasBlocklist()
+  local goesToCache = nil
+
+  for adapterId, bucket in pairs(sightings) do
+    local adapter = adapters[adapterId]
+    if adapter and not adapter.readOnly and Host.IsEnabled(adapterId) and (sightingCounts[adapterId] or 0) > 0 then
+      local ttl = getAdapterTtl(adapterId, adapter)
+      for driverKey, cand in pairs(bucket) do
+        if
+          cand.state == "open"
+          and not cand.readOnly
+          and cand.warlockOpen ~= false
+          and cand.faction == faction
+          and driverKey ~= selfKey
+        then
+          if now - (cand.ts or 0) <= ttl and (cand.seats == nil or Num(cand.seats, 1) > 0) then
+            local candDestKey = cand.destKey
+            if not candDestKey or candDestKey == "" then
+              _, candDestKey = OS.Places.Normalize(cand.dest)
+            else
+              candDestKey = candDestKey:lower()
+            end
+            local destMatch = candDestKey == normTarget
+            if not destMatch then
+              goesToCache = goesToCache or {}
+              local candDest = cand.dest or ""
+              destMatch = goesToCache[candDest]
+              if destMatch == nil then
+                destMatch = not not OS.Places.GoesTo(candDest, dest)
+                goesToCache[candDest] = destMatch
+              end
+            end
+
+            if destMatch and not (hasSpaceInSelf and OS.IsSelf(cand.rawName or driverKey)) and not (hasBlk and isDriverBlocked(driverKey)) then
+              local shadowed = false
+              local altKey = OS.AltRealmlessKey(driverKey)
+              for otherId, otherBucket in pairs(sightings) do
+                local otherAdapter = otherId ~= adapterId and adapters[otherId]
+                local peer = otherAdapter
+                  and not otherAdapter.readOnly
+                  and Host.IsEnabled(otherId)
+                  and (otherBucket[driverKey] or altKey and otherBucket[altKey])
+                if peer and peer.faction == faction and now - (peer.ts or 0) <= getAdapterTtl(otherId, otherAdapter) then
+                  local peerShadows = false
+                  if
+                    (cand.seats == nil and peer.seats ~= nil and Num(peer.seats, 1) <= 0)
+                    or (adapterId ~= "native" and otherId == "native" and peer.warlockOpen == false)
+                  then
+                    local peerDestKey = peer.destKey
+                    if not peerDestKey or peerDestKey == "" then
+                      _, peerDestKey = OS.Places.Normalize(peer.dest)
+                    else
+                      peerDestKey = peerDestKey:lower()
+                    end
+                    peerShadows = peerDestKey == candDestKey
+                  end
+                  if not peerShadows and OS.FairSort.ShouldReplace(cand, peer) then
+                    -- Protect an open native sighting from being shadowed by a non-open third-party sighting.
+                    local nativeBucket = adapterId ~= "native"
+                      and otherId ~= "native"
+                      and peer.state ~= "open"
+                      and Host.IsEnabled("native")
+                      and sightings["native"]
+                    local nativeEntry = nativeBucket
+                      and not adapters["native"].readOnly
+                      and (nativeBucket[driverKey] or altKey and nativeBucket[altKey])
+                    peerShadows = not (
+                      nativeEntry
+                      and nativeEntry.state == "open"
+                      and not nativeEntry.readOnly
+                      and nativeEntry.faction == faction
+                      and now - (nativeEntry.ts or 0) <= getAdapterTtl("native")
+                    )
+                  end
+                  if peerShadows then
+                    shadowed = true
+                    break
+                  end
+                end
+              end
+              if not shadowed then
+                return true
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return false
+end
+
+local function getMergedDrivers(faction)
+  if mergedCache and mergedCache.version == driversVersion and mergedCache.faction == faction then
+    return mergedCache.list
+  end
+  local enabledSightings = {}
+  for adapterId, bucket in pairs(sightings) do
+    if Host.IsEnabled(adapterId) then
+      enabledSightings[adapterId] = bucket
+    end
+  end
+  local merged = OS.FairSort.Merge(enabledSightings, faction)
+  mergedCache = { version = driversVersion, faction = faction, list = merged }
+  return merged
+end
+
+-- Always route through getMergedDrivers so cold and warm counts stay identical.
+function Host.CountOpenDrivers()
+  maybePrune(OS.Now())
+  local merged = getMergedDrivers(OS.PlayerFaction())
+  local hasBlk = hasBlocklist()
+  local count = 0
+  for idx = 1, #merged do
+    local entry = merged[idx]
+    if entry.state == "open" and (not hasBlk or not isDriverBlocked(entry.key)) then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+do
+  local sortOpts = {}
+
+  local function nextLetDownExpiry(letDown, epoch)
+    if not safeTable(letDown) then
+      return nil
+    end
+    local earliest
+    for _, tsVal in pairs(letDown) do
+      local parsed = OptNum(tsVal)
+      if parsed and parsed > 0 then
+        local expiresAt = parsed + 86401
+        if expiresAt > epoch and (not earliest or expiresAt < earliest) then
+          earliest = expiresAt
+        end
+      end
+    end
+    return earliest
+  end
+
+  function Host.GetDrivers(destArg, includeAllArg, objectiveArg)
+    maybePrune(OS.Now())
+    local wantDest = Str(destArg, "")
+    local incHidden = not IsSecret(includeAllArg) and not not includeAllArg
+    local obj = not IsSecret(objectiveArg) and objectiveArg and (objectiveArg == "mage" and "mage" or true) or nil
+    local faction = OS.PlayerFaction()
+    local epoch = OS.Epoch()
+    local hour = floor(epoch / 3600)
+    local isDefaultRider = (not obj and wantDest == "" and not incHidden)
+
+    local cached = obj and objectiveCache or (isDefaultRider and riderCacheDefault or riderCacheFiltered)
+    if
+      cached
+      and cached.version == driversVersion
+      and cached.faction == faction
+      and cached.hour == hour
+      and (isDefaultRider or (cached.wanted == wantDest and cached.incHidden == incHidden and cached.obj == obj))
+      and (cached.nextLetDownExp == nil or epoch < cached.nextLetDownExp)
+    then
+      return cached.list
+    end
+
+    local merged = getMergedDrivers(faction)
+    local hideBlocked = not incHidden and hasBlocklist()
+    local wantKey = ""
+    local isMageObj = obj == "mage"
+    if wantDest ~= "" then
+      _, wantKey = OS.Places.Normalize(wantDest)
+    end
+
+    local filtered = merged
+    if wantDest ~= "" or hideBlocked or isMageObj then
+      filtered = {}
+      for idx = 1, #merged do
+        local entry = merged[idx]
+        if
+          (not isMageObj or entry.mageScroll == true)
+          and (not hideBlocked or not isDriverBlocked(entry.key))
+          and (wantDest == "" or (wantKey ~= "" and entry.destKey == wantKey) or OS.Places.GoesTo(entry.dest, wantDest))
+        then
+          filtered[#filtered + 1] = entry
+        end
+      end
+    end
+
+    -- Objective queries (e.g. competition modal) strip personal favs/letDown and
+    -- isolate priceField so rider preferences never leak across cache slots.
+    if obj then
+      sortOpts.favs = EMPTY
+      sortOpts.letDown = EMPTY
+      sortOpts.priceField = isMageObj and "magePrice" or nil
+    else
+      local riderDb = OS.db and OS.db.rider
+      riderDb = safeTable(riderDb) and riderDb
+      local favs = riderDb and riderDb.favs
+      local letDown = riderDb and riderDb.letDown
+      sortOpts.favs = safeTable(favs) and favs or EMPTY
+      sortOpts.letDown = safeTable(letDown) and letDown or EMPTY
+      sortOpts.priceField = nil
+    end
+    sortOpts.hour = hour
+    sortOpts.epoch = epoch
+    sortOpts.dest = wantDest
+
+    local sorted = OS.FairSort.Sort(filtered, sortOpts)
+    local record = {
+      version = driversVersion,
+      faction = faction,
+      hour = hour,
+      nextLetDownExp = not obj and nextLetDownExpiry(sortOpts.letDown, epoch) or nil,
+      list = sorted,
+    }
+    if obj then
+      record.wanted = wantDest
+      record.incHidden = incHidden
+      record.obj = obj
+      objectiveCache = record
+    elseif isDefaultRider then
+      riderCacheDefault = record
+    else
+      record.wanted = wantDest
+      record.incHidden = incHidden
+      riderCacheFiltered = record
+    end
+    return sorted
+  end
+end
+
+-- ==== Shift, Bounty & Ping Broadcasts ====
+
+do
+  local lastPingAt = -20
+
+  local function adaptOk(ok, sent, detail)
+    return ok and sent and (detail == nil or detail == "test_mode" or (type(detail) == "number" and detail > 0))
+  end
+
+  local function broadcastAdapters(method, ...)
+    local sentCount = 0
+    for idx = 1, #adapterOrder do
+      local adapter = adapters[adapterOrder[idx]]
+      if adapter and Host.IsEnabled(adapter.id) and not adapter.readOnly and isFunc(adapter[method]) and adaptOk(pcall(adapter[method], adapter, ...)) then
+        sentCount = sentCount + 1
+      end
+    end
+    return sentCount
+  end
+
+  function Host.BroadcastShift(shift)
+    if OS.IsTestMode() then
+      return 0
+    end
+    scheduleHeartbeat(OS.Now())
+    if OS.ChannelOutbox and isFunc(OS.ChannelOutbox.DropShiftBeacons) then
+      OS.ChannelOutbox.DropShiftBeacons()
+    end
+    if OS.IsRestricted() then
+      deferredBroadcast = true
+      deferredClose = nil
+      return 0
+    end
+    deferredBroadcast = false
+    deferredClose = nil
+    return broadcastAdapters("BroadcastShift", shift)
+  end
+
+  function Host.CloseShift(shift)
+    if OS.IsTestMode() then
+      return
+    end
+    if OS.ChannelOutbox and isFunc(OS.ChannelOutbox.DropShiftBeacons) then
+      OS.ChannelOutbox.DropShiftBeacons()
+    end
+    deferredBroadcast = false
+    if OS.IsRestricted() then
+      deferredClose = shift or {}
+      return
+    end
+    deferredClose = nil
+    broadcastAdapters("CloseShift", shift)
+  end
+
+  function Host.ClearCombatDeferred()
+    deferredBroadcast = false
+    deferredClose = nil
+    deferredDisableClose = {}
+  end
+
+  function Host.HasCombatDeferred()
+    return deferredClose ~= nil
+      or deferredBroadcast == true
+      or next(deferredDisableClose) ~= nil
+      or (OS.Driver and isFunc(OS.Driver.HasPendingDeclines) and OS.Driver.HasPendingDeclines() or false)
+  end
+
+  function Host.BroadcastBounty(place, copper, minsLeft)
+    local cleanPlace = Sanitize(place, 32)
+    if cleanPlace == "" then
+      return 0, "invalid_place"
+    end
+    return broadcastAdapters(
+      "BroadcastBounty",
+      cleanPlace,
+      min(500000, max(0, floor(Num(copper, 0)))),
+      max(1, min(60, floor(Num(minsLeft, 30))))
+    )
+  end
+
+  function Host.PingCooldownRemaining()
+    local rem = 20 - (OS.Now() - lastPingAt)
+    return rem <= 0 and 0 or math.ceil(rem)
+  end
+
+  function Host.PingAll(force)
+    local now = OS.Now()
+    if not force and (now - lastPingAt) < 20 then
+      return 0, math.ceil(20 - (now - lastPingAt))
+    end
+    local sent = broadcastAdapters("Ping")
+    if sent > 0 then
+      lastPingAt = now
+    end
+    return sent, 0
+  end
+end
+
+-- ==== Connection Health & Fix Backend ====
+
+do
+  local function makeFix(label, kind, target)
+    return { label = label, kind = kind, target = target }
+  end
+
+  local function formatAgo(secs)
+    secs = max(1, floor(Num(secs, 0)))
+    if secs < 60 then
+      return secs .. "s"
+    end
+    if secs < 3600 then
+      return floor(secs / 60) .. "m"
+    end
+    return floor(secs / 3600) .. "h"
+  end
+
+  local function getReachFacts(adapter)
+    return adapter and isFunc(adapter.ReachFacts) and adapter.ReachFacts()
+  end
+
+  local function reachFactsOrDefault(adapter, enabled, defaultChannel)
+    local facts = getReachFacts(adapter) or {
+      enabled = enabled,
+      channel = defaultChannel,
+      joined = false,
+      locked = false,
+      needsManualJoin = false,
+      lastOwnEchoAt = 0,
+      lastOtherHeardAt = 0,
+    }
+    return facts, Str(facts.channel, "") ~= "" and facts.channel or defaultChannel
+  end
+
+  local function makeJoinFix(channel)
+    return makeFix("Join", "join", channel)
+  end
+
+  local function makeEnableFix(target)
+    return makeFix("Enable", "enable_nets", target)
+  end
+
+  local function safeWowBool(fn, arg)
+    if not isFunc(fn) then
+      return false
+    end
+    local ok, res
+    if arg ~= nil then
+      ok, res = pcall(fn, arg)
+    else
+      ok, res = pcall(fn)
+    end
+    return not not (ok and not IsSecret(res) and res)
+  end
+
+  function Host.ConnectionHealth()
+    local now = OS.Now()
+    local isTest = OS.IsTestMode()
+    maybePrune(now)
+
+    local nativeAd = Host.Get("native")
+    local wuberAd = Host.Get("wuber")
+    local wyftAd = Host.Get("wyft")
+    local unionAd = Host.Get("sumunion")
+
+    local nativeOn = Host.IsEnabled("native")
+    local wuberOn = Host.IsEnabled("wuber")
+    local wyftOn = Host.IsEnabled("wyft")
+    local unionOn = Host.IsEnabled("sumunion")
+
+    local faction = OS.PlayerFaction()
+    local fSuffix = faction == "A" and "A" or "H"
+    local nativeDef = "OpenSummon" .. fSuffix
+    local wuberDef = "WuberRide" .. fSuffix
+    local wyftDef = "WyftRide" .. fSuffix
+    local unionDef = "SummonersUnion"
+
+    local nativeFacts, nativeCh = reachFactsOrDefault(nativeAd, nativeOn, nativeDef)
+    local wuberFacts, wuberCh = reachFactsOrDefault(wuberAd, wuberOn, wuberDef)
+    local wyftFacts, wyftCh = reachFactsOrDefault(wyftAd, wyftOn, wyftDef)
+    local unionFacts, unionCh = reachFactsOrDefault(unionAd, unionOn, unionDef)
+
+    local anyEnabled = nativeOn or wuberOn or wyftOn or unionOn
+    local structuredCount = 0
+    local merged = getMergedDrivers(faction)
+    local hasBlk = hasBlocklist()
+    for idx = 1, #merged do
+      local drv = merged[idx]
+      if not drv.readOnly and (not hasBlk or not isDriverBlocked(drv.key)) then
+        structuredCount = structuredCount + 1
+      end
+    end
+
+    local drvMod = OS.Driver
+    local isBroadcasting = drvMod and isFunc(drvMod.IsBroadcasting) and drvMod.IsBroadcasting() or false
+    local lastRiderAskAt = drvMod and Num(drvMod.lastRiderAskAt, 0) or 0
+    local broadcastHealthy = false
+    local rows = {}
+
+    local function addRow(label, value, level, fix, adapterId)
+      rows[#rows + 1] = {
+        label = label,
+        value = value,
+        level = level,
+        fix = fix,
+        adapterId = adapterId,
+      }
+    end
+
+    if not anyEnabled then
+      addRow("Networks", "All OFF", "error", makeEnableFix("all"))
+    else
+      local activeNames = {}
+      if nativeOn then
+        activeNames[#activeNames + 1] = "OPENSUM"
+      end
+      if wuberOn then
+        activeNames[#activeNames + 1] = "Wuber"
+      end
+      if wyftOn then
+        activeNames[#activeNames + 1] = "Wyft"
+      end
+      if unionOn then
+        activeNames[#activeNames + 1] = "Union"
+      end
+      addRow("Networks", #activeNames == 1 and (activeNames[1] .. " only") or table.concat(activeNames, " + "), "ok")
+    end
+
+    local slotStats = OS.GetChannelSlotStats()
+    local capHit = (nativeOn and nativeFacts.channelCapHit)
+      or (wuberOn and wuberFacts.channelCapHit)
+      or (wyftOn and wyftFacts.channelCapHit)
+      or (unionOn and unionFacts.channelCapHit)
+      or (
+        slotStats
+        and slotStats.count
+        and slotStats.cap
+        and slotStats.count >= slotStats.cap
+        and (
+          (nativeOn and not nativeFacts.joined)
+          or (wuberOn and not wuberFacts.joined)
+          or (wyftOn and not wyftFacts.joined)
+          or (unionOn and not unionFacts.joined)
+        )
+      )
+    if not isTest and capHit then
+      addRow(
+        "Channels full",
+        (slotStats and slotStats.count and slotStats.cap)
+          and (slotStats.count .. "/" .. slotStats.cap .. " (leave a channel)")
+          or "Limit reached (leave a channel)",
+        "error"
+      )
+    end
+
+    local drvDb = (OS.db and OS.db.driver) or EMPTY
+    local warlockBroadcastActive = not isBroadcasting
+      or ((drvDb.warlockEnabled ~= false) and (not isFunc(OS.IsQuickRideEligible) or OS.IsQuickRideEligible()))
+    local mageOnlyBroadcast = isBroadcasting and not warlockBroadcastActive
+
+    if not nativeOn then
+      addRow("OpenSummons ch", "Disabled", (not mageOnlyBroadcast and anyEnabled) and "ok" or "error", makeEnableFix("native"), "native")
+    elseif isTest then
+      addRow("OpenSummons ch", nativeCh .. " (test)", "ok", nil, "native")
+    elseif nativeFacts.joined and not nativeCh:lower():find("^opensummon[ah]$") then
+      addRow("OpenSummons ch", nativeCh .. " (alt slot)", "loading", makeFix("Return", "join", nativeDef), "native")
+    elseif nativeFacts.joined then
+      addRow("OpenSummons ch", nativeCh .. (nativeFacts.locked and " (live)" or ""), "ok", nil, "native")
+    elseif nativeFacts.loginDeferred then
+      addRow("OpenSummons ch", "Joining " .. nativeCh .. "...", "loading", makeJoinFix(nativeCh), "native")
+    elseif nativeFacts.needsManualJoin then
+      addRow("OpenSummons ch", "Join " .. nativeCh, "error", makeJoinFix(nativeCh), "native")
+    else
+      addRow(
+        "OpenSummons ch",
+        nativeFacts.refusedReason and OS.RefusalText(nativeFacts.refusedReason) or ("Not on " .. nativeCh),
+        "error",
+        makeJoinFix(nativeCh),
+        "native"
+      )
+    end
+
+    local function addBridgeRow(title, id, isOn, chanName, facts)
+      local rowLabel = title .. " channel"
+      if not isOn then
+        addRow(rowLabel, "Disabled", anyEnabled and "ok" or "error", makeEnableFix(id), id)
+      elseif isTest then
+        addRow(rowLabel, chanName .. " (test)", "ok", nil, id)
+      elseif facts.joined and facts.locked then
+        addRow(rowLabel, chanName .. " (live)", "ok", nil, id)
+      elseif facts.addonConflict or facts.wuberConflict or facts.wyftConflict then
+        addRow(rowLabel, "Disable " .. title .. " addon & /reload", "error", nil, id)
+      elseif facts.needsManualJoin then
+        addRow(rowLabel, "Join " .. chanName, "error", makeJoinFix(chanName), id)
+      elseif facts.joined then
+        addRow(rowLabel, chanName .. " (checking)", "loading", nil, id)
+      else
+        addRow(rowLabel, "Joining " .. chanName .. "...", "loading", makeJoinFix(chanName), id)
+      end
+    end
+
+    addBridgeRow("Wuber", "wuber", wuberOn, wuberCh, wuberFacts)
+    if wyftAd then
+      addBridgeRow("Wyft", "wyft", wyftOn, wyftCh, wyftFacts)
+    end
+
+    if unionAd then
+      if not unionOn then
+        addRow("Union channel", "Disabled", anyEnabled and "ok" or "error", makeEnableFix("sumunion"), "sumunion")
+      elseif isTest then
+        addRow("Union channel", unionCh .. " (test)", "ok", nil, "sumunion")
+      elseif unionFacts.tsuConflict then
+        addRow("Union channel", "TSU active (/su summons off)", "loading", nil, "sumunion")
+      elseif unionFacts.joined then
+        addRow("Union channel", unionCh, "ok", nil, "sumunion")
+      elseif unionFacts.loginDeferred then
+        addRow("Union channel", "Joining " .. unionCh .. "...", "loading", makeJoinFix(unionCh), "sumunion")
+      elseif unionFacts.needsManualJoin then
+        addRow("Union channel", "Join " .. unionCh, unionFacts.tsuLoaded and "loading" or "error", makeJoinFix(unionCh), "sumunion")
+      else
+        addRow(
+          "Union channel",
+          unionFacts.refusedReason and OS.RefusalText(unionFacts.refusedReason) or ("Not on " .. unionCh),
+          unionFacts.tsuLoaded and "loading" or "error",
+          makeJoinFix(unionCh),
+          "sumunion"
+        )
+      end
+    end
+
+    local function latestReachTs(field)
+      if mageOnlyBroadcast then
+        return nativeOn and Num(nativeFacts[field], 0) or 0
+      end
+      return max(
+        nativeOn and Num(nativeFacts[field], 0) or 0,
+        wuberOn and Num(wuberFacts[field], 0) or 0,
+        wyftOn and Num(wyftFacts[field], 0) or 0,
+        unionOn and Num(unionFacts[field], 0) or 0
+      )
+    end
+
+    local lastEchoAt = latestReachTs("lastOwnEchoAt")
+    local lastOtherAt = latestReachTs("lastOtherHeardAt")
+    local hasRecentEcho = lastEchoAt > 0 and (now - lastEchoAt) <= 600
+    local hasRecentOther = lastOtherAt > 0 and (now - lastOtherAt) <= 300
+    local hasRecentAsk = isBroadcasting and lastRiderAskAt > 0 and (now - lastRiderAskAt) <= 900
+
+    if isTest then
+      addRow("Peers & drivers", structuredCount .. (structuredCount == 1 and " test driver" or " test drivers"), "ok")
+    elseif not anyEnabled then
+      addRow("Peers & drivers", "Networks off", "error", makeEnableFix("all"))
+    elseif structuredCount > 0 or hasRecentOther or hasRecentAsk then
+      local val
+      if structuredCount > 0 then
+        val = structuredCount .. (structuredCount == 1 and " driver seen" or " drivers seen")
+      elseif hasRecentOther then
+        val = "Peers " .. floor(now - lastOtherAt) .. "s ago"
+      else
+        val = "Rider heard"
+      end
+      addRow("Peers & drivers", val, "ok")
+    elseif
+      (wuberOn and wuberFacts.needsManualJoin)
+      or (wyftOn and wyftFacts.needsManualJoin)
+      or (unionOn and unionFacts.needsManualJoin and not unionFacts.tsuLoaded)
+    then
+      local anyJoined = (nativeOn and nativeFacts.joined)
+        or (wuberOn and wuberFacts.joined)
+        or (wyftOn and wyftFacts.joined)
+        or (unionOn and unionFacts.joined)
+      if not anyJoined then
+        local targetCh = (wuberOn and wuberFacts.needsManualJoin and wuberCh)
+          or (wyftOn and wyftFacts.needsManualJoin and wyftCh)
+          or unionCh
+        addRow("Peers & drivers", "Manual join needed", "error", makeJoinFix(targetCh))
+      else
+        addRow("Peers & drivers", hasRecentEcho and "Echo ok, listening..." or "Waiting for peers...", "loading")
+      end
+    else
+      addRow("Peers & drivers", hasRecentEcho and "Echo ok, listening..." or "Waiting for peers...", "loading")
+    end
+
+    if isBroadcasting then
+      local shiftPrice = max(0, floor(Num(drvDb.price, 0)))
+      local openSeats = (drvMod and isFunc(drvMod.ComputeSeats)) and drvMod.ComputeSeats() or floor(Num(drvDb.seats, 0))
+      if drvMod.pauseReason == "not_resting" or (mageOnlyBroadcast and drvMod.state == "open" and isFunc(OS.PlayerIsResting) and not OS.PlayerIsResting()) then
+        addRow("Listed for riders", "Not resting", "loading")
+      elseif drvMod.state == "paused" then
+        addRow(
+          "Listed for riders",
+          "Paused" .. (drvMod.pauseReason and (" (" .. drvMod.pauseReason .. ")") or ""),
+          "loading",
+          makeFix("Resume", "resume_shift", "resume")
+        )
+      else
+        addRow("Listed for riders", "Open", "ok")
+      end
+
+      if openSeats <= 0 then
+        addRow("Seats riders see", "0 (Group full)", "error", makeFix("Settings", "open_settings", "settings"))
+      else
+        addRow("Seats riders see", tostring(openSeats) .. " open", "ok")
+      end
+
+      if not warlockBroadcastActive then
+        local magePrice = max(0, floor(Num(drvDb.mageScrollPrice, 0)))
+        addRow(
+          "Shift price",
+          "MageSS only (" .. (magePrice == 0 and "FREE" or OS.FormatMoney(magePrice)) .. ", OPENSUM)",
+          "ok"
+        )
+      elseif wuberOn and not wuberFacts.wuberConflict then
+        if shiftPrice == 0 and drvDb.acceptQuickRides == true then
+          addRow("Shift price", "Free Quick Ride (OPENSUM)", "ok")
+        elseif shiftPrice < 10000 then
+          addRow("Wuber min price", OS.FormatMoney(shiftPrice) .. " (< 1g)", "error", makeFix("Set 1g", "price1g", "10000"))
+        else
+          addRow("Shift price", OS.FormatMoney(shiftPrice) .. " (ok)", "ok")
+        end
+      end
+
+      local function findRecentChannel(field, maxAge)
+        local tsVal
+        if not mageOnlyBroadcast then
+          if wuberOn then
+            tsVal = Num(wuberFacts[field], 0)
+            if tsVal > 0 and now - tsVal <= maxAge then
+              return wuberCh, tsVal
+            end
+          end
+          if wyftOn then
+            tsVal = Num(wyftFacts[field], 0)
+            if tsVal > 0 and now - tsVal <= maxAge then
+              return wyftCh, tsVal
+            end
+          end
+        end
+        if nativeOn then
+          tsVal = Num(nativeFacts[field], 0)
+          if tsVal > 0 and now - tsVal <= maxAge then
+            return nativeCh, tsVal
+          end
+        end
+        if not mageOnlyBroadcast and unionOn then
+          tsVal = Num(unionFacts[field], 0)
+          if tsVal > 0 and now - tsVal <= maxAge then
+            return unionCh, tsVal
+          end
+        end
+      end
+
+      local echoCh = isTest and (wuberOn and wuberCh or (wyftOn and wyftCh or (nativeOn and nativeCh or unionCh)))
+        or findRecentChannel("lastOwnEchoAt", 600)
+      addRow(
+        "Your messages",
+        isTest and ("on " .. echoCh .. " (test)") or (echoCh and ("on " .. echoCh) or "no answer"),
+        echoCh and "ok" or "loading"
+      )
+
+      local peerCh, peerTs
+      if not isTest then
+        peerCh, peerTs = findRecentChannel("lastOtherHeardAt", 300)
+      end
+      addRow(
+        "Other peers on ch",
+        isTest and "active (test)"
+          or (peerCh and (formatAgo(now - peerTs) .. " ago, " .. peerCh)
+            or (lastOtherAt > 0 and (formatAgo(now - lastOtherAt) .. " ago") or "not yet this shift")),
+        (isTest or peerCh) and "ok" or "loading"
+      )
+
+      if isTest then
+        addRow("A rider asked you", "active (test)", "ok")
+      elseif lastRiderAskAt > 0 then
+        addRow("A rider asked you", formatAgo(now - lastRiderAskAt) .. " ago", (now - lastRiderAskAt) <= 900 and "ok" or "loading")
+      else
+        addRow("A rider asked you", "not yet this shift", "loading")
+      end
+
+      broadcastHealthy = isTest or (hasRecentEcho and (hasRecentOther or hasRecentAsk))
+      if
+        not isTest
+        and (safeWowBool(IsInGroup) or safeWowBool(IsInRaid))
+        and not (safeWowBool(UnitIsGroupLeader, "player") or safeWowBool(UnitIsGroupAssistant, "player"))
+      then
+        addRow("Not party leader", "Cannot invite riders", "loading")
+      end
+    end
+
+    local overallLevel = "ok"
+    local summary = isTest and "Test Mode (sandbox)" or "Connected"
+    local hasGlobalErr = false
+    local adapterErrCount = 0
+    local primaryFix, firstErr, firstLoading
+
+    for idx = 1, #rows do
+      local row = rows[idx]
+      if row.level == "error" then
+        if not firstErr then
+          firstErr = row
+        end
+        if row.adapterId then
+          adapterErrCount = adapterErrCount + 1
+        else
+          hasGlobalErr = true
+        end
+        if not primaryFix and row.fix then
+          primaryFix = row.fix
+        end
+      elseif row.level == "loading" and not firstLoading and not (broadcastHealthy and (row.label == "Other peers on ch" or row.label == "A rider asked you")) then
+        firstLoading = row
+      end
+    end
+
+    if firstErr then
+      local hasWorkingNet = not hasGlobalErr
+        and adapterErrCount > 0
+        and (
+          (nativeOn and nativeFacts.joined)
+          or (wuberOn and wuberFacts.joined and wuberFacts.locked)
+          or (wyftOn and wyftFacts.joined and wyftFacts.locked)
+          or (unionOn and unionFacts.joined)
+        )
+      overallLevel = hasWorkingNet and "loading" or "error"
+      summary = firstErr.label .. ": " .. firstErr.value
+    elseif firstLoading then
+      overallLevel = "loading"
+      summary = firstLoading.label .. ": " .. firstLoading.value
+      for idx = 1, #rows do
+        if rows[idx].level == "loading" and rows[idx].fix then
+          primaryFix = rows[idx].fix
+          break
+        end
+      end
+    end
+
+    return {
+      level = overallLevel,
+      summary = summary,
+      rows = rows,
+      primaryFix = primaryFix,
+    }
+  end
+
+  function Host.RunFix(fix)
+    if type(fix) ~= "table" or type(fix.kind) ~= "string" then
+      return false, "invalid_fix"
+    end
+    local kind = fix.kind:lower()
+    local target = Str(fix.target, "")
+    local isTest = OS.IsTestMode()
+    local printMsg = OS.Print
+
+    local function okResult()
+      return true, isTest and "test_mode" or nil
+    end
+
+    if kind == "join" then
+      local chan = Sanitize(target, 48)
+      if chan == "" then
+        return false, "invalid_target"
+      end
+      local inInstance, instType
+      if isFunc(OS.PlayerInInstance) then
+        inInstance, instType = OS.PlayerInInstance()
+      end
+      if OS.IsRestricted() then
+        printMsg("Cannot join channel during combat. Type /join " .. chan .. " after combat.")
+        return false, "combat"
+      end
+      if isTest then
+        printMsg("[Test Mode] Simulated /join " .. chan .. ".")
+        return true, "test_mode"
+      end
+      if inInstance and (instType == "pvp" or instType == "arena") then
+        printMsg("Cannot join channel in PvP or Arena. Type /join " .. chan .. " after leaving.")
+        emitNetworksChanged()
+        return false, "restricted"
+      end
+
+      local nativeAd = Host.Get("native")
+      local wuberAd = Host.Get("wuber")
+      local wyftAd = Host.Get("wyft")
+      local unionAd = Host.Get("sumunion")
+      local nativeFacts = getReachFacts(nativeAd)
+      local wuberFacts = getReachFacts(wuberAd)
+      local wyftFacts = getReachFacts(wyftAd)
+      local unionFacts = getReachFacts(unionAd)
+
+      local anySettled = (nativeFacts and nativeFacts.loginSettled)
+        or (wuberFacts and wuberFacts.loginSettled)
+        or (wyftFacts and wyftFacts.loginSettled)
+        or (unionFacts and unionFacts.loginSettled)
+      if
+        (nativeFacts and nativeFacts.loginDeferred)
+        or (wuberFacts and wuberFacts.loginDeferred)
+        or (wyftFacts and wyftFacts.loginDeferred)
+        or (unionFacts and unionFacts.loginDeferred)
+        or (not anySettled and not (OS.AreServerChannelsReady and OS.AreServerChannelsReady()))
+      then
+        printMsg("Waiting for default chat channels to load before joining " .. chan .. ".")
+        return false, "login_deferred"
+      end
+
+      local function finishJoin(prefix)
+        OS.HideAddonChannel(chan)
+        printMsg(prefix .. chan .. ".")
+        emitNetworksChanged()
+        Host.PingAll(true)
+        return true
+      end
+
+      local lowerChan = chan:lower()
+      local isOpenSummon = lowerChan:sub(1, 10) == "opensummon"
+      if OS.GetChannelIdByName(chan) > 0 then
+        if
+          isOpenSummon
+          and nativeAd
+          and isFunc(nativeAd.ResetWalk)
+          and (isFunc(nativeAd.ActiveChannelName) and nativeAd.ActiveChannelName() or ""):lower() ~= lowerChan
+        then
+          pcall(nativeAd.ResetWalk, false)
+        end
+        return finishJoin("Already on channel ")
+      end
+
+      local isDisabled = OS.IsChannelDisabled(chan)
+      local function clearRefusals()
+        if isOpenSummon and nativeAd and isFunc(nativeAd.ClearRefusal) then
+          pcall(nativeAd.ClearRefusal)
+        end
+        if lowerChan == "summonersunion" and unionAd and isFunc(unionAd.ClearRefusal) then
+          pcall(unionAd.ClearRefusal)
+        end
+      end
+
+      local function verifyJoined()
+        if OS.GetChannelIdByName(chan) > 0 then
+          finishJoin("Joined channel ")
+          return
+        end
+        if not OS.IsRestricted() then
+          local targetAdapter = (lowerChan == "summonersunion" and unionAd)
+            or (isOpenSummon and nativeAd)
+            or (lowerChan:sub(1, 5) == "wuber" and wuberAd)
+            or (lowerChan:sub(1, 4) == "wyft" and wyftAd)
+          local facts = getReachFacts(targetAdapter)
+          local slotStats = OS.GetChannelSlotStats()
+          local stillDisabled = OS.IsChannelDisabled(chan)
+          local errPrefix = "Cannot join " .. chan .. ": "
+          local activeCount = slotStats and slotStats.count or "?"
+
+          if (facts and facts.channelCapHit) or (slotStats and slotStats.full) then
+            printMsg(errPrefix .. "chat channel limit reached (" .. activeCount .. "/" .. (slotStats and slotStats.cap or "?") .. "). Leave an unused channel (/leave <name>) and click Fix again.")
+          elseif facts and (facts.refusedReason == "WRONG_PASSWORD" or facts.refusedReason == "CHANNEL_PASSWORD_REQUEST") then
+            printMsg(errPrefix .. "channel is password-protected on this realm.")
+          elseif facts and facts.refusedReason == "NOT_ALLOWED_IN_CHANNEL" then
+            printMsg(errPrefix .. "blocked by server (busy/full right now — try again later).")
+          elseif facts and facts.refusedReason then
+            printMsg(errPrefix .. OS.RefusalText(facts.refusedReason) .. ".")
+          elseif stillDisabled then
+            printMsg("Channel " .. chan .. " is disabled in your chat list (" .. activeCount .. " channels active). Type /leave " .. chan .. ", wait a moment, then /join " .. chan .. ".")
+          else
+            printMsg("Could not auto-join " .. chan .. " (" .. activeCount .. " channels active). Type /join " .. chan .. " in chat (check /chatlist if at WoW's channel limit).")
+            if isFunc(ChatFrame_OpenChat) then
+              pcall(ChatFrame_OpenChat, "/join " .. chan)
+            end
+          end
+          emitNetworksChanged()
+        end
+      end
+
+      if isDisabled and not (lowerChan == "summonersunion" and unionFacts and unionFacts.tsuLoaded) and isFunc(OS.LeaveChan) then
+        clearRefusals()
+        OS.LeaveChan(chan)
+        printMsg("Clearing disabled slot for " .. chan .. " and retrying...")
+        OS.After(0.6, function()
+          if not OS.IsRestricted() then
+            OS.JoinChan(chan)
+          end
+        end)
+        OS.After(2.1, verifyJoined)
+        emitNetworksChanged()
+        return false, "manual_join"
+      end
+
+      local function reportCapFull()
+        printMsg("Chat channel slots are full. Leave an unused channel (/leave <name>) first.")
+        emitNetworksChanged()
+        return false, "channel_cap"
+      end
+
+      local slotStats = OS.GetChannelSlotStats()
+      if not isDisabled and slotStats and slotStats.full then
+        return reportCapFull()
+      end
+      clearRefusals()
+      local chanId, joinErr = OS.JoinChan(chan)
+      if joinErr == "channel_cap" then
+        return reportCapFull()
+      end
+      if joinErr == "restricted" then
+        printMsg("Cannot join channel while restricted. Type /join " .. chan .. " later.")
+        emitNetworksChanged()
+        return false, "restricted"
+      end
+
+      local function maybeResetWalk(adapter, prefix, defaultBase)
+        if
+          lowerChan:sub(1, #prefix) == prefix
+          and adapter
+          and isFunc(adapter.ResetWalk)
+          and (chanId and chanId > 0 or lowerChan == defaultBase .. (OS.PlayerFaction() == "A" and "a" or "h"))
+        then
+          pcall(adapter.ResetWalk, false)
+        end
+      end
+      maybeResetWalk(nativeAd, "opensummon", "opensummon")
+      maybeResetWalk(wuberAd, "wuber", "wuberride")
+      maybeResetWalk(wyftAd, "wyft", "wyftride")
+
+      if chanId and chanId > 0 then
+        return finishJoin("Joined channel ")
+      end
+      OS.After(1.5, verifyJoined)
+      emitNetworksChanged()
+      return false, "manual_join"
+    elseif kind == "enable_nets" then
+      if not isTest and OS.IsRestricted() then
+        printMsg("Cannot enable networks during combat.")
+        return false, "combat"
+      end
+      local netKey = target:lower()
+      if netKey == "" or netKey == "all" then
+        local allIds = { "native", "wuber", "wyft", "sumunion" }
+        for idx = 1, 4 do
+          Host.SetEnabled(allIds[idx], true)
+        end
+        printMsg(isTest and "[Test Mode] Enabled network adapters." or "Enabled OPENSUM, Wuber, Wyft, and Summoners Union networks.")
+        return okResult()
+      end
+      local adapter = Host.Get(netKey)
+      if not adapter or adapter.isStub then
+        return false, "invalid_target"
+      end
+      Host.SetEnabled(adapter.id, true)
+      printMsg((isTest and "[Test Mode] Enabled " or "Enabled ") .. Str(adapter.label, adapter.id) .. ".")
+      return okResult()
+    elseif kind == "price1g" then
+      if OS.Driver and isFunc(OS.Driver.SetPrice) then
+        OS.Driver.SetPrice(10000)
+        printMsg(isTest and "[Test Mode] Set shift price to 1g (Wuber minimum)." or "Shift price set to 1g (minimum for Wuber visibility).")
+        return okResult()
+      end
+      return false, "unavailable"
+    elseif kind == "resume_shift" then
+      if OS.Driver and isFunc(OS.Driver.Resume) then
+        OS.Driver.Resume()
+        return okResult()
+      end
+      return false, "unavailable"
+    elseif kind == "open_settings" then
+      if OS.MainWindow and isFunc(OS.MainWindow.ShowTab) then
+        OS.MainWindow.ShowTab("settings")
+        if isTest then
+          printMsg("[Test Mode] Opened settings tab.")
+          return true, "test_mode"
+        end
+        return true
+      end
+      if isTest then
+        printMsg("[Test Mode] Simulated opening settings tab.")
+        return true, "test_mode"
+      end
+      return false, "unavailable"
+    end
+    return false, "unknown_fix"
+  end
+end
+
+-- ==== Request Routing, Ride Events & Combat Flush ====
+
+do
+  local function resolveAdapter(id, nativeOnly)
+    if type(id) ~= "string" or id == "" then
+      return nil
+    end
+    local lowerId = id:lower()
+    if lowerId == "whisper" or lowerId == "chat" or (nativeOnly and lowerId ~= "native") then
+      return nil
+    end
+    local adapter = Host.Get(lowerId)
+    return (adapter and Host.IsEnabled(adapter.id) and not adapter.readOnly) and adapter or nil
+  end
+
+  -- Prefer native OPENSUM whenever present in sources so two OpenSummons peers
+  -- communicate directly even when a bridge carried a newer timestamp.
+  local function pickSendAdapter(primaryId, sources, nativeOnly)
+    if primaryId == "whisper" or primaryId == "chat" then
+      return nil
+    end
+    nativeOnly = not not nativeOnly
+    if primaryId == "native" then
+      local nativeAd = resolveAdapter("native", nativeOnly)
+      if nativeAd then
+        return nativeAd
+      end
+    end
+    if type(sources) == "table" then
+      for idx = 1, #sources do
+        if sources[idx] == "native" then
+          local nativeAd = resolveAdapter("native", nativeOnly)
+          if nativeAd then
+            return nativeAd
+          end
+        end
+      end
+    end
+    local primary = resolveAdapter(primaryId, nativeOnly)
+    if primary then
+      return primary
+    end
+    if type(sources) == "table" and #sources > 0 then
+      local bestAdapter
+      local bestPrio = -1
+      for idx = 1, #sources do
+        local cand = resolveAdapter(sources[idx], nativeOnly)
+        if cand then
+          local prio = adapterPriority(cand.id)
+          if prio > bestPrio then
+            bestAdapter = cand
+            bestPrio = prio
+          end
+        end
+      end
+      return bestAdapter
+    end
+    return primaryId == nil and resolveAdapter("native", nativeOnly) or nil
+  end
+
+  local function sendToAdapter(adapterId, method, ...)
+    local adapter = pickSendAdapter(adapterId)
+    if adapter and isFunc(adapter[method]) then
+      local ok, sent, detail = pcall(adapter[method], adapter, ...)
+      if not ok then
+        return false, sent
+      end
+      return not not sent, detail
+    end
+    return false, "no_adapter"
+  end
+
+  function Host.CanSendRequest(driver, isQuickRide, isMageScroll)
+    if type(driver) ~= "table" then
+      return false
+    end
+    local adapter = pickSendAdapter(driver.adapterId, driver.sources, isQuickRide or isMageScroll == true)
+    return not not (adapter and isFunc(adapter.SendRequest))
+  end
+
+  function Host.SendRequest(driver, req)
+    if type(driver) ~= "table" then
+      return false, nil, "invalid_driver"
+    end
+    local adapter = pickSendAdapter(
+      driver.adapterId,
+      driver.sources,
+      type(req) == "table" and (req.isQuickRide == true or req.isMageScroll == true)
+    )
+    if not adapter or not isFunc(adapter.SendRequest) then
+      return false, nil, "no_adapter"
+    end
+
+    local payload = req
+    if type(req) == "table" and req.destWire == nil and type(driver.destWire) == "string" and driver.destWire ~= "" then
+      payload = {
+        id = req.id,
+        dest = req.dest,
+        destWire = driver.destWire,
+        fromZone = req.fromZone,
+        price = req.price,
+        note = req.note,
+        isQuickRide = req.isQuickRide,
+        isMageScroll = req.isMageScroll,
+      }
+    end
+
+    local ok, sent, detail = pcall(adapter.SendRequest, adapter, driver.rawName or driver.name, payload)
+    if not ok then
+      return false, adapter.id, sent
+    end
+    return not not sent, adapter.id, detail
+  end
+
+  for _, method in pairs({
+    "SendAccept",
+    "SendDecline",
+    "SendCancel",
+    "SendQueuePos",
+    "SendStage",
+    "SendLanded",
+    "SendSummonAccepted",
+  }) do
+    Host[method] = function(adapterId, ...)
+      return sendToAdapter(adapterId, method, ...)
+    end
+  end
+end
+
+function Host.OnIncomingRequest(adapterId, req)
+  if type(req) == "table" then
+    req.adapterId = adapterId
+    OS.Emit("RIDE_REQUEST", req)
+  end
+end
+
+function Host.OnRideEvent(adapterId, evt)
+  if type(evt) == "table" then
+    evt.adapterId = adapterId
+    OS.Emit("RIDE_EVENT", evt)
+  end
+end
+
+function Host.FlushCombatDeferred()
+  if OS.IsRestricted() then
+    return
+  end
+  if next(deferredDisableClose) ~= nil then
+    local pending = deferredDisableClose
+    deferredDisableClose = {}
+    for adapterId, shift in pairs(pending) do
+      local adapter = not Host.IsEnabled(adapterId) and adapters[adapterId] or nil
+      if adapter and not adapter.readOnly and isFunc(adapter.CloseShift) then
+        local chanName = (isFunc(adapter.ActiveChannelName) and adapter.ActiveChannelName())
+          or (isFunc(adapter.ReachFacts) and adapter.ReachFacts().channel)
+        if OS.IsTestMode() or (type(chanName) == "string" and chanName ~= "" and OS.GetChannelIdByName(chanName) > 0) then
+          forceEnabledAdapterId = adapterId
+          pcall(adapter.CloseShift, adapter, shift)
+          forceEnabledAdapterId = nil
+        end
+      end
+    end
+  end
+
+  if deferredClose then
+    local shift = deferredClose
+    deferredClose = nil
+    Host.CloseShift(shift)
+  elseif deferredBroadcast then
+    deferredBroadcast = false
+    if OS.Driver and OS.Driver.IsBroadcasting and OS.Driver.IsBroadcasting() then
+      Host.BroadcastShift(OS.Driver.GetShift())
+    end
+  end
+end
+
+OS.On("BLOCKLIST_CHANGED", bumpVersion)
+OS.On("TESTMODE_CHANGED", bumpVersion)
+
+-- ==== Reload Driver Cache & Lifecycle Tickers ====
+
+do
+  local pendingColdRestore = nil
+
+  local CACHE_FIELD_TYPES = {
+    key = "string",
+    name = "string",
+    rawName = "string",
+    dest = "string",
+    destKey = "string",
+    destWire = "string",
+    faction = "string",
+    note = "string",
+    state = "string",
+    price = "number",
+    seats = "number",
+    queue = "number",
+    mapID = "number",
+    x = "number",
+    y = "number",
+    driverLevel = "number",
+    ts = "number",
+    quickRide = "boolean",
+    readOnly = "boolean",
+    mageScroll = "boolean",
+    magePrice = "number",
+    warlockOpen = "boolean",
+    resting = "boolean",
+  }
+
+  local function safeCacheStr(val)
+    return type(val) == "string" and not IsSecret(val) and val or nil
+  end
+
+  local function getRuleset()
+    return isFunc(OS.DetectRuleset) and Str(OS.DetectRuleset(), "") or ""
+  end
+
+  local function sortByTsDesc(a, b)
+    return a.ts > b.ts
+  end
+
+  local function getCacheIdentity()
+    if OS.IsTestMode() or type(OS.db) ~= "table" or type(OS.db.stats) ~= "table" then
+      return
+    end
+    local epoch = OS.Epoch()
+    if type(epoch) ~= "number" or not OptNum(epoch) or epoch < 1000000000 then
+      return
+    end
+    if isFunc(time) then
+      local ok, nowWall = pcall(time)
+      if not ok or type(nowWall) ~= "number" or not OptNum(nowWall) or nowWall < 1000000000 then
+        return
+      end
+    end
+    local playerName = OS.PlayerName()
+    local faction = OS.PlayerFaction()
+    if IsSecret(playerName) or IsSecret(faction) or (faction ~= "H" and faction ~= "A") then
+      return
+    end
+    local nameKey = Key(playerName)
+    local realmKey = Str(OS.PlayerRealm(), ""):lower():gsub("[%s'%-]+", "")
+    if nameKey == "" or nameKey == "unknown" or realmKey == "unknown" then
+      return
+    end
+    return nameKey .. "@" .. realmKey .. "@" .. faction, faction, OS.db.stats, epoch, realmKey
+  end
+
+  -- Validate and convert a sighting between monotonic GetTime() (in-memory) and
+  -- wall-clock epoch seconds (SavedVariables across /reload).
+  local function sanitizeCacheRecord(rec, faction, adapter, restoreAdapterId, ttl, now, epoch, fallbackKey)
+    if not safeTable(rec) or IsSecret(rec._testMode) or rec._testMode then
+      return
+    end
+    for field, expectedType in pairs(CACHE_FIELD_TYPES) do
+      local val = rec[field]
+      if val ~= nil and (IsSecret(val) or type(val) ~= expectedType or (expectedType == "number" and not OptNum(val))) then
+        return
+      end
+    end
+
+    local keyCand = rec.key or fallbackKey
+    local rawDest = rec.dest
+    local rawTs = rec.ts
+    if rec.faction ~= faction or not keyCand or not rawDest or not rawTs then
+      return
+    end
+
+    local age = restoreAdapterId and (epoch - rawTs) or (now - rawTs)
+    if (restoreAdapterId and age < -5) or age > ttl then
+      return
+    end
+
+    local dispName = rec.name or ""
+    local rawName = rec.rawName or ""
+    local state = rec.state == nil and "open" or rec.state:lower()
+    local fullName = OS.FullName(rawName ~= "" and rawName or dispName)
+    local normKey = Key(fullName)
+    local normKeyCand = Key(keyCand)
+    local normDest, normDestKey = OS.Places.Normalize(rawDest)
+    if fullName == "" or normKeyCand == "" or normKey == "" or normDest == "" or not ACTIVE_STATES[state] then
+      return
+    end
+    if
+      OS.IsSelf(fullName)
+      or OS.IsSelf(normKeyCand)
+      or OS.IsOtherRuleset(fullName)
+      or OS.IsOtherRuleset(normKeyCand)
+      or isDriverBlocked(normKey)
+      or isDriverBlocked(normKeyCand)
+    then
+      return
+    end
+
+    local cleanName = OS.CleanName(dispName)
+    if cleanName == "" then
+      cleanName = OS.CleanName(fullName)
+    end
+    local mapID, x, y = sanitizeCoords(rec)
+    local rawWire = rec.destWire
+    local readOnly = rec.readOnly == true or adapter.readOnly == true
+    local isNative = adapter.id == "native"
+    local driverLevel = isNative and clampInt(rec.driverLevel, 80) or 0
+    local quickRide = isNative and not readOnly and rec.quickRide == true and driverLevel >= 20
+    local mageScroll = isNative and rec.mageScroll == true
+    local magePrice = mageScroll and clampInt(rec.magePrice, 999999999) or 0
+    local warlockOpen = rec.warlockOpen ~= false
+    local resting = isNative and rec.resting == true
+
+    return normKey, {
+      adapterId = restoreAdapterId,
+      key = normKey,
+      name = cleanName,
+      rawName = fullName,
+      dest = normDest,
+      destKey = normDestKey,
+      destWire = Sanitize(rawWire and rawWire ~= "" and rawWire or normDest, 32),
+      mapID = mapID,
+      x = x,
+      y = y,
+      price = clampInt(rec.price, 999999999),
+      state = state,
+      seats = clampSeats(rec.seats),
+      queue = clampInt(rec.queue, 99),
+      faction = faction,
+      note = Sanitize(rec.note, 64),
+      quickRide = quickRide,
+      driverLevel = driverLevel,
+      readOnly = readOnly,
+      mageScroll = mageScroll,
+      magePrice = magePrice,
+      warlockOpen = warlockOpen,
+      resting = resting,
+      ts = restoreAdapterId and (now - max(0, age)) or (epoch - max(0, age)),
+    }
+  end
+
+  function Host.SaveDriverCache()
+    local charKey, faction, stats, epoch = getCacheIdentity()
+    if not charKey then
+      return 0
+    end
+    Host.Prune(true)
+    local now = OS.Now()
+    local cache = stats.driverCache
+    if not safeTable(cache) then
+      cache = {}
+    end
+
+    for bucketKey, entry in pairs(cache) do
+      local savedAt = safeTable(entry) and OptNum(entry.savedAt)
+      if not safeCacheStr(bucketKey) or not savedAt or epoch - savedAt > 1800 or savedAt > epoch + 60 then
+        cache[bucketKey] = nil
+      end
+    end
+
+    local savedByAdapter = {}
+    local savedTotal = 0
+    for adapterId, bucket in pairs(sightings) do
+      local adapter = adapters[adapterId]
+      if adapter and Host.IsEnabled(adapterId) and type(bucket) == "table" then
+        local ttl = getAdapterTtl(adapterId, adapter)
+        local list = {}
+        for driverKey, entry in pairs(bucket) do
+          if safeCacheStr(driverKey) then
+            local _, sanitized = sanitizeCacheRecord(entry, faction, adapter, nil, ttl, now, epoch, driverKey)
+            if sanitized then
+              list[#list + 1] = sanitized
+            end
+          end
+        end
+        if #list > 1 then
+          table.sort(list, sortByTsDesc)
+        end
+        for idx = 151, #list do
+          list[idx] = nil
+        end
+        if #list > 0 then
+          savedByAdapter[adapterId] = list
+          savedTotal = savedTotal + #list
+        end
+      end
+    end
+
+    if savedTotal > 0 then
+      cache[charKey] = {
+        savedAt = epoch,
+        faction = faction,
+        ruleset = getRuleset(),
+        data = savedByAdapter,
+      }
+      stats.driverCache = cache
+    else
+      cache[charKey] = nil
+      stats.driverCache = next(cache) ~= nil and cache or nil
+    end
+    return savedTotal
+  end
+
+  function Host.RestoreDriverCache()
+    local charKey, faction, stats, epoch = getCacheIdentity()
+    if not charKey then
+      return 0
+    end
+    pendingColdRestore = false
+    local cache = stats.driverCache
+    if not safeTable(cache) then
+      return 0
+    end
+    local entry = cache[charKey]
+    if
+      not safeTable(entry)
+      or not safeTable(entry.data)
+      or safeCacheStr(entry.faction) ~= faction
+      or (entry.ruleset ~= nil and not safeCacheStr(entry.ruleset))
+    then
+      return 0
+    end
+    local savedRuleset = entry.ruleset or ""
+    local curRuleset = getRuleset()
+    if savedRuleset ~= "" and curRuleset ~= "" and savedRuleset ~= curRuleset then
+      return 0
+    end
+
+    local now = OS.Now()
+    local restored = 0
+    for adapterId, list in pairs(entry.data) do
+      local adapter = safeCacheStr(adapterId) and adapters[adapterId]
+      if adapter and Host.IsEnabled(adapterId) and safeTable(list) then
+        local bucket = sightings[adapterId]
+        if not bucket then
+          bucket = {}
+          sightings[adapterId] = bucket
+          sightingCounts[adapterId] = 0
+        end
+        local ttl = getAdapterTtl(adapterId, adapter)
+        local count = sightingCounts[adapterId] or 0
+        for idx = 1, #list do
+          if count >= 250 then
+            break
+          end
+          local normKey, rec = sanitizeCacheRecord(list[idx], faction, adapter, adapterId, ttl, now, epoch)
+          if normKey then
+            local altKey = OS.AltRealmlessKey(normKey)
+            if bucket[normKey] == nil and (not altKey or bucket[altKey] == nil) then
+              bucket[normKey] = rec
+              count = count + 1
+              sightingCounts[adapterId] = count
+              restored = restored + 1
+            end
+          end
+        end
+      end
+    end
+
+    if restored > 0 then
+      bumpVersion()
+      emitDriversChanged()
+    end
+    return restored
+  end
+
+  OS.On("DB_READY", function()
+    bumpVersion()
+    local charKey, _, _, _, realmKey = getCacheIdentity()
+    local hasCache = not OS.IsTestMode()
+      and type(OS.db) == "table"
+      and type(OS.db.stats) == "table"
+      and safeTable(OS.db.stats.driverCache)
+    if charKey then
+      if Host.RestoreDriverCache() == 0 and realmKey == "" and hasCache then
+        pendingColdRestore = true
+      end
+    elseif hasCache then
+      pendingColdRestore = true
+    end
+  end)
+
+  OS.RegisterEvent("PLAYER_LOGIN", function()
+    if pendingColdRestore then
+      pendingColdRestore = false
+      Host.RestoreDriverCache()
+    end
+  end)
+
+  OS.RegisterEvent("PLAYER_LOGOUT", Host.SaveDriverCache)
+
+  OS.On("DRIVERS_CHANGED", function()
+    if not insideDriversChanged then
+      bumpVersion()
+    end
+  end)
+
+  OS.Every(5, function()
+    Host.Prune()
+    if Host.HasCombatDeferred() and not OS.IsRestricted() then
+      if OS.Driver and isFunc(OS.Driver.OnCombatExit) then
+        OS.Driver.OnCombatExit()
+      end
+      Host.FlushCombatDeferred()
+    end
+    if OS.Driver and OS.Driver.IsBroadcasting and OS.Driver.IsBroadcasting() then
+      local now = OS.Now()
+      if nextHeartbeatAt <= 0 then
+        scheduleHeartbeat(now)
+      elseif now >= nextHeartbeatAt then
+        Host.BroadcastShift(OS.Driver.GetShift())
+      end
+    end
+  end)
+end
+
+-- ==== SmarterFilter Search Engine ====
+
+-- Leading semicolon prevents Lua 5.1 ambiguous-call syntax errors before an IIFE.
+;(function()
+  local tconcat = table.concat
+  local mapZoneCache, mapZoneCount = {}, 0
+  local placeCache, placeCount = {}, 0
+  -- KEEP EXACT NAMES hv, hc: tests inspect debug.getupvalue(OS.SmarterFilter, ...).
+  local hc, hcCount, hv = {}, 0, -1
+  local lastGetMapInfo, lastPlaces, secretFn, lowerUtf8Fn
+
+  local function safeStr(val)
+    return type(val) == "string" and not (secretFn and secretFn(val)) and val or ""
+  end
+
+  local function safeTbl(val)
+    return type(val) == "table" and not (secretFn and secretFn(val))
+  end
+
+  local function safeMapId(val)
+    return type(val) == "number" and not (secretFn and secretFn(val)) and val > 0 and val < 1000000000 and val == val and floor(val) or 0
+  end
+
+  local function normText(text)
+    if text == "" then
+      return ""
+    end
+    if not text:find("[^%w ]") then
+      text = text:lower()
+    else
+      text = lowerUtf8Fn and lowerUtf8Fn(text) or text:lower()
+      if text:find("\226", 1, true) then
+        text = text:gsub("\226\128\153", "'")
+      end
+      if text:find("['`]") then
+        text = text:gsub("['`]", "")
+      end
+      if text:find("[%c%p]") then
+        text = text:gsub("[%c%p]", " ")
+      end
+    end
+    if text:find("  ", 1, true) then
+      text = text:gsub("%s+", " ")
+    end
+    local firstByte, lastByte = text:byte(1), text:byte(-1)
+    if firstByte == 32 or lastByte == 32 then
+      text = text:match("^%s*(.-)%s*$") or ""
+    end
+    return text
+  end
+
+  -- Return (zoneName, cacheableFlag); uncacheable when GetMapInfo fails or returns secrets.
+  local function getMapZoneName(mapID, getMapInfoFn)
+    local cached = mapZoneCache[mapID]
+    if cached ~= nil then
+      return cached, 1
+    end
+    local ok, info = pcall(getMapInfoFn, mapID)
+    if not ok or (secretFn and secretFn(info)) then
+      return ""
+    end
+    cached = ""
+    if type(info) == "table" then
+      local mapName = info.name
+      if secretFn and secretFn(mapName) then
+        return ""
+      end
+      if type(mapName) == "string" and mapName ~= "" then
+        cached = normText(mapName)
+      end
+    end
+    if mapZoneCount >= 128 then
+      mapZoneCache, mapZoneCount = {}, 0
+    end
+    mapZoneCache[mapID], mapZoneCount = cached, mapZoneCount + 1
+    return cached, 1
+  end
+
+  local function appendStrings(parts, count, list)
+    if safeTbl(list) then
+      for idx = 1, #list do
+        local item = safeStr(list[idx])
+        if item ~= "" then
+          count = count + 1
+          parts[count] = item
+        end
+      end
+    end
+    return count
+  end
+
+  local function getPlaceHaystack(place, byKeyFn)
+    local cached = placeCache[place]
+    if cached ~= nil then
+      return cached
+    end
+    local parts, count = {}, 0
+    local zone = safeStr(place.zone)
+    count = appendStrings(parts, count, { safeStr(place.name), safeStr(place.key), zone, safeStr(place.kind) })
+    count = appendStrings(parts, count, place.aliases)
+    if zone ~= "" and byKeyFn then
+      local zonePlace = byKeyFn(zone)
+      if safeTbl(zonePlace) and zonePlace ~= place then
+        count = appendStrings(parts, count, zonePlace.aliases)
+      end
+    end
+    cached = count > 0 and normText(tconcat(parts, " ", 1, count)) or ""
+    if placeCount >= 256 then
+      placeCache, placeCount = {}, 0
+    end
+    placeCache[place], placeCount = cached, placeCount + 1
+    return cached
+  end
+
+  local ADAPTER_TOKENS = {
+    os = "native",
+    opensum = "native",
+    opensummon = "native",
+    opensummons = "native",
+    wuber = "wuber",
+    wy = "wyft",
+    wyft = "wyft",
+    su = "sumunion",
+    union = "sumunion",
+    sumunion = "sumunion",
+    chat = "chat",
+  }
+
+  local SPECIAL_TOKENS = {
+    w = "wuber",
+    u = "sumunion",
+    mage = 1,
+    magess = 1,
+    mss = 1,
+  }
+
+  local function matchesAdapterToken(drv, adapterId)
+    local primary = safeStr(drv.adapterId)
+    if primary == adapterId or primary:lower() == adapterId then
+      return 1
+    end
+    local sources = drv.sources
+    if safeTbl(sources) then
+      for idx = 1, #sources do
+        primary = safeStr(sources[idx])
+        if primary == adapterId or primary:lower() == adapterId then
+          return 1
+        end
+      end
+    end
+  end
+
+  local function matchesSpecialToken(drv, token)
+    local kind = SPECIAL_TOKENS[token]
+    if kind == 1 then
+      local mageScroll = drv.mageScroll
+      return not (secretFn and secretFn(mageScroll)) and mageScroll == true
+    end
+    return kind and matchesAdapterToken(drv, kind)
+  end
+
+  function Host.SmarterFilter(list, query)
+    secretFn = type(issecretvalue) == "function" and issecretvalue or nil
+    lowerUtf8Fn = isFunc(OS.LowerUtf8) and OS.LowerUtf8
+    if not safeTbl(list) or #list == 0 then
+      return {}
+    end
+    query = normText(Str and Str(query, "") or safeStr(query))
+    if query == "" then
+      return list
+    end
+
+    local textTokens = {}
+    local textCount = 0
+    local adapterCount = 0
+    local adapterFilters, hasSpecial, wordPrefixTokens
+
+    for token in query:gmatch("%S+") do
+      local netId = ADAPTER_TOKENS[token]
+      if netId then
+        adapterFilters = adapterFilters or {}
+        adapterCount = adapterCount + 1
+        adapterFilters[adapterCount] = netId
+      else
+        textCount = textCount + 1
+        textTokens[textCount] = token
+        local specKind = SPECIAL_TOKENS[token]
+        if specKind then
+          hasSpecial = 1
+          if specKind ~= 1 then
+            wordPrefixTokens = wordPrefixTokens or {}
+            wordPrefixTokens[textCount] = " " .. token
+          end
+        end
+      end
+    end
+
+    local out = {}
+    local placesMod = safeTbl(OS.Places) and OS.Places
+    local getMapInfoFn = safeTbl(C_Map) and isFunc(C_Map.GetMapInfo) and C_Map.GetMapInfo
+    if placesMod ~= lastPlaces then
+      lastPlaces, placeCache, placeCount, hc, hcCount = placesMod, {}, 0, {}, 0
+    end
+    if getMapInfoFn ~= lastGetMapInfo then
+      lastGetMapInfo, mapZoneCache, mapZoneCount, hc, hcCount = getMapInfoFn, {}, 0, {}, 0
+    end
+    local curVersion = Host.GetDriversVersion()
+    if hv ~= curVersion then
+      hv, hc, hcCount = curVersion, {}, 0
+    end
+
+    local byKeyFn = placesMod and isFunc(placesMod.ByKey) and placesMod.ByKey
+    local matchPlaceFn = placesMod and isFunc(placesMod.Match) and placesMod.Match
+
+    for idx = 1, #list do
+      local drv = list[idx]
+      if type(drv) == "table" and not (secretFn and secretFn(drv)) then
+        local passAdapters = 1
+        if adapterCount > 0 then
+          for aIdx = 1, adapterCount do
+            if not matchesAdapterToken(drv, adapterFilters[aIdx]) then
+              passAdapters = nil
+              break
+            end
+          end
+        end
+
+        if passAdapters then
+          if textCount == 0 or (hasSpecial and textCount == 1 and matchesSpecialToken(drv, textTokens[1])) then
+            out[#out + 1] = drv
+          else
+            local cached = hc[drv]
+            local haystack
+            if
+              not secretFn
+              and cached
+              and cached[2] ~= ""
+              and cached[2] == drv.name
+              and cached[3] == drv.dest
+              and cached[4] == (drv.destWire or "")
+              and cached[5] == (drv.destKey or "")
+              and cached[6] == (drv.note or "")
+              and cached[7] == (drv.mapID or 0)
+            then
+              haystack = cached[1]
+            else
+              local name = safeStr(drv.name)
+              name = name ~= "" and name or safeStr(drv.rawName)
+              name = name ~= "" and name or safeStr(drv.key)
+              local dest = safeStr(drv.dest)
+              local destWire = safeStr(drv.destWire)
+              local destKey = safeStr(drv.destKey)
+              local note = safeStr(drv.note)
+              local mapID = safeMapId(drv.mapID)
+
+              if
+                cached
+                and cached[2] == name
+                and cached[3] == dest
+                and cached[4] == destWire
+                and cached[5] == destKey
+                and cached[6] == note
+                and cached[7] == mapID
+              then
+                haystack = cached[1]
+              else
+                local place = placesMod and (destKey ~= "" and byKeyFn and byKeyFn(destKey) or dest ~= "" and matchPlaceFn and matchPlaceFn(dest))
+                haystack = normText(
+                  name
+                    .. " "
+                    .. dest
+                    .. (destKey ~= "" and destKey ~= dest and destKey ~= dest:lower() and (" " .. destKey) or "")
+                    .. (destWire ~= "" and destWire ~= dest and (" " .. destWire) or "")
+                    .. (note ~= "" and (" " .. note) or "")
+                )
+                if safeTbl(place) then
+                  local placeText = getPlaceHaystack(place, byKeyFn)
+                  if placeText ~= "" then
+                    haystack = haystack ~= "" and (haystack .. " " .. placeText) or placeText
+                  end
+                end
+                local cacheable = 1
+                if mapID > 0 and getMapInfoFn then
+                  local zoneText
+                  zoneText, cacheable = getMapZoneName(mapID, getMapInfoFn)
+                  if zoneText ~= "" then
+                    haystack = haystack ~= "" and (haystack .. " " .. zoneText) or zoneText
+                  end
+                end
+                if cacheable then
+                  if hcCount >= 1024 then
+                    hc, hcCount = {}, 0
+                  end
+                  hc[drv], hcCount = { haystack, name, dest, destWire, destKey, note, mapID }, hcCount + 1
+                end
+              end
+            end
+
+            local matched = 1
+            for tIdx = 1, textCount do
+              local tok = textTokens[tIdx]
+              if not (hasSpecial and matchesSpecialToken(drv, tok)) then
+                local pos = haystack:find(tok, 1, true)
+                if not pos or (pos > 1 and wordPrefixTokens and wordPrefixTokens[tIdx] and not haystack:find(wordPrefixTokens[tIdx], pos - 1, true)) then
+                  matched = nil
+                  break
+                end
+              end
+            end
+            if matched then
+              out[#out + 1] = drv
+            end
+          end
+        end
+      end
+    end
+
+    return out
+  end
+
+  OS.SmarterFilter = Host.SmarterFilter
+end)()

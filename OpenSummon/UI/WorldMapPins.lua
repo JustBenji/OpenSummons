@@ -1,1 +1,1672 @@
-local aO,c=...local w=c.UITheme local A,Q,D,aG=w.Repoint,w.SetBorderColor,w.OwnedTip,w.Vec2 local g,e,b=false,true local aH,aI,p,R,l,ad,S,ae={},{.62,.52,.3,.9},{},"large","small","logo","Free","|cfffbbf24"local aq,ar,as,at,au,av,aw,al,ax,E,K="OnCanvasScaleChanged","GameFontNormalLarge","Quick Ride · "," · MageSS|r","LeftButtonUp","BOTTOMRIGHT","ANCHOR_TOP","hidden","|cfff8fafc","FREE","|r"local T,L,q,F,G,B,U,af,V,ag,ah,ai,W,H,aj="GameFontHighlightSmall","BackdropTemplate","table","OnClick","Button"," · ","OnUpdate","|cff94a3b8","OnHide","|cff38bdf8","OnEnter","OnLeave","number","open","Driver"local a={pins={}}c.WorldMapPins=a local i,I,m,aJ,d,k=math.floor,math.min,math.max,math.log,pcall,type local h,r,j,n,s=c.Num,c.OptNum,c.Str,c.IsSecret,c.FormatMoney local aK,aL="Interface\\Cooldown\\star4",{.984,.749,.141,.3}local ay,aM,az=.025,.2,64 local t,u,y,v,o,ak,X,x="CENTER","TOP","BOTTOM","TOPLEFT","TOPRIGHT","BACKGROUND","ARTWORK","OVERLAY"local aA={large={40,54,54,26,44,18,15},small={30,40,40,20,32,13,14},logo={30,30,0,24,40,0,14}}local Y,Z={},0 local M,N,aB,aC={},0 local aa=g local function f(a)return k(a)=="function"end local function am()local a=c.db and c.db.ui and c.db.ui.mapIconSize if not n(a)and(a==l or a==ad or a==R)then return a end a=j(a,""):lower()return(a==l or a==ad)and a or R end local function O()return not(c.db and c.db.ui and c.db.ui.showMapPins==g)end local function z(c,a,e,f,d,g,h)local a=c:CreateTexture(b,a,b,e)a:SetTexture(f)a:SetSize(d,d)a:SetPoint(t,c,g or t,0,h or 0)return a end local function P()if c.InCombat()then a._pendCombat=e return e end end local function ab(a,c,h)if c and f(a.GetParent)and f(a.SetParent)and a:GetParent()~=c then if P()or not d(a.SetParent,a,c)then return g end a._st=b if h and f(a.SetFrameLevel)then a:SetFrameLevel(h)end return e end end local function C(a,e)local d,a=d(a and a.GetFrameStrata,a)local f,b,c="FULLSCREEN","FULLSCREEN_DIALOG","DIALOG"a=d and not n(a)and a local d=a==f or a==b return e and(d and b or c)or((d or a==c)and a or"HIGH")end local function J(a,b)if a and a._st~=b and f(a.SetFrameStrata)and not P()and d(a.SetFrameStrata,a,b)then a._st=b end end local function aD(b,c,d,f,g,h,j)b,c,d=i(b+.5),i(c+.5),i(d*10000+.5)local e=a._vW==b and a._vH==c and a._vS==d and a._vL==f and a._vSz==g and a._vSt==h if j and not e then a._vW,a._vH,a._vS,a._vL,a._vSz,a._vSt=b,c,d,f,g,h end return e end local function aE(a,b,c)local b=b==R local b=m(b and 36 or 32,I(b and 68 or 64,c*6+(b and 14 or 12)))if a._lastPw~=b then a._lastPw=b a.priceBg:SetWidth(b)end end local function l(a)return k(a)==W and r(a)or b end local function an(a)if not a or not f(a.GetFrameLevel)then return 1 end local a,b=d(a.GetFrameLevel,a)return a and h(b,1)or 1 end local function ao(a)return a.seats==b or h(a.seats,1)>0 end local function aF(a)return a.quickRide==e and not a.readOnly and a.state==H and ao(a)and h(a.queue,0)==0 end local function ap()local a=_G.OpenMapAPI if k(a)~=q or not f(a.IsStitched)then return b end local d,c=d(a.IsStitched)return(d and not n(c)and c==e)and a or b end local function ac(b,c,d,e)if Z>=512 then Y,Z={},0 end local a=Y[b]if not a then a={}Y[b]=a end local b=a[c]if not b then b={}a[c]=b end b[d],Z=e,Z+1 end local function Z(a,h,j,k)if not f(a.WorldFromMap)then return b,b end if aB~=a or aC~=a.WorldFromMap then M,N,aB,aC={},0,a,a.WorldFromMap end local e=(h*1001+i(j*1000+.5))*1001+i(k*1000+.5)local c=M[e]if c~=b then return c and c[1]or b,c and c[2]or b end local d,a,c=d(a.WorldFromMap,h,j,k)if not d or n(a)or n(c)then return b,b end a,c=l(a),l(c)if N>=512 then M,N={},0 end N=N+1 if a and c then M[e]={a,c}return a,c end M[e]=g return b,b end local function M(c,e,f,g,j)local a,h=Z(c,e,f,g)if a==b then a,h=f,g end local d,a,c=d(c.MapFromWorld,j or e,a,h)if d then a,c=l(a),l(c)if a and c then return i(a*10000+.5),i(c*10000+.5)end end return b,b end local function aC(c,a)if not f(c.MapFromWorld)then return b end local d,e=M(c,a,.25,.25,a)if d==b then return b end local a,c=M(c,a,.75,.75,a)if a==b then return b end return"1:"..d..","..e..","..a..","..c end local function aB(c,d,a)local a=a[1]and a[1].drivers and a[1].drivers[1]if not a then return b end local a,c=M(c,i(h(a.mapID,0)),h(a.x,0),h(a.y,0),d)return a and("1:p"..a..","..c)or b end local function M(e,a,c,h,j)if e<=0 then return b,b end a,c=l(a),l(c)if not a or not c or a<0 or a>1 or c<0 or c>1 or(a==0 and c==0)then return b,b end if j and f(j.WorldFromMap)and f(j.MapFromWorld)then local a,c=Z(j,e,a,c)if a~=b then local d,a,c=d(j.MapFromWorld,h,a,c)a,c=d and l(a)or b,d and l(c)or b if a and c and a>=-.05 and a<=1.05 and c>=-.05 and c<=1.05 and not(a==0 and c==0)then return a,c end end return b,b end if e==h then return a,c end local i=i(a*1000+.5)*1001+i(c*1000+.5)local j=Y[h]local j=j and j[e]local j=j and j[i]if j~=b then return j and j[1]or b,j and j[2]or b end if k(C_Map)~=q or not f(C_Map.GetWorldPosFromMapPos)or not f(C_Map.GetMapPosFromWorldPos)then return b,b end local j,a,c=d(C_Map.GetWorldPosFromMapPos,e,aG(a,c))if not j or n(a)or n(c)then return b,b end if not a or not c then ac(h,e,i,g)return b,b end local c,_,a=d(C_Map.GetMapPosFromWorldPos,a,c,h)if not c or n(a)then return b,b end if k(a)~=q or not f(a.GetXY)then ac(h,e,i,g)return b,b end local d,a,c=d(a.GetXY,a)if not d or n(a)or n(c)then return b,b end a,c=l(a),l(c)if not a or not c or a<0 or a>1 or c<0 or c>1 or(a==0 and c==0)then ac(h,e,i,g)return b,b end ac(h,e,i,{a,c})return a,c end function a.ComputePins(d,a)local f=i(h(d,0))if f<=0 or not c.AdapterHost or not c.AdapterHost.GetDrivers then return{}end c.EnsureDB()if not O()then return{}end local k=(a==b)and ap()or(a or b)local a=c.AdapterHost.GetDrivers("",g)local d,l={},ay*ay for b=1,#a do local b=a[b]local f,k=M(i(h(b.mapID,0)),h(b.x,0),h(b.y,0),f,k)if f and k then local a for b=1,#d do local b=d[b]local c,d=b.x-f,b.y-k if(c*c+d*d)<=l then a=b break end end if not a then if#d<az then local e=j(b.dest,"")local b=(b.destKey and b.destKey~="")and b.destKey or select(2,c.Places.Normalize(e))a={x=f,y=k,dest=e,destKey=b,minPrice=0,_hasS=g,_sOpen=g,_cOpen=g,_sMin=0,_cMin=0,_anyMin=0,count=0,hasQuickRide=g,hasOpen=g,drivers={}}d[#d+1]=a end end if a then a.count=a.count+1 a.drivers[#a.drivers+1]=b local f,d=(b.state==H and ao(b)),i(h(b.price,0))if d>0 and(a._anyMin==0 or d<a._anyMin)then a._anyMin=d end if not b.readOnly then a._hasS=e if f then a._sOpen=e if d>0 and(a._sMin==0 or d<a._sMin)then a._sMin=d end if b.quickRide==e and h(b.queue,0)==0 then a.hasQuickRide=e end end elseif f then a._cOpen=e if d>0 and(a._cMin==0 or d<a._cMin)then a._cMin=d end end if a.dest==""and b.dest then a.dest=j(b.dest,"")a.destKey=(b.destKey and b.destKey~="")and b.destKey or select(2,c.Places.Normalize(a.dest))end end end end for a=1,#d do local a=d[a]if a._hasS then a.hasOpen=a._sOpen else a.hasOpen=a._cOpen end local c=a._hasS and a._sMin or a._cMin a.minPrice=(c>0)and c or a._anyMin a._hasS,a._sOpen,a._cOpen,a._sMin,a._cMin,a._anyMin=b end return d end local function Z()local a=_G.WorldMapFrame and _G.WorldMapFrame.ScrollContainer local a=a and a.Child return(k(a)==q and f(a.GetWidth)and f(a.CreateTexture))and a or b end local function Y(a)return a and(a.adapterId=="sumunion"or a.adapterId=="wyft")and i(h(a.price,0))==0 end local M local function N(a,c)local d,e=a.cluster,a._offer local g if e~=b then g=e.isQuick else g=d and d.hasQuickRide end local h=e~=b and e.onlyMage local b,e,f if g then b,e,f=.984+c*.016,.749+c*.151,.141+c*.279 elseif h then b,e,f=.22+c*.18,.68+c*.2,.96+c*.04 elseif d and d.hasOpen then b,e,f=.58+c*.2,.3+c*.24,.94+c*.06 else b,e,f=.46+c*.22,.46+c*.22,.54+c*.24 end if a.drop and a.drop.SetVertexColor then a.drop:SetVertexColor(b,e,f,1)end if a.ring and a.ring.SetVertexColor then a.ring:SetVertexColor(b,e,f,1)end if a.glow and a.glow.SetVertexColor then if g then a.glow:SetVertexColor(.984,.749,.141,.22+c*.56)elseif h then a.glow:SetVertexColor(.22,.74,.98,.18+c*.56)elseif d and d.hasOpen then a.glow:SetVertexColor(.76,.44,1,.14+c*.56)else a.glow:SetVertexColor(.58,.56,.72,.08+c*.36)end end if a.icon and a.icon.SetVertexColor then if d and d.hasOpen then a.icon:SetVertexColor(1,1,1,1)else local b=.62+c*.25 a.icon:SetVertexColor(b,b,b+.06,1)end end local b=a.priceBg if g then Q(b,.984,.749,.141)elseif h then Q(b,.22,.74,.98)elseif c>.05 then Q(b,1,.86,.35)else Q(b,.95,.78,.25,.95)end a._hoverLevel=c end local function Q(a,c)local c=((k(c)==W and c>0 and c<.25)and c or .016)/.12 if a._hoverGoal>a._hoverT then a._hoverT=I(1,a._hoverT+c)elseif a._hoverGoal<a._hoverT then a._hoverT=m(0,a._hoverT-c)end N(a,a._hoverT)if a._hoverT==a._hoverGoal then a:SetScript(U,b)end end local function ac(b)if b.cluster then a.ShowPopover(b)end end local function ay(k)k._hoverGoal=1 if k.SetScript then k:SetScript(U,Q)end local d,f=k.cluster,_G.GameTooltip if not d or not f then return end local a=k._offer or M(d)local l=(a and a.dest~=""and a.dest)or(d.dest~=""and d.dest)or"Summon Spot"f:SetOwner(k,aw)f:AddLine(l.." ("..d.count..")",.753,.518,.988)if a and a.isQuick then f:AddLine(as..s(a.price,S),.984,.749,.141)end if a and a.mageDriver~=b then f:AddLine("MageSS · "..(a.magePrice==0 and E or s(a.magePrice)),.36,.78,1)end local o=c.Epoch()local k=c.db and c.db.rider and c.db.rider.freeCooldown local l=c.Key(c.PlayerName())for a=1,I(6,#d.drivers)do local a=d.drivers[a]local n=(a.seats~=b and not n(a.seats))and(B..tostring(a.seats).." seats")or""local d=j(a.dest,"")local p=d~=""and(B..d)or""local d=(a.warlockOpen==g)local c=(k and(k[a.key]or(c.AltRealmlessKey and k[c.AltRealmlessKey(a.key)])))or 0 local g=(not d and(Y(a)or(aF(a)and(l==""or a.key~=l)and c<=o)))and S or b local c=(d and a.mageScroll==e)and m(0,i(h(a.magePrice,0)))or b local b=d and(c~=b and(c==0 and E or s(c))or"Mage")or s(a.price,g)local c=a.readOnly and" [Chat]"or((d and a.mageScroll==e)and" [MageSS]"or"")f:AddLine(j(a.name,"?")..p..B..b..B..j(a.state,"?")..n..c,.9,.92,.98)end if#d.drivers>6 then f:AddLine("+"..(#d.drivers-6).." more",.65,.7,.8)end f:AddLine("Click to request summon or browse",.659,.333,.969)f:Show()end local function aG(a)a._hoverGoal=0 if a.SetScript then a:SetScript(U,Q)end if _G.GameTooltip then _G.GameTooltip:Hide()end end local function Q(a)a._lastGlowMode=b D(a)if a._hoverGoal~=0 or a._hoverT~=0 or a._hoverLevel~=0 then a._hoverGoal,a._hoverT=0,0 if a.SetScript then a:SetScript(U,b)end N(a,0)end end local function aN(a,d,e)local c=aA[e]or aA.large if a._md~=e then a._md,a._lastFlip,a._lastGlowMode=e,b,b a:SetSize(c[1],c[2])a.icon:SetSize(c[4],c[4])a.glow:SetSize(c[5],c[5])a.priceBg:SetHeight(c[7])if c[3]>0 then a.drop:SetSize(c[3],c[3])a.drop:Show()a.ring:Hide()else a.drop:Hide()a.ring:SetSize(c[1],c[1])a.ring:Show()end if a._ll then aE(a,e,a._ll)end N(a,a._hoverT or 0)end if a._lastFlip==d then return end a._lastFlip=d if c[3]>0 and a.drop.SetTexCoord then a.drop:SetTexCoord(0,1,d and 1 or 0,d and 0 or 1)end local b,c=c[3]==0 and t or(d and y or u),c[3]==0 and 0 or(d and c[6]or-c[6])A(a.icon,t,a,b,0,c)A(a.glow,t,a,b,0,c)A(a.priceBg,d and u or y,a,d and y or u,0,d and-1 or 1)end local function aA(h,i)if h>az then return b end local d=CreateFrame local c=a.pins[h]if c or not f(d)then return c end if P()then return b end local e=w c=d(G,"OpenSummonMapPin"..h,i)c:SetSize(40,54)J(c,C(_G.WorldMapFrame))if i.GetFrameLevel and c.SetFrameLevel then c:SetFrameLevel(m(2600,an(i)+300))end c:RegisterForClicks(au)local f=z(c,ak,-1,aK,44,u,-18)if f.SetBlendMode then f:SetBlendMode"ADD"end if f.SetVertexColor then f:SetVertexColor(.68,.36,1,.14)end local k,l,j=z(c,X,0,e.ASSETS.pin_drop,54),z(c,X,2,e.ASSETS.logo64,26,u,-18),z(c,X,3,e.WOW.goldRing,30)j:Hide()local i=c:CreateTexture(b,ak,b,-2)e.SetSolid(i,{.02,.02,.05,.8})local d=d("Frame",b,c,L)d:SetSize(46,15)d:SetPoint(y,c,u,0,1)e.PaintBackdrop(d,{.067,.078,.125,.96},{.95,.78,.25,.95},"pill")i:SetPoint(v,d,v,1,-1)i:SetPoint(av,d,av,1,-2)local b=d:CreateFontString(b,x,T)b:SetPoint(t,0,0)c.glow,c.drop,c.icon,c.ring,c.priceBg,c.priceText,c.priceShadow=f,k,l,j,d,b,i c._hoverGoal,c._hoverT,c._hoverLevel,c._lastFlip,c._md=0,0,0,g,R c:SetScript(F,ac)c:SetScript(ah,ay)c:SetScript(ai,aG)c:SetScript(V,Q)a.pins[h]=c return c end local function R(a)if k(a)~=q then return b end local b={}for c=1,#a do local a=a[c]if a.qrAvailable and a.key and a.key~=""then b[a.key]=a end end return b end local function U(a,c,b,d)if not a then return c,b,d end local e,f=a.allPenalized==e,m(0,i(h(a.qrPrice,0)))if not c or(b and not e)or(b==e and f<d)then return a,e,f end return c,b,d end local function ac(a,f)if not a or not a.hasQuickRide or k(f)~=q then return b end local b,e,g,d=b,e,0,a.drivers if d then for a=1,#d do local a=d[a]if aF(a)then local a=(a.destKey and a.destKey~="")and a.destKey or select(2,c.Places.Normalize(j(a.dest,"")))if a~=""then b,e,g=U(f[a],b,e,g)end end end end if not b then local a=(a.destKey and a.destKey~="")and a.destKey or select(2,c.Places.Normalize(j(a.dest,"")))if a~=""then b=f[a]end end return b end local function U(a,h)local d=c.db and c.db.rider and c.db.rider.letDown if not d or not a or not a.key then return g end local e=c.FairSort and c.FairSort.IsLetDownActive if not f(e)then return g end local b=c.AltRealmlessKey and c.AltRealmlessKey(a.key)or b return not not e(d[a.key]or(b and d[b]),h)end M=function(d,A)local r=j(d.dest,"")local w=(d.destKey and d.destKey~="")and d.destKey or b local x=""if not w or r==""then x,w=c.Places.Normalize(r)end local s,z=d.drivers or aH,c.Epoch()local l,o,t,u,n,p,q,k,y,v=b,b,0,e,b,0,g,e for a=1,#s do local a=s[a]local d=ao(a)if not a.readOnly then local c if a.mageScroll==e and a.state==H and d then t=t+1 c=U(a,z)local b=m(0,i(h(a.magePrice,0)))if not l or(u and not c)or(u==c and(b<o or(b==o and h(a.queue,0)<h(l.queue,0))))then l,o,u=a,b,c end end if a.warlockOpen~=g then if a.state==H and d then if c==b then c=U(a,z)end local b=m(0,i(h(a.price,0)))if b>0 or Y(a)then if not q or(k and not c)or(k==c and b<p)then n,p,q,k=a,b,e,c end elseif not n or(not q and k and not c)then n,p,k=a,0,c end elseif not y and(a.state=="busy"or(a.state==H and not d))then y=a end end elseif not v then v=a end end local a if d.hasQuickRide and c.Rider and f(c.Rider.GetQuickBookLocations)then a=ac(d,A or R(c.Rider.GetQuickBookLocations()))end if a then local b,c=m(0,i(h(a.qrPrice,0))),a.allPenalized==e if not n or not q or(k and not c)or(k==c and b<=p)then return{isQuick=e,isFree=g,dest=a.name,destKey=a.key,price=b,qrCount=a.qrCount,count=d.count,driver=(a.qrDrivers and a.qrDrivers[1])or s[1],canBook=e,isChat=g,mageDriver=l,magePrice=o,mageCount=t,onlyMage=g,mageOnlyUnavail=g}end end local a=n or y or v or s[1]or b local f=(a~=b and not a.readOnly and a.warlockOpen~=g and(a.state==H or a.state=="busy"))local e=(a~=b and a.readOnly==e)local m=not not(f and Y(a))local i=(l~=b and not f and not e)local k=(not i and not f and not e and a~=b and a.warlockOpen==g)local b=i and l or a local j=b and j(b.dest,"")or""local j=j~=""and j or((r~=""and r)or(x~=""and x)or"Summon")local b=(b and b.destKey and b.destKey~="")and b.destKey or w if not b or b==""then aO,b=c.Places.Normalize(j)end return{isQuick=g,isFree=m,dest=j,destKey=b,price=k and 0 or((f and q)and p or((a and h(a.price,0))or d.minPrice or 0)),driver=a,count=d.count or 1,canBook=f,isChat=e,mageDriver=l,magePrice=o,mageCount=t,onlyMage=i,mageOnlyUnavail=k}end local function U()local l=CreateFrame local d=a.popover if d or not f(l)then return d end local k=w d=l("Frame","OpenSummonMapPopover",_G.WorldMapFrame or UIParent,L)d:SetSize(308,192)J(d,C(_G.WorldMapFrame,e))d:SetFrameLevel(9100)d:EnableMouse(e)if d.SetClampedToScreen then d:SetClampedToScreen(e)end k.ApplyWindowChrome(d,{compact=e})local e=l(G,b,d,L)e:SetSize(20,20)e:SetPoint(o,d,o,-30,-16)k.ApplyButtonStyle(e,"danger")e.text=e:CreateFontString(b,x,T)e.text:SetPoint(t,0,0)e.text:SetText"X"e:SetScript(F,function()a.HidePopover()end)d.closeBtn=e d.priceTxt=d:CreateFontString(b,x,ar)d.priceTxt:SetPoint(o,d,o,-56,-18)local function e(a,c,e,f,h,i)local a=d:CreateFontString(b,x,a)a:SetPoint(v,d,v,28,c)a:SetPoint(o,e,f,h,i)if a.SetJustifyH then a:SetJustifyH"LEFT"end if a.SetWordWrap then a:SetWordWrap(g)end return a end d.titleTxt,d.badgeTxt=e("GameFontNormal",-16,d.priceTxt,v,-6,0),e(T,-36,d,o,-28,-36)local e=d:CreateTexture(b,"BORDER",b,1)k.SetSolid(e,k.PALETTE.divider)e:SetPoint(v,d,v,22,-56)e:SetPoint(o,d,o,-22,-56)e:SetHeight(1)d.divider=e local g=l(G,"OpenSummonMapReqBtn",d)g:SetSize(264,52)g:SetPoint(u,d,u,0,-68)g.text=g:CreateFontString(b,x,ar)k.ApplySummonButton(g)g:SetScript(F,function(b)if b._osDimmed then return end local b=d.offer if not b then a.HidePopover()return end if b.isQuick then c.Rider.QuickRideLocation(b.destKey,b.price)a.HidePopover()elseif b.canBook and b.driver then local d,b=c.Rider.BookDriver(b.driver)if not d and(b=="send_failed"or b=="paused"or b=="invalid")then c.Print("Book failed: "..j(b,"error"))end a.HidePopover()elseif b.isChat and b.driver then local c=c.AdapterHost and c.AdapterHost.Get"chat"if c and c.OpenWhisper then c.OpenWhisper(b.driver.name,b.driver.dest)end a.HidePopover()end end)d.reqBtn=g local e=l(G,"OpenSummonMapMageBtn",d,L)e:SetSize(264,30)e:SetPoint(u,g,y,0,-8)e.text=e:CreateFontString(b,x,"GameFontHighlight")e.text:SetPoint(t,0,0)e.text:SetText"Request MageSS"e:SetScript(ah,function(e)local a,b=_G.GameTooltip,d.offer if not a or not b or not b.mageDriver then return end local d=b.mageDriver local b=b.magePrice==0 and E or s(b.magePrice)a:SetOwner(e,aw)a:AddLine("MageSS (Mage Scroll Service)",.36,.78,1)a:AddLine("Driver: "..j(d.name,"?")..B..b,.9,.92,.98)if f(c.CanUseMageScroll)then local c,b,d=c.CanUseMageScroll()if c then a:AddLine("Ready — click to request MageSS teleport",.3,.88,.45)elseif b=="not_mage"then a:AddLine("Requires Mage class",.95,.4,.4)elseif b=="not_resting"then a:AddLine("Must be Resting in a city/inn",.98,.75,.25)elseif b=="no_scroll"then a:AddLine("Need Scroll of Liminal Passage",.98,.75,.25)elseif b=="scroll_cd"then a:AddLine("Scroll on cooldown ("..i(h(d,0)).."s)",.98,.75,.25)else a:AddLine("Unavailable right now",.95,.4,.4)end end a:Show()end)e:SetScript(ai,D)e:SetScript(V,D)k.ApplyButtonStyle(e,"blue")e:SetScript(F,function()local b=d.offer if b and b.mageDriver and c.Rider and c.Rider.BookMageScroll then local b=c.Rider.BookMageScroll(b.mageDriver)if b then a.HidePopover()end end end)e:Hide()d.mageBtn=e local e=l(G,b,d,L)e:SetSize(248,24)e:SetPoint(y,d,y,0,22)k.ApplyButtonStyle(e,"default")e.text=e:CreateFontString(b,x,T)e.text:SetPoint(t,0,0)e:SetScript(F,function()local d=d.offer a.HidePopover()if d and c.MainWindow and c.MainWindow.OpenDriversFiltered then c.MainWindow.OpenDriversFiltered(d.dest,(d.onlyMage and d.mageDriver and d.mageDriver.key)or(d.driver and d.driver.key)or b,d.onlyMage or d.mageOnlyUnavail)end end)d.browseBtn=e d:Hide()a.popover=d return d end function a.HidePopover()if a.popover then w.SetButtonAttention(a.popover.reqBtn,g)D(a.popover.mageBtn)a.popover:Hide()end a._activePin,a._popMeta=b end local function H(f)local a=_G.WorldMapFrame and _G.WorldMapFrame.ScrollContainer if not f or not a or not f.GetCenter or not a.GetLeft then return e end local k,b,c=d(f.GetCenter,f)local l,g=d(a.GetLeft,a)local m,h=d(a.GetRight,a)local n,i=d(a.GetTop,a)local o,j=d(a.GetBottom,a)if not(k and l and m and n and o)then return e end b,c,g,h,i,j=r(b),r(c),r(g),r(h),r(i),r(j)if not(b and c and g and h and i and j)or h<=g or i<=j then return e end local f,e=d(f.GetEffectiveScale,f)local d,a=d(a.GetEffectiveScale,a)e,a=f and r(e),d and r(a)if e and a and e>0 and a>0 then local a=e/a b,c=b*a,c*a end return b>=g and b<=h and c>=j and c<=i end local function L(a,d,f,j,k,c,h,e,l)e=e or am()local i=ab(a,d)if i==g then return elseif i then a._lastLevel,a._lastCanvas=b end J(a,l)if a.SetFrameLevel and a._lastLevel~=h then a._lastLevel=h a:SetFrameLevel(h)end if a.SetScale and a._lastScale~=c then a._lastScale=c a:SetScale(c)end local b=(f.y or .5)<.14 aN(a,b,e)local b,c,e=(e==ad)and t or(b and u or y),(f.x*j)/c,-(f.y*k)/c if a._lastCanvas~=d or a._lastPx~=c or a._lastPy~=e or a._lastAnchor~=b then a._lastCanvas,a._lastPx,a._lastPy,a._lastAnchor=d,c,e,b A(a,b,d,v,c,e)end end local function y(e,f,d,i)local h,d=w,d or M(f.cluster)e.offer,a._activePin=d,f p.mapID,p.x,p.y,p.isQr,p.onlyMage,p.price,p.dKey,p.mKey,p.mPrice=i or a._lastMapID,f.cluster and f.cluster.x or b,f.cluster and f.cluster.y or b,not not d.isQuick,not not d.onlyMage,d.price or 0,(d.driver and d.driver.key)or"",(d.mageDriver and d.mageDriver.key)or"",d.magePrice or 0 a._popMeta=p local a,i=s(d.price,(d.isQuick or d.isFree)and S or b),d.isQuick and"gold"or"purple"h.SetWindowChromeAccent(e,i)h.SetSummonButtonAccent(e.reqBtn,i)if e.divider then h.SetSolid(e.divider,d.isQuick and aL or aI)end e.titleTxt:SetText(ax..c.TruncUtf8(d.dest,20)..K)if d.onlyMage then local a=d.magePrice==0 and E or s(d.magePrice)e.priceTxt:SetText(ag..a..K)e.badgeTxt:SetText(ag..c.TruncUtf8(j(d.mageDriver.name,aj),16)..at)elseif d.mageOnlyUnavail then e.priceTxt:SetText"|cff94a3b8MageSS|r"e.badgeTxt:SetText(af..c.TruncUtf8(j(d.driver and d.driver.name,aj),18)..at)else e.priceTxt:SetText((d.isQuick and ae or ax)..a..K)if d.isQuick then e.badgeTxt:SetText(ae.."QUICK RIDE · "..tostring(d.qrCount).." open|r")elseif d.driver then local a=(d.driver.seats~=b and not n(d.driver.seats))and(B..tostring(d.driver.seats).." seats")or""e.badgeTxt:SetText(af..c.TruncUtf8(j(d.driver.name,aj),18)..a..K)end end e.reqBtn.text:SetText"Request Summon"if e.reqBtn.sub then if d.isQuick then e.reqBtn.sub:SetText(as..a)elseif d.canBook and d.driver then e.reqBtn.sub:SetText(a..B..c.TruncUtf8(j(d.driver.name,""),18))elseif d.isChat then e.reqBtn.sub:SetText"Whisper [Chat] driver"elseif d.onlyMage then e.reqBtn.sub:SetText"MageSS only — use blue button"elseif d.mageOnlyUnavail then e.reqBtn.sub:SetText"MageSS unavailable · browse below"else e.reqBtn.sub:SetText"Driver paused · browse below"end end h.SetSummonButtonDim(e.reqBtn,not(d.isQuick or d.canBook or d.isChat))h.SetButtonAttention(e.reqBtn,g)if d.mageDriver~=b then e:SetSize(308,232)if e.mageBtn then local a=d.magePrice==0 and E or s(d.magePrice)e.mageBtn.text:SetText("Request MageSS ("..a..")")h.ApplyButtonStyle(e.mageBtn,"blue")if not e.mageBtn:IsShown()then e.mageBtn:Show()end end else e:SetSize(308,192)if e.mageBtn and e.mageBtn:IsShown()then e.mageBtn:Hide()end end e.browseBtn.text:SetText(d.count>1 and("Browse drivers ("..d.count..")")or"Browse list")if(f.cluster.x or 0)>.65 then A(e,o,f,v,-22,16)else A(e,v,f,o,22,16)end if not e:IsShown()then e:Show()end end function a.ShowPopover(h)if not h or not h.cluster then return end if a._activePin==h and a.popover and a.popover:IsShown()then a.HidePopover()return end if P()then return end local c=U()if not c then return end if _G.GameTooltip then _G.GameTooltip:Hide()end local g=_G.WorldMapFrame ab(c,g)c._st=b J(c,C(g,e))c:SetFrameLevel(9100)local a=a._lastMapID if not a and g and f(g.GetMapID)then local c,d=d(g.GetMapID,g)a=c and r(d)or b end y(c,h,h._offer,a)end local function B()local d=c.db and c.db.rider local c,a=c.Epoch(),b if k(d)==q then if k(d.freeCooldown)==q then for _,b in pairs(d.freeCooldown)do if k(b)==W and b>c and(not a or b<a)then a=b end end end if k(d.letDown)==q then for _,b in pairs(d.letDown)do if k(b)==W then local b=i(b)+86401 if b>c and(not a or b<a)then a=b end end end end end return a end function a.HideAll()a._dVer,a._vW,a._lastMapID,a._cachedClusters,a._nextCdExp,a._lastCanvas=b a.HidePopover()for c=1,#a.pins do local a=a.pins[c]a.cluster,a._offer,a._lastCx,a._lastCy=b Q(a)a:Hide()end end local function p()local a=_G.WorldMapFrame if not a or not f(a.IsShown)then return g end local b,a=d(a.IsShown,a)return not not(b and not n(a)and a)end local function t(a,c,g)local a,e=b,a and a.ScrollContainer if e and f(e.GetCanvasScale)then local c,d=d(e.GetCanvasScale,e)a=c and l(d)or b end if(not a or a<=0)and c and f(c.GetScale)then local c,d=d(c.GetScale,c)a=c and l(d)or b end if not a or a<=0 then return 1 end local c=1 if g and f(g.GetView)then local d,_,_,a=d(g.GetView)a=d and l(a)or b if a and a>0 then c=m(.85,I(1.25,.85+.12*aJ(m(1,a))))end end return m(.01,I(25,c/a))end local function n(b)local a,c=_G.GameTooltip,O()if not a then return end a:SetOwner(b,"ANCHOR_LEFT")a:AddLine("OpenSummons Map Pins: "..(c and"ON"or"OFF"),1,.82,0)a:AddLine("Click to toggle world map summon pins (/os mappins).",.85,.85,.9)a:Show()end local function r(a)a.hl:Hide()D(a)end function a.SyncToggleBtn(h)local e=_G.WorldMapFrame if not e then return b end local d=a.toggleBtn if d then if ab(d,e,9050)==g then return d end elseif f(CreateFrame)then if P()then return b end local f=w local b=f.WOW d=CreateFrame(G,"OpenSummonWorldMapToggle",e)d:SetSize(28,28)d:RegisterForClicks(au)d:SetFrameLevel(9050)d.bg,d.icon,d.ring,d.hl=z(d,ak,-1,b.mmBg,24),z(d,X,1,f.ASSETS.logo64,20),z(d,x,1,b.goldRing,30),z(d,x,2,b.mmHl,30)d.hl:SetBlendMode"ADD"d.hl:Hide()d:SetScript(F,function()c.EnsureDB()c.db.ui.showMapPins=not O()a.Refresh()a.SyncToggleBtn()local a=c.MainWindow if a and a.frame and a.frame:IsShown()and a.RefreshSettings then a.RefreshSettings()end end)d:SetScript(ah,function(a)a.hl:Show()n(a)end)d:SetScript(ai,r)d:SetScript(V,r)a.toggleBtn=d else return b end local a=e.ScrollContainer local b=k(a)==q and f(a.GetRight)local a,b=b and a or e,b and-38 or-62 J(d,h or C(e))if d._r~=a then d._r=a A(d,o,a,o,-8,b)end local a=O()if d._on~=a then d._on=a local b,e,c=d.icon,d.ring,a and 1 or .45 if b.SetDesaturated then b:SetDesaturated(not a)end b:SetVertexColor(c,c,a and 1 or .5,a and 1 or .85)e:SetVertexColor(c,a and .86 or .45,a and .25 or .5,a and 1 or .8)if D(d,1)then n(d)end end if not d:IsShown()then d:Show()end return d end local function k(b,a)local b,c=d(b.GetMapID,b)local e,f=d(a.GetWidth,a)local a,d=d(a.GetHeight,a)return b and l(c)or 0,e and h(f,0)or 0,a and h(d,0)or 0 end local h function a.RescalePins()local c=_G.WorldMapFrame if not c or not p()then a.HideAll()return end local b=Z()if not b then a.HideAll()return end if not a._cachedClusters or not a._lastMapID or a._lastCanvas~=b then a.Refresh()return end local g,d,f=k(c,b)if g<=0 or d<=0 or f<=0 then a.HideAll()return end if g~=a._lastMapID then a.Refresh()return end local g,h,i=t(c,b,ap()),am(),C(c)local j=a._lastLevel or m(2600,an(b)+300)if aD(d,f,g,j,h,i,e)then return end for e=1,#a._cachedClusters do local c=a.pins[e]if c and c:IsShown()then L(c,b,a._cachedClusters[e],d,f,g,j,h,i)end end if a.popover and a.popover:IsShown()and not H(a._activePin)then a.HidePopover()end end function a.Refresh()local o=_G.WorldMapFrame if not o or not f(o.IsShown)then return end if not a._hooked or a._hookedMap~=o then h()end if not p()then a.HideAll()return end local p=C(o)a.SyncToggleBtn(p)if not O()then if a._dVer~=al then a.HideAll()a._dVer=al end return end local n=Z()if not n then a.HideAll()return end local h,q,r=k(o,n)if h<=0 or q<=0 or r<=0 then a.HideAll()return end a._lastMapID=h local k=a.popover if k and k:IsShown()then local b,c=a._activePin,a._popMeta if(c and c.mapID and c.mapID~=h)or not b or not b:IsShown()or not H(b)then a.HidePopover()else ab(k,o,9100)J(k,C(o,e))end end local k=ap()local u=t(o,n,k)local m=m(2600,an(n)+300)if k and f(k.ArtTopLevel)then local c,a=d(k.ArtTopLevel)a=c and l(a)or b if a and(a+10)>m then m=I(9000,i(a+10))end end a._lastLevel=m local i=c.AdapterHost and f(c.AdapterHost.GetDriversVersion)and c.AdapterHost.GetDriversVersion or b local v=i and i()or b local x=c.PlayerFaction()local d,l,o=(v~=b),"0",g if k and d then local a=aC(k,h)or(a._cachedClusters and aB(k,h,a._cachedClusters)or b)if a then l,o=a,e else d=g end end local t=am()local w=aD(q,r,u,m,t,p,e)local z=(a._nextCdExp~=b and c.Epoch()>=a._nextCdExp)local d=(z or not(d and a._dVer==v and a._dMap==h and a._dFac==x and a._dSt==l)or a._cachedClusters==b)if not d and a._lastCanvas==n and w then return end if not d then a._lastCanvas=n for b=1,#a._cachedClusters do local c=a.pins[b]if c then L(c,n,a._cachedClusters[b],q,r,u,m,t,p)end end if a.popover and a.popover:IsShown()and not H(a._activePin)then a.HidePopover()end return end local d,w=a.ComputePins(h,k or g),b if c.Rider and f(c.Rider.GetQuickBookLocations)then for a=1,#d do if d[a].hasQuickRide then w=R(c.Rider.GetQuickBookLocations())break end end end local c=i and i()or v if k and not o and c~=b then local a=aB(k,h,d)if a then l,o=a,e end end if c~=b and(not k or o)then a._dVer,a._dMap,a._dFac,a._dSt=c,h,x,l else a._dVer=b end a._cachedClusters,a._nextCdExp,a._lastCanvas=d,B(),n for a=1,#d do local c,a=d[a],aA(a,n)if a then if a._lastCx~=b and(a._lastCx~=c.x or a._lastCy~=c.y)and(a._hoverGoal~=0 or a._hoverT~=0)then Q(a)end local d=M(c,w)a.cluster,a._offer,a._lastCx,a._lastCy=c,d,c.x,c.y L(a,n,c,q,r,u,m,t,p)local e,f,g=d.isQuick,d.onlyMage,d.mageOnlyUnavail local d=f and(d.magePrice==0 and E or s(d.magePrice))or(g and"Mage"or s(d.price,(e or d.isFree)and S or b))local d=(not e and not f and not g and c.count>1)and("~"..d)or d local g=(e and ae or(f and ag or(c.hasOpen and"|cfffef08a"or af)))..d..K if a._lastPriceTxt~=g then a._lastPriceTxt=g a.priceText:SetText(g)end a._ll=#d aE(a,t,#d)local d=a._hoverT or 0 if d>0 then a._lastGlowMode=b N(a,d)else local b=e and 2 or(f and 3 or(c.hasOpen and 1 or 0))if a._lastGlowMode~=b then a._lastGlowMode=b N(a,0)end end if not a:IsShown()then a:Show()end end end for c=#d+1,#a.pins do local a=a.pins[c]a.cluster,a._offer,a._lastCx,a._lastCy=b Q(a)if a:IsShown()then a:Hide()end end if a.popover and a.popover:IsShown()then local f,b,g,c=a.popover.offer,a._popMeta if f and b and b.x and b.y and(not b.mapID or b.mapID==h)then for d=1,#d do local a=a.pins[d]local d=a and a.cluster if a and d and a:IsShown()then local b,e=(d.x or 0)-b.x,(d.y or 0)-b.y if(b*b+e*e)<=.0001 then local b=a._offer or M(d,w)local d if f.destKey~=""and b.destKey~=""then d=(f.destKey==b.destKey)else d=(j(f.dest,""):lower()==j(b.dest,""):lower())end if d then g,c=a,b break end end end end end local d=c and c.driver and c.driver.key or""local f=c and c.mageDriver and c.mageDriver.key or""if not g or not H(g)or b.isQr~=(c.isQuick==e)or b.onlyMage~=(c.onlyMage==e)or(not b.isQr and not b.onlyMage and b.dKey~=""and d~=b.dKey)or(not b.onlyMage and(c.price or 0)>(b.price or 0))or(b.mKey~=""and(f~=b.mKey or(c.magePrice or 0)>(b.mPrice or 0)))then a.HidePopover()else y(a.popover,g,c,h)end end end local function d()aa=g if p()then a.Refresh()end end local function g()if aa or not p()then return end aa=e c.After(aM,d)end h=function()local b=_G.WorldMapFrame if not b or(a._hooked and a._hookedMap==b)or not f(b.HookScript)then return end a._hooked,a._hookedMap=e,b b:HookScript("OnShow",a.Refresh)b:HookScript(V,a.HideAll)b:HookScript("OnSizeChanged",a.Refresh)local c=hooksecurefunc if f(c)then local function d()a.HidePopover()a.Refresh()end for _,a in ipairs{"OnMapChanged","SetMapID"}do if f(b[a])then c(b,a,d)end end if f(b.OnCanvasScaleChanged)then c(b,aq,a.RescalePins)end for _,d in ipairs{"Maximize","Minimize"}do if f(b[d])then c(b,d,a.Refresh)end end local b=b.ScrollContainer if b then for _,d in ipairs{aq,"SetCanvasScale","ZoomIn","ZoomOut"}do if f(b[d])then c(b,d,a.RescalePins)end end end end a.SyncToggleBtn()end local function d()if a._dVer~=al then a._dVer=b end if aa then return end g()end c.On("DRIVERS_CHANGED",d)c.On("RIDER_CHANGED",function()if c.Rider and c.Rider.active then a.HidePopover()end d()end)c.On("DB_READY",function()h()a.Refresh()end)c.RegisterEvent("PLAYER_LOGIN",h)c.RegisterEvent("PLAYER_REGEN_ENABLED",function()if a._pendCombat then a._pendCombat,a._dVer,a._vW,a._lastCanvas=b a.SyncToggleBtn()if p()then a.Refresh()end end end)c.Every(.5,function()if p()then a.Refresh()end end)
+local _, OS = ...
+
+-- ==== Module Header, Imports & Shared Constants ====
+-- Draws summon-spot pins on the world map, one pooled pin per driver cluster,
+-- plus a single popover for booking and a single on/off toggle button.
+-- Frames are created lazily and never during combat lockdown.
+
+local UITheme = OS.UITheme
+
+local WMP = { pins = {} }
+OS.WorldMapPins = WMP
+
+local floor, min, max = math.floor, math.min, math.max
+local Num, OptNum, Str, IsSecret, FormatMoney = OS.Num, OS.OptNum, OS.Str, OS.IsSecret, OS.FormatMoney
+
+-- Hard cap shared by clustering and the pin pool (OpenSummonMapPin1..64).
+local MAX_PINS = 64
+
+-- Forward declaration: assigned in the pin block, used by the popover and refresh blocks.
+local ComputeOffer
+
+-- ==== Shared Helpers, Combat Lockdown & Strata Guards ====
+
+local function IsFunc(v)
+  return type(v) == "function"
+end
+
+-- Saved value may be a secret or a stale casing; only the three known modes pass.
+local function GetMapIconSize()
+  local raw = OS.db and OS.db.ui and OS.db.ui.mapIconSize
+  if not IsSecret(raw) and (raw == "small" or raw == "logo" or raw == "large") then
+    return raw
+  end
+  raw = Str(raw, ""):lower()
+  return (raw == "small" or raw == "logo") and raw or "large"
+end
+
+-- Pins default to on; only an explicit false turns them off.
+local function IsPinsEnabled()
+  return not (OS.db and OS.db.ui and OS.db.ui.showMapPins == false)
+end
+
+local function CreatePinTex(parent, layer, sublevel, texture, size, relPoint, yOff)
+  local tex = parent:CreateTexture(nil, layer, nil, sublevel)
+  tex:SetTexture(texture)
+  tex:SetSize(size, size)
+  tex:SetPoint("CENTER", parent, relPoint or "CENTER", 0, yOff or 0)
+  return tex
+end
+
+-- Frame-tree changes are blocked in combat; remember to retry on PLAYER_REGEN_ENABLED.
+local function CheckCombatLockdown()
+  if OS.InCombat() then
+    WMP._pendCombat = true
+    return true
+  end
+end
+
+-- Returns nil when already parented, false when blocked, true after a reparent.
+local function EnsureParent(frame, parent, level)
+  if parent and IsFunc(frame.GetParent) and IsFunc(frame.SetParent) and frame:GetParent() ~= parent then
+    if CheckCombatLockdown() or not pcall(frame.SetParent, frame, parent) then
+      return false
+    end
+    frame._st = nil
+    if level and IsFunc(frame.SetFrameLevel) then
+      frame:SetFrameLevel(level)
+    end
+    return true
+  end
+end
+
+-- Follow the map's strata so pins stay visible when the map is maximized.
+local function ResolveMapStrata(mapFrame, isPopover)
+  local ok, strata = pcall(mapFrame and mapFrame.GetFrameStrata, mapFrame)
+  local full, fullDialog, dialog = "FULLSCREEN", "FULLSCREEN_DIALOG", "DIALOG"
+  strata = ok and not IsSecret(strata) and strata
+  local isFull = strata == full or strata == fullDialog
+  return isPopover and (isFull and fullDialog or dialog) or ((isFull or strata == dialog) and strata or "HIGH")
+end
+
+local function SetStrataSafe(frame, strata)
+  if frame and frame._st ~= strata and IsFunc(frame.SetFrameStrata) and not CheckCombatLockdown()
+    and pcall(frame.SetFrameStrata, frame, strata) then
+    frame._st = strata
+  end
+end
+
+local function UpdatePriceBgWidth(pin, mode, len)
+  local isLarge = mode == "large"
+  local width = max(isLarge and 36 or 32, min(isLarge and 68 or 64, len * 6 + (isLarge and 14 or 12)))
+  if pin._lastPw ~= width then
+    pin._lastPw = width
+    pin.priceBg:SetWidth(width)
+  end
+end
+
+local function FiniteNum(v)
+  return type(v) == "number" and OptNum(v) or nil
+end
+
+local function SafeFrameLevel(frame)
+  if not frame or not IsFunc(frame.GetFrameLevel) then
+    return 1
+  end
+  local ok, level = pcall(frame.GetFrameLevel, frame)
+  return ok and Num(level, 1) or 1
+end
+
+local function HasFreeSeat(drv)
+  return drv.seats == nil or Num(drv.seats, 1) > 0
+end
+
+-- Only a stitched OpenMap install supplies its own projection API.
+local function GetOpenMapAPI()
+  local api = _G.OpenMapAPI
+  if type(api) ~= "table" or not IsFunc(api.IsStitched) then
+    return nil
+  end
+  local ok, stitched = pcall(api.IsStitched)
+  return (ok and not IsSecret(stitched) and stitched == true) and api or nil
+end
+
+-- ==== Coordinate Projection & Pin Clustering (Block 1) ====
+
+local OpenMapViewSig, OpenMapPinSig
+
+do
+  -- Both caches are capped at 512 entries and reset wholesale when full.
+  local mapPosCache, mapPosCount = {}, 0
+  local openWorldCache, openWorldCount = {}, 0
+  local cachedOpenMapApi, cachedWorldFromMap
+
+  local function CacheMapPos(dstMap, srcMap, key, value)
+    if mapPosCount >= 512 then
+      mapPosCache, mapPosCount = {}, 0
+    end
+    local bySrc = mapPosCache[dstMap]
+    if not bySrc then
+      bySrc = {}
+      mapPosCache[dstMap] = bySrc
+    end
+    local byKey = bySrc[srcMap]
+    if not byKey then
+      byKey = {}
+      bySrc[srcMap] = byKey
+    end
+    byKey[key], mapPosCount = value, mapPosCount + 1
+  end
+
+  -- Cached OpenMap map-to-world lookup; a false entry remembers a failed lookup.
+  local function OpenMapWorldFromMap(api, mapID, x, y)
+    if not IsFunc(api.WorldFromMap) then
+      return nil, nil
+    end
+    if cachedOpenMapApi ~= api or cachedWorldFromMap ~= api.WorldFromMap then
+      openWorldCache, openWorldCount, cachedOpenMapApi, cachedWorldFromMap = {}, 0, api, api.WorldFromMap
+    end
+    local key = (mapID * 1001 + floor(x * 1000 + 0.5)) * 1001 + floor(y * 1000 + 0.5)
+    local hit = openWorldCache[key]
+    if hit ~= nil then
+      return hit and hit[1] or nil, hit and hit[2] or nil
+    end
+    local ok, wx, wy = pcall(api.WorldFromMap, mapID, x, y)
+    if not ok or IsSecret(wx) or IsSecret(wy) then
+      return nil, nil
+    end
+    wx, wy = FiniteNum(wx), FiniteNum(wy)
+    if openWorldCount >= 512 then
+      openWorldCache, openWorldCount = {}, 0
+    end
+    openWorldCount = openWorldCount + 1
+    if wx and wy then
+      openWorldCache[key] = { wx, wy }
+      return wx, wy
+    end
+    openWorldCache[key] = false
+    return nil, nil
+  end
+
+  -- Projects a point through OpenMap and rounds it to 1/10000 for cache signatures.
+  local function QuantizedOpenMapPos(api, mapID, x, y, targetMap)
+    local wx, wy = OpenMapWorldFromMap(api, mapID, x, y)
+    if wx == nil then
+      wx, wy = x, y
+    end
+    local ok, mx, my = pcall(api.MapFromWorld, targetMap or mapID, wx, wy)
+    if ok then
+      mx, my = FiniteNum(mx), FiniteNum(my)
+      if mx and my then
+        return floor(mx * 10000 + 0.5), floor(my * 10000 + 0.5)
+      end
+    end
+    return nil, nil
+  end
+
+  -- Signature of the current OpenMap view, so a pan or zoom invalidates cached clusters.
+  OpenMapViewSig = function(api, mapID)
+    if not IsFunc(api.MapFromWorld) then
+      return nil
+    end
+    local x1, y1 = QuantizedOpenMapPos(api, mapID, 0.25, 0.25, mapID)
+    if x1 == nil then
+      return nil
+    end
+    local x2, y2 = QuantizedOpenMapPos(api, mapID, 0.75, 0.75, mapID)
+    if x2 == nil then
+      return nil
+    end
+    return "1:" .. x1 .. "," .. y1 .. "," .. x2 .. "," .. y2
+  end
+
+  -- Fallback signature built from the first projected driver position.
+  OpenMapPinSig = function(api, mapID, clusters)
+    local drv = clusters[1] and clusters[1].drivers and clusters[1].drivers[1]
+    if not drv then
+      return nil
+    end
+    local px, py = QuantizedOpenMapPos(api, floor(Num(drv.mapID, 0)), Num(drv.x, 0), Num(drv.y, 0), mapID)
+    return px and ("1:p" .. px .. "," .. py) or nil
+  end
+
+  -- Projects a driver position from its own map onto the shown map.
+  -- Returns nil, nil when the point is invalid, off-map, or cannot be converted.
+  local function ProjectCoords(srcMap, x, y, dstMap, openApi)
+    if srcMap <= 0 then
+      return nil, nil
+    end
+    x, y = FiniteNum(x), FiniteNum(y)
+    if not x or not y or x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then
+      return nil, nil
+    end
+    -- Stitched OpenMap maps use their own projection and allow a small overscan.
+    if openApi and IsFunc(openApi.WorldFromMap) and IsFunc(openApi.MapFromWorld) then
+      local wx, wy = OpenMapWorldFromMap(openApi, srcMap, x, y)
+      if wx ~= nil then
+        local ok, mx, my = pcall(openApi.MapFromWorld, dstMap, wx, wy)
+        mx, my = ok and FiniteNum(mx) or nil, ok and FiniteNum(my) or nil
+        if mx and my and mx >= -0.05 and mx <= 1.05 and my >= -0.05 and my <= 1.05 and not (mx == 0 and my == 0) then
+          return mx, my
+        end
+      end
+      return nil, nil
+    end
+    if srcMap == dstMap then
+      return x, y
+    end
+    local key = floor(x * 1000 + 0.5) * 1001 + floor(y * 1000 + 0.5)
+    local bySrc = mapPosCache[dstMap]
+    local byKey = bySrc and bySrc[srcMap]
+    local hit = byKey and byKey[key]
+    if hit ~= nil then
+      return hit and hit[1] or nil, hit and hit[2] or nil
+    end
+    if type(C_Map) ~= "table" or not IsFunc(C_Map.GetWorldPosFromMapPos) or not IsFunc(C_Map.GetMapPosFromWorldPos) then
+      return nil, nil
+    end
+    local ok, continentID, worldPos = pcall(C_Map.GetWorldPosFromMapPos, srcMap, UITheme.Vec2(x, y))
+    if not ok or IsSecret(continentID) or IsSecret(worldPos) then
+      return nil, nil
+    end
+    if not continentID or not worldPos then
+      CacheMapPos(dstMap, srcMap, key, false)
+      return nil, nil
+    end
+    local ok2, _, mapPos = pcall(C_Map.GetMapPosFromWorldPos, continentID, worldPos, dstMap)
+    if not ok2 or IsSecret(mapPos) then
+      return nil, nil
+    end
+    if type(mapPos) ~= "table" or not IsFunc(mapPos.GetXY) then
+      CacheMapPos(dstMap, srcMap, key, false)
+      return nil, nil
+    end
+    local ok3, mx, my = pcall(mapPos.GetXY, mapPos)
+    if not ok3 or IsSecret(mx) or IsSecret(my) then
+      return nil, nil
+    end
+    mx, my = FiniteNum(mx), FiniteNum(my)
+    if not mx or not my or mx < 0 or mx > 1 or my < 0 or my > 1 or (mx == 0 and my == 0) then
+      CacheMapPos(dstMap, srcMap, key, false)
+      return nil, nil
+    end
+    CacheMapPos(dstMap, srcMap, key, { mx, my })
+    return mx, my
+  end
+
+  -- Groups every known driver into clusters within 0.025 map units on the target map.
+  -- Passing false as the API disables OpenMap; passing nil looks it up.
+  function WMP.ComputePins(targetMapID, openApiArg)
+    local mapID = floor(Num(targetMapID, 0))
+    if mapID <= 0 or not OS.AdapterHost or not OS.AdapterHost.GetDrivers then
+      return {}
+    end
+    OS.EnsureDB()
+    if not IsPinsEnabled() then
+      return {}
+    end
+    local openApi = (openApiArg == nil) and GetOpenMapAPI() or (openApiArg or nil)
+    local drivers = OS.AdapterHost.GetDrivers("", false)
+    local clusters, radiusSq = {}, 0.025 * 0.025
+    for i = 1, #drivers do
+      local drv = drivers[i]
+      local px, py = ProjectCoords(floor(Num(drv.mapID, 0)), Num(drv.x, 0), Num(drv.y, 0), mapID, openApi)
+      if px and py then
+        local cluster
+        for c = 1, #clusters do
+          local cand = clusters[c]
+          local dx, dy = cand.x - px, cand.y - py
+          if (dx * dx + dy * dy) <= radiusSq then
+            cluster = cand
+            break
+          end
+        end
+        if not cluster then
+          if #clusters < MAX_PINS then
+            local dest = Str(drv.dest, "")
+            local destKey = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(dest))
+            cluster = {
+              x = px, y = py, dest = dest, destKey = destKey, minPrice = 0,
+              _hasS = false, _sOpen = false, _cOpen = false, _sMin = 0, _cMin = 0, _anyMin = 0,
+              count = 0, hasQuickRide = false, hasOpen = false, drivers = {},
+            }
+            clusters[#clusters + 1] = cluster
+          end
+        end
+        if cluster then
+          cluster.count = cluster.count + 1
+          cluster.drivers[#cluster.drivers + 1] = drv
+          local isOpen, price = (drv.state == "open" and HasFreeSeat(drv)), floor(Num(drv.price, 0))
+          if price > 0 and (cluster._anyMin == 0 or price < cluster._anyMin) then
+            cluster._anyMin = price
+          end
+          -- Structured (addon) drivers outrank chat-only sightings for price and open state.
+          if not drv.readOnly then
+            cluster._hasS = true
+            if isOpen then
+              cluster._sOpen = true
+              if price > 0 and (cluster._sMin == 0 or price < cluster._sMin) then
+                cluster._sMin = price
+              end
+              if drv.quickRide == true and Num(drv.queue, 0) == 0 then
+                cluster.hasQuickRide = true
+              end
+            end
+          elseif isOpen then
+            cluster._cOpen = true
+            if price > 0 and (cluster._cMin == 0 or price < cluster._cMin) then
+              cluster._cMin = price
+            end
+          end
+          if cluster.dest == "" and drv.dest then
+            cluster.dest = Str(drv.dest, "")
+            cluster.destKey = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(cluster.dest))
+          end
+        end
+      end
+    end
+    for i = 1, #clusters do
+      local cluster = clusters[i]
+      if cluster._hasS then
+        cluster.hasOpen = cluster._sOpen
+      else
+        cluster.hasOpen = cluster._cOpen
+      end
+      local bestMin = cluster._hasS and cluster._sMin or cluster._cMin
+      cluster.minPrice = (bestMin > 0) and bestMin or cluster._anyMin
+      cluster._hasS, cluster._sOpen, cluster._cOpen, cluster._sMin, cluster._cMin, cluster._anyMin = nil, nil, nil, nil, nil, nil
+    end
+    return clusters
+  end
+end
+
+-- ==== Pin Pool, Hover Animation & Offer Selection (Block 2) ====
+
+local TintPin, ResetPinHover, ApplyPinModeAndFlip, GetOrCreatePin, BuildQrByDest
+
+do
+  local EMPTY_DRIVERS = {}
+
+  -- { pinW, pinH, dropSize, iconSize, glowSize, offsetY, priceBgH }; dropSize 0 = ring-only logo.
+  local PIN_MODES = {
+    large = { 40, 54, 54, 26, 44, 18, 15 },
+    small = { 30, 40, 40, 20, 32, 13, 14 },
+    logo = { 30, 30, 0, 24, 40, 0, 14 },
+  }
+
+  -- Bridge adapters that advertise a zero price are genuinely free rides.
+  local function IsFreeAdapter(drv)
+    return drv and (drv.adapterId == "sumunion" or drv.adapterId == "wyft") and floor(Num(drv.price, 0)) == 0
+  end
+
+  local function IsQuickRideEligible(drv)
+    return drv.quickRide == true and not drv.readOnly and drv.state == "open" and HasFreeSeat(drv) and Num(drv.queue, 0) == 0
+  end
+
+  -- Colors the pin by offer type (gold Quick Ride, blue MageSS-only, purple open, grey idle);
+  -- t is the 0..1 hover ramp.
+  TintPin = function(pin, t)
+    local cluster, offer = pin.cluster, pin._offer
+    local isQuick
+    if offer ~= nil then
+      isQuick = offer.isQuick
+    else
+      isQuick = cluster and cluster.hasQuickRide
+    end
+    local onlyMage = offer ~= nil and offer.onlyMage
+    local r, g, b
+    if isQuick then
+      r, g, b = 0.984 + t * 0.016, 0.749 + t * 0.151, 0.141 + t * 0.279
+    elseif onlyMage then
+      r, g, b = 0.22 + t * 0.18, 0.68 + t * 0.2, 0.96 + t * 0.04
+    elseif cluster and cluster.hasOpen then
+      r, g, b = 0.58 + t * 0.2, 0.3 + t * 0.24, 0.94 + t * 0.06
+    else
+      r, g, b = 0.46 + t * 0.22, 0.46 + t * 0.22, 0.54 + t * 0.24
+    end
+    if pin.drop and pin.drop.SetVertexColor then
+      pin.drop:SetVertexColor(r, g, b, 1)
+    end
+    if pin.ring and pin.ring.SetVertexColor then
+      pin.ring:SetVertexColor(r, g, b, 1)
+    end
+    if pin.glow and pin.glow.SetVertexColor then
+      if isQuick then
+        pin.glow:SetVertexColor(0.984, 0.749, 0.141, 0.22 + t * 0.56)
+      elseif onlyMage then
+        pin.glow:SetVertexColor(0.22, 0.74, 0.98, 0.18 + t * 0.56)
+      elseif cluster and cluster.hasOpen then
+        pin.glow:SetVertexColor(0.76, 0.44, 1, 0.14 + t * 0.56)
+      else
+        pin.glow:SetVertexColor(0.58, 0.56, 0.72, 0.08 + t * 0.36)
+      end
+    end
+    if pin.icon and pin.icon.SetVertexColor then
+      if cluster and cluster.hasOpen then
+        pin.icon:SetVertexColor(1, 1, 1, 1)
+      else
+        local grey = 0.62 + t * 0.25
+        pin.icon:SetVertexColor(grey, grey, grey + 0.06, 1)
+      end
+    end
+    local pill = pin.priceBg
+    if isQuick then
+      UITheme.SetBorderColor(pill, 0.984, 0.749, 0.141)
+    elseif onlyMage then
+      UITheme.SetBorderColor(pill, 0.22, 0.74, 0.98)
+    elseif t > 0.05 then
+      UITheme.SetBorderColor(pill, 1, 0.86, 0.35)
+    else
+      UITheme.SetBorderColor(pill, 0.95, 0.78, 0.25, 0.95)
+    end
+    pin._hoverLevel = t
+  end
+
+  -- Ramps the hover level over 0.12s, then detaches itself.
+  local function OnPinUpdate(pin, elapsed)
+    local step = ((type(elapsed) == "number" and elapsed > 0 and elapsed < 0.25) and elapsed or 0.016) / 0.12
+    if pin._hoverGoal > pin._hoverT then
+      pin._hoverT = min(1, pin._hoverT + step)
+    elseif pin._hoverGoal < pin._hoverT then
+      pin._hoverT = max(0, pin._hoverT - step)
+    end
+    TintPin(pin, pin._hoverT)
+    if pin._hoverT == pin._hoverGoal then
+      pin:SetScript("OnUpdate", nil)
+    end
+  end
+
+  local function OnPinClick(pin)
+    if pin.cluster then
+      WMP.ShowPopover(pin)
+    end
+  end
+
+  -- Tooltip lists up to 6 drivers; the Free label mirrors the rider's own free-ride cooldown.
+  local function OnPinEnter(pin)
+    pin._hoverGoal = 1
+    if pin.SetScript then
+      pin:SetScript("OnUpdate", OnPinUpdate)
+    end
+    local cluster, tip = pin.cluster, _G.GameTooltip
+    if not cluster or not tip then
+      return
+    end
+    local offer = pin._offer or ComputeOffer(cluster)
+    local title = (offer and offer.dest ~= "" and offer.dest) or (cluster.dest ~= "" and cluster.dest) or "Summon Spot"
+    tip:SetOwner(pin, "ANCHOR_TOP")
+    tip:AddLine(title .. " (" .. cluster.count .. ")", 0.753, 0.518, 0.988)
+    if offer and offer.isQuick then
+      tip:AddLine("Quick Ride · " .. FormatMoney(offer.price, "Free"), 0.984, 0.749, 0.141)
+    end
+    if offer and offer.mageDriver ~= nil then
+      tip:AddLine("MageSS · " .. (offer.magePrice == 0 and "FREE" or FormatMoney(offer.magePrice)), 0.36, 0.78, 1)
+    end
+    local now = OS.Epoch()
+    local freeCd = OS.db and OS.db.rider and OS.db.rider.freeCooldown
+    local myKey = OS.Key(OS.PlayerName())
+    for i = 1, min(6, #cluster.drivers) do
+      local drv = cluster.drivers[i]
+      local seatsTxt = (drv.seats ~= nil and not IsSecret(drv.seats)) and (" · " .. tostring(drv.seats) .. " seats") or ""
+      local drvDest = Str(drv.dest, "")
+      local destTxt = drvDest ~= "" and (" · " .. drvDest) or ""
+      local mageOnly = (drv.warlockOpen == false)
+      local cdUntil = (freeCd and (freeCd[drv.key] or (OS.AltRealmlessKey and freeCd[OS.AltRealmlessKey(drv.key)]))) or 0
+      local freeLabel = (not mageOnly and (IsFreeAdapter(drv) or (IsQuickRideEligible(drv) and (myKey == "" or drv.key ~= myKey) and cdUntil <= now))) and "Free" or nil
+      local magePrice = (mageOnly and drv.mageScroll == true) and max(0, floor(Num(drv.magePrice, 0))) or nil
+      local priceTxt = mageOnly and (magePrice ~= nil and (magePrice == 0 and "FREE" or FormatMoney(magePrice)) or "Mage") or FormatMoney(drv.price, freeLabel)
+      local tag = drv.readOnly and " [Chat]" or ((mageOnly and drv.mageScroll == true) and " [MageSS]" or "")
+      tip:AddLine(Str(drv.name, "?") .. destTxt .. " · " .. priceTxt .. " · " .. Str(drv.state, "?") .. seatsTxt .. tag, 0.9, 0.92, 0.98)
+    end
+    if #cluster.drivers > 6 then
+      tip:AddLine("+" .. (#cluster.drivers - 6) .. " more", 0.65, 0.7, 0.8)
+    end
+    tip:AddLine("Click to request summon or browse", 0.659, 0.333, 0.969)
+    tip:Show()
+  end
+
+  local function OnPinLeave(pin)
+    pin._hoverGoal = 0
+    if pin.SetScript then
+      pin:SetScript("OnUpdate", OnPinUpdate)
+    end
+    if _G.GameTooltip then
+      _G.GameTooltip:Hide()
+    end
+  end
+
+  -- Snaps the pin back to its resting tint; also used as the OnHide script.
+  ResetPinHover = function(pin)
+    pin._lastGlowMode = nil
+    UITheme.OwnedTip(pin)
+    if pin._hoverGoal ~= 0 or pin._hoverT ~= 0 or pin._hoverLevel ~= 0 then
+      pin._hoverGoal, pin._hoverT = 0, 0
+      if pin.SetScript then
+        pin:SetScript("OnUpdate", nil)
+      end
+      TintPin(pin, 0)
+    end
+  end
+
+  -- Resizes for the icon mode, and flips the drop below its anchor for spots near the top edge.
+  ApplyPinModeAndFlip = function(pin, flip, mode)
+    local spec = PIN_MODES[mode] or PIN_MODES.large
+    if pin._md ~= mode then
+      pin._md, pin._lastFlip, pin._lastGlowMode = mode, nil, nil
+      pin:SetSize(spec[1], spec[2])
+      pin.icon:SetSize(spec[4], spec[4])
+      pin.glow:SetSize(spec[5], spec[5])
+      pin.priceBg:SetHeight(spec[7])
+      if spec[3] > 0 then
+        pin.drop:SetSize(spec[3], spec[3])
+        pin.drop:Show()
+        pin.ring:Hide()
+      else
+        pin.drop:Hide()
+        pin.ring:SetSize(spec[1], spec[1])
+        pin.ring:Show()
+      end
+      if pin._ll then
+        UpdatePriceBgWidth(pin, mode, pin._ll)
+      end
+      TintPin(pin, pin._hoverT or 0)
+    end
+    if pin._lastFlip == flip then
+      return
+    end
+    pin._lastFlip = flip
+    if spec[3] > 0 and pin.drop.SetTexCoord then
+      pin.drop:SetTexCoord(0, 1, flip and 1 or 0, flip and 0 or 1)
+    end
+    local relPoint, yOff = spec[3] == 0 and "CENTER" or (flip and "BOTTOM" or "TOP"), spec[3] == 0 and 0 or (flip and spec[6] or -spec[6])
+    UITheme.Repoint(pin.icon, "CENTER", pin, relPoint, 0, yOff)
+    UITheme.Repoint(pin.glow, "CENTER", pin, relPoint, 0, yOff)
+    UITheme.Repoint(pin.priceBg, flip and "TOP" or "BOTTOM", pin, flip and "BOTTOM" or "TOP", 0, flip and -1 or 1)
+  end
+
+  -- Pins are pooled by index and reused across refreshes; the price pill is painted once here.
+  GetOrCreatePin = function(idx, canvas)
+    if idx > MAX_PINS then
+      return nil
+    end
+    local createFrame = CreateFrame
+    local pin = WMP.pins[idx]
+    if pin or not IsFunc(createFrame) then
+      return pin
+    end
+    if CheckCombatLockdown() then
+      return nil
+    end
+    local theme = UITheme
+    pin = createFrame("Button", "OpenSummonMapPin" .. idx, canvas)
+    pin:SetSize(40, 54)
+    SetStrataSafe(pin, ResolveMapStrata(_G.WorldMapFrame))
+    if canvas.GetFrameLevel and pin.SetFrameLevel then
+      pin:SetFrameLevel(max(2600, SafeFrameLevel(canvas) + 300))
+    end
+    pin:RegisterForClicks("LeftButtonUp")
+    local glow = CreatePinTex(pin, "BACKGROUND", -1, "Interface\\Cooldown\\star4", 44, "TOP", -18)
+    if glow.SetBlendMode then
+      glow:SetBlendMode("ADD")
+    end
+    if glow.SetVertexColor then
+      glow:SetVertexColor(0.68, 0.36, 1, 0.14)
+    end
+    local drop = CreatePinTex(pin, "ARTWORK", 0, theme.ASSETS.pin_drop, 54)
+    local icon = CreatePinTex(pin, "ARTWORK", 2, theme.ASSETS.logo64, 26, "TOP", -18)
+    local ring = CreatePinTex(pin, "ARTWORK", 3, theme.WOW.goldRing, 30)
+    ring:Hide()
+    local shadow = pin:CreateTexture(nil, "BACKGROUND", nil, -2)
+    theme.SetSolid(shadow, { 0.02, 0.02, 0.05, 0.8 })
+    local pill = createFrame("Frame", nil, pin, "BackdropTemplate")
+    pill:SetSize(46, 15)
+    pill:SetPoint("BOTTOM", pin, "TOP", 0, 1)
+    theme.PaintBackdrop(pill, { 0.067, 0.078, 0.125, 0.96 }, { 0.95, 0.78, 0.25, 0.95 }, "pill")
+    shadow:SetPoint("TOPLEFT", pill, "TOPLEFT", 1, -1)
+    shadow:SetPoint("BOTTOMRIGHT", pill, "BOTTOMRIGHT", 1, -2)
+    local priceText = pill:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    priceText:SetPoint("CENTER", 0, 0)
+    pin.glow, pin.drop, pin.icon, pin.ring, pin.priceBg, pin.priceText, pin.priceShadow = glow, drop, icon, ring, pill, priceText, shadow
+    pin._hoverGoal, pin._hoverT, pin._hoverLevel, pin._lastFlip, pin._md = 0, 0, 0, false, "large"
+    pin:SetScript("OnClick", OnPinClick)
+    pin:SetScript("OnEnter", OnPinEnter)
+    pin:SetScript("OnLeave", OnPinLeave)
+    pin:SetScript("OnHide", ResetPinHover)
+    WMP.pins[idx] = pin
+    return pin
+  end
+
+  -- Indexes bookable Quick Ride locations by destination key.
+  BuildQrByDest = function(locs)
+    if type(locs) ~= "table" then
+      return nil
+    end
+    local byKey = {}
+    for i = 1, #locs do
+      local loc = locs[i]
+      if loc.qrAvailable and loc.key and loc.key ~= "" then
+        byKey[loc.key] = loc
+      end
+    end
+    return byKey
+  end
+
+  -- Fairness: fully penalized locations lose to any unpenalized one, then the cheaper price wins.
+  local function BestQrOffer(loc, best, bestPen, bestPrice)
+    if not loc then
+      return best, bestPen, bestPrice
+    end
+    local pen, price = loc.allPenalized == true, max(0, floor(Num(loc.qrPrice, 0)))
+    if not best or (bestPen and not pen) or (bestPen == pen and price < bestPrice) then
+      return loc, pen, price
+    end
+    return best, bestPen, bestPrice
+  end
+
+  local function FindBestQuickRide(cluster, qrByDest)
+    if not cluster or not cluster.hasQuickRide or type(qrByDest) ~= "table" then
+      return nil
+    end
+    local best, bestPen, bestPrice, drivers = nil, true, 0, cluster.drivers
+    if drivers then
+      for i = 1, #drivers do
+        local drv = drivers[i]
+        if IsQuickRideEligible(drv) then
+          local key = (drv.destKey and drv.destKey ~= "") and drv.destKey or select(2, OS.Places.Normalize(Str(drv.dest, "")))
+          if key ~= "" then
+            best, bestPen, bestPrice = BestQrOffer(qrByDest[key], best, bestPen, bestPrice)
+          end
+        end
+      end
+    end
+    if not best then
+      local key = (cluster.destKey and cluster.destKey ~= "") and cluster.destKey or select(2, OS.Places.Normalize(Str(cluster.dest, "")))
+      if key ~= "" then
+        best = qrByDest[key]
+      end
+    end
+    return best
+  end
+
+  -- True while the rider has let this driver down recently (see OS.FairSort).
+  local function IsLetDownDriver(drv, now)
+    local letDown = OS.db and OS.db.rider and OS.db.rider.letDown
+    if not letDown or not drv or not drv.key then
+      return false
+    end
+    local isActive = OS.FairSort and OS.FairSort.IsLetDownActive
+    if not IsFunc(isActive) then
+      return false
+    end
+    local altKey = OS.AltRealmlessKey and OS.AltRealmlessKey(drv.key) or nil
+    return not not isActive(letDown[drv.key] or (altKey and letDown[altKey]), now)
+  end
+
+  -- Picks what a click on this cluster books: a Quick Ride, the best open driver,
+  -- a busy or chat driver, or a MageSS-only fallback. Cheapest unpenalized wins at each step.
+  ComputeOffer = function(cluster, qrByDest)
+    local clusterDest = Str(cluster.dest, "")
+    local clusterKey = (cluster.destKey and cluster.destKey ~= "") and cluster.destKey or nil
+    local normName = ""
+    if not clusterKey or clusterDest == "" then
+      normName, clusterKey = OS.Places.Normalize(clusterDest)
+    end
+    local drivers, now = cluster.drivers or EMPTY_DRIVERS, OS.Epoch()
+    local mage, magePrice, mageCount, magePen, best, bestPrice, bestPaid, bestPen, busy, chat = nil, nil, 0, true, nil, 0, false, true
+    for i = 1, #drivers do
+      local drv = drivers[i]
+      local hasSeat = HasFreeSeat(drv)
+      if not drv.readOnly then
+        local letDown
+        if drv.mageScroll == true and drv.state == "open" and hasSeat then
+          mageCount = mageCount + 1
+          letDown = IsLetDownDriver(drv, now)
+          local price = max(0, floor(Num(drv.magePrice, 0)))
+          if not mage or (magePen and not letDown) or (magePen == letDown and (price < magePrice or (price == magePrice and Num(drv.queue, 0) < Num(mage.queue, 0)))) then
+            mage, magePrice, magePen = drv, price, letDown
+          end
+        end
+        if drv.warlockOpen ~= false then
+          if drv.state == "open" and hasSeat then
+            if letDown == nil then
+              letDown = IsLetDownDriver(drv, now)
+            end
+            local price = max(0, floor(Num(drv.price, 0)))
+            if price > 0 or IsFreeAdapter(drv) then
+              if not bestPaid or (bestPen and not letDown) or (bestPen == letDown and price < bestPrice) then
+                best, bestPrice, bestPaid, bestPen = drv, price, true, letDown
+              end
+            elseif not best or (not bestPaid and bestPen and not letDown) then
+              best, bestPrice, bestPen = drv, 0, letDown
+            end
+          elseif not busy and (drv.state == "busy" or (drv.state == "open" and not hasSeat)) then
+            busy = drv
+          end
+        end
+      elseif not chat then
+        chat = drv
+      end
+    end
+    local qrLoc
+    if cluster.hasQuickRide and OS.Rider and IsFunc(OS.Rider.GetQuickBookLocations) then
+      qrLoc = FindBestQuickRide(cluster, qrByDest or BuildQrByDest(OS.Rider.GetQuickBookLocations()))
+    end
+    if qrLoc then
+      local qrPrice, qrPen = max(0, floor(Num(qrLoc.qrPrice, 0))), qrLoc.allPenalized == true
+      if not best or not bestPaid or (bestPen and not qrPen) or (bestPen == qrPen and qrPrice <= bestPrice) then
+        return {
+          isQuick = true, isFree = false, dest = qrLoc.name, destKey = qrLoc.key, price = qrPrice,
+          qrCount = qrLoc.qrCount, count = cluster.count,
+          driver = (qrLoc.qrDrivers and qrLoc.qrDrivers[1]) or drivers[1],
+          canBook = true, isChat = false, mageDriver = mage, magePrice = magePrice, mageCount = mageCount,
+          onlyMage = false, mageOnlyUnavail = false,
+        }
+      end
+    end
+    local primary = best or busy or chat or drivers[1] or nil
+    local canBook = (primary ~= nil and not primary.readOnly and primary.warlockOpen ~= false and (primary.state == "open" or primary.state == "busy"))
+    local isChat = (primary ~= nil and primary.readOnly == true)
+    local isFree = not not (canBook and IsFreeAdapter(primary))
+    local onlyMage = (mage ~= nil and not canBook and not isChat)
+    local mageOnlyUnavail = (not onlyMage and not canBook and not isChat and primary ~= nil and primary.warlockOpen == false)
+    local shown = onlyMage and mage or primary
+    local destName = shown and Str(shown.dest, "") or ""
+    destName = destName ~= "" and destName or ((clusterDest ~= "" and clusterDest) or (normName ~= "" and normName) or "Summon")
+    local destKey = (shown and shown.destKey and shown.destKey ~= "") and shown.destKey or clusterKey
+    if not destKey or destKey == "" then
+      destKey = select(2, OS.Places.Normalize(destName))
+    end
+    return {
+      isQuick = false, isFree = isFree, dest = destName, destKey = destKey,
+      price = mageOnlyUnavail and 0 or ((canBook and bestPaid) and bestPrice or ((primary and Num(primary.price, 0)) or cluster.minPrice or 0)),
+      driver = primary, count = cluster.count or 1, canBook = canBook, isChat = isChat,
+      mageDriver = mage, magePrice = magePrice, mageCount = mageCount,
+      onlyMage = onlyMage, mageOnlyUnavail = mageOnlyUnavail,
+    }
+  end
+end
+
+-- ==== World Map Popover Singleton (Block 3) ====
+
+local UpdatePopover
+
+do
+  local DEFAULT_DIVIDER_COLOR = { 0.62, 0.52, 0.3, 0.9 }
+  local GOLD_DIVIDER_COLOR = { 0.984, 0.749, 0.141, 0.3 }
+  -- Reused snapshot of the shown offer; Refresh compares it to decide keep or close.
+  local popMeta = {}
+
+  -- Builds OpenSummonMapPopover with its request, MageSS, browse and close buttons.
+  -- All backdrops come from UITheme at build time and never change afterwards.
+  local function EnsurePopover()
+    local createFrame = CreateFrame
+    local pop = WMP.popover
+    if pop or not IsFunc(createFrame) then
+      return pop
+    end
+    local theme = UITheme
+    pop = createFrame("Frame", "OpenSummonMapPopover", _G.WorldMapFrame or UIParent, "BackdropTemplate")
+    pop:SetSize(308, 192)
+    SetStrataSafe(pop, ResolveMapStrata(_G.WorldMapFrame, true))
+    pop:SetFrameLevel(9100)
+    pop:EnableMouse(true)
+    if pop.SetClampedToScreen then
+      pop:SetClampedToScreen(true)
+    end
+    theme.ApplyWindowChrome(pop, { compact = true })
+
+    local closeBtn = createFrame("Button", nil, pop, "BackdropTemplate")
+    closeBtn:SetSize(20, 20)
+    closeBtn:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -30, -16)
+    theme.ApplyButtonStyle(closeBtn, "danger")
+    closeBtn.text = closeBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    closeBtn.text:SetPoint("CENTER", 0, 0)
+    closeBtn.text:SetText("X")
+    closeBtn:SetScript("OnClick", function()
+      WMP.HidePopover()
+    end)
+    pop.closeBtn = closeBtn
+
+    pop.priceTxt = pop:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    pop.priceTxt:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -56, -18)
+    local function MakeLine(font, y, relFrame, relPoint, x2, y2)
+      local line = pop:CreateFontString(nil, "OVERLAY", font)
+      line:SetPoint("TOPLEFT", pop, "TOPLEFT", 28, y)
+      line:SetPoint("TOPRIGHT", relFrame, relPoint, x2, y2)
+      if line.SetJustifyH then
+        line:SetJustifyH("LEFT")
+      end
+      if line.SetWordWrap then
+        line:SetWordWrap(false)
+      end
+      return line
+    end
+    pop.titleTxt, pop.badgeTxt = MakeLine("GameFontNormal", -16, pop.priceTxt, "TOPLEFT", -6, 0), MakeLine("GameFontHighlightSmall", -36, pop, "TOPRIGHT", -28, -36)
+
+    local divider = pop:CreateTexture(nil, "BORDER", nil, 1)
+    theme.SetSolid(divider, theme.PALETTE.divider)
+    divider:SetPoint("TOPLEFT", pop, "TOPLEFT", 22, -56)
+    divider:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -22, -56)
+    divider:SetHeight(1)
+    pop.divider = divider
+
+    local reqBtn = createFrame("Button", "OpenSummonMapReqBtn", pop)
+    reqBtn:SetSize(264, 52)
+    reqBtn:SetPoint("TOP", pop, "TOP", 0, -68)
+    reqBtn.text = reqBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    theme.ApplySummonButton(reqBtn)
+    reqBtn:SetScript("OnClick", function(btn)
+      if btn._osDimmed then
+        return
+      end
+      local offer = pop.offer
+      if not offer then
+        WMP.HidePopover()
+        return
+      end
+      if offer.isQuick then
+        OS.Rider.QuickRideLocation(offer.destKey, offer.price)
+        WMP.HidePopover()
+      elseif offer.canBook and offer.driver then
+        local ok, err = OS.Rider.BookDriver(offer.driver)
+        if not ok and (err == "send_failed" or err == "paused" or err == "invalid") then
+          OS.Print("Book failed: " .. Str(err, "error"))
+        end
+        WMP.HidePopover()
+      elseif offer.isChat and offer.driver then
+        local chat = OS.AdapterHost and OS.AdapterHost.Get("chat")
+        if chat and chat.OpenWhisper then
+          chat.OpenWhisper(offer.driver.name, offer.driver.dest)
+        end
+        WMP.HidePopover()
+      end
+    end)
+    pop.reqBtn = reqBtn
+
+    local mageBtn = createFrame("Button", "OpenSummonMapMageBtn", pop, "BackdropTemplate")
+    mageBtn:SetSize(264, 30)
+    mageBtn:SetPoint("TOP", reqBtn, "BOTTOM", 0, -8)
+    mageBtn.text = mageBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    mageBtn.text:SetPoint("CENTER", 0, 0)
+    mageBtn.text:SetText("Request MageSS")
+    mageBtn:SetScript("OnEnter", function(btn)
+      local tip, offer = _G.GameTooltip, pop.offer
+      if not tip or not offer or not offer.mageDriver then
+        return
+      end
+      local mage = offer.mageDriver
+      local priceTxt = offer.magePrice == 0 and "FREE" or FormatMoney(offer.magePrice)
+      tip:SetOwner(btn, "ANCHOR_TOP")
+      tip:AddLine("MageSS (Mage Scroll Service)", 0.36, 0.78, 1)
+      tip:AddLine("Driver: " .. Str(mage.name, "?") .. " · " .. priceTxt, 0.9, 0.92, 0.98)
+      if IsFunc(OS.CanUseMageScroll) then
+        local ready, reason, cdLeft = OS.CanUseMageScroll()
+        if ready then
+          tip:AddLine("Ready — click to request MageSS teleport", 0.3, 0.88, 0.45)
+        elseif reason == "not_mage" then
+          tip:AddLine("Requires Mage class", 0.95, 0.4, 0.4)
+        elseif reason == "not_resting" then
+          tip:AddLine("Must be Resting in a city/inn", 0.98, 0.75, 0.25)
+        elseif reason == "no_scroll" then
+          tip:AddLine("Need Scroll of Liminal Passage", 0.98, 0.75, 0.25)
+        elseif reason == "scroll_cd" then
+          tip:AddLine("Scroll on cooldown (" .. floor(Num(cdLeft, 0)) .. "s)", 0.98, 0.75, 0.25)
+        else
+          tip:AddLine("Unavailable right now", 0.95, 0.4, 0.4)
+        end
+      end
+      tip:Show()
+    end)
+    mageBtn:SetScript("OnLeave", theme.OwnedTip)
+    mageBtn:SetScript("OnHide", theme.OwnedTip)
+    theme.ApplyButtonStyle(mageBtn, "blue")
+    mageBtn:SetScript("OnClick", function()
+      local offer = pop.offer
+      if offer and offer.mageDriver and OS.Rider and OS.Rider.BookMageScroll then
+        local booked = OS.Rider.BookMageScroll(offer.mageDriver)
+        if booked then
+          WMP.HidePopover()
+        end
+      end
+    end)
+    mageBtn:Hide()
+    pop.mageBtn = mageBtn
+
+    -- Third argument tells the driver list to show Mage-only rows.
+    local browseBtn = createFrame("Button", nil, pop, "BackdropTemplate")
+    browseBtn:SetSize(248, 24)
+    browseBtn:SetPoint("BOTTOM", pop, "BOTTOM", 0, 22)
+    theme.ApplyButtonStyle(browseBtn, "default")
+    browseBtn.text = browseBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    browseBtn.text:SetPoint("CENTER", 0, 0)
+    browseBtn:SetScript("OnClick", function()
+      local offer = pop.offer
+      WMP.HidePopover()
+      if offer and OS.MainWindow and OS.MainWindow.OpenDriversFiltered then
+        OS.MainWindow.OpenDriversFiltered(offer.dest, (offer.onlyMage and offer.mageDriver and offer.mageDriver.key) or (offer.driver and offer.driver.key) or nil, offer.onlyMage or offer.mageOnlyUnavail)
+      end
+    end)
+    pop.browseBtn = browseBtn
+
+    pop:Hide()
+    WMP.popover = pop
+    return pop
+  end
+
+  function WMP.HidePopover()
+    if WMP.popover then
+      UITheme.SetButtonAttention(WMP.popover.reqBtn, false)
+      UITheme.OwnedTip(WMP.popover.mageBtn)
+      WMP.popover:Hide()
+    end
+    WMP._activePin, WMP._popMeta = nil, nil
+  end
+
+  -- Fills the popover for one pin. Accent switches gold/purple through UITheme only;
+  -- the height grows from 192 to 232 when a MageSS row is shown.
+  UpdatePopover = function(pop, pin, offer, mapID)
+    local theme = UITheme
+    offer = offer or ComputeOffer(pin.cluster)
+    pop.offer, WMP._activePin = offer, pin
+    popMeta.mapID, popMeta.x, popMeta.y, popMeta.isQr, popMeta.onlyMage, popMeta.price, popMeta.dKey, popMeta.mKey, popMeta.mPrice =
+      mapID or WMP._lastMapID, pin.cluster and pin.cluster.x or nil, pin.cluster and pin.cluster.y or nil,
+      not not offer.isQuick, not not offer.onlyMage, offer.price or 0,
+      (offer.driver and offer.driver.key) or "", (offer.mageDriver and offer.mageDriver.key) or "", offer.magePrice or 0
+    WMP._popMeta = popMeta
+    local priceStr, accent = FormatMoney(offer.price, (offer.isQuick or offer.isFree) and "Free" or nil), offer.isQuick and "gold" or "purple"
+    theme.SetWindowChromeAccent(pop, accent)
+    theme.SetSummonButtonAccent(pop.reqBtn, accent)
+    if pop.divider then
+      theme.SetSolid(pop.divider, offer.isQuick and GOLD_DIVIDER_COLOR or DEFAULT_DIVIDER_COLOR)
+    end
+    pop.titleTxt:SetText("|cfff8fafc" .. OS.TruncUtf8(offer.dest, 20) .. "|r")
+    if offer.onlyMage then
+      local mageTxt = offer.magePrice == 0 and "FREE" or FormatMoney(offer.magePrice)
+      pop.priceTxt:SetText("|cff38bdf8" .. mageTxt .. "|r")
+      pop.badgeTxt:SetText("|cff38bdf8" .. OS.TruncUtf8(Str(offer.mageDriver.name, "Driver"), 16) .. " · MageSS|r")
+    elseif offer.mageOnlyUnavail then
+      pop.priceTxt:SetText("|cff94a3b8MageSS|r")
+      pop.badgeTxt:SetText("|cff94a3b8" .. OS.TruncUtf8(Str(offer.driver and offer.driver.name, "Driver"), 18) .. " · MageSS|r")
+    else
+      pop.priceTxt:SetText((offer.isQuick and "|cfffbbf24" or "|cfff8fafc") .. priceStr .. "|r")
+      if offer.isQuick then
+        pop.badgeTxt:SetText("|cfffbbf24QUICK RIDE · " .. tostring(offer.qrCount) .. " open|r")
+      elseif offer.driver then
+        local seatsTxt = (offer.driver.seats ~= nil and not IsSecret(offer.driver.seats)) and (" · " .. tostring(offer.driver.seats) .. " seats") or ""
+        pop.badgeTxt:SetText("|cff94a3b8" .. OS.TruncUtf8(Str(offer.driver.name, "Driver"), 18) .. seatsTxt .. "|r")
+      end
+    end
+    pop.reqBtn.text:SetText("Request Summon")
+    local sub = pop.reqBtn.sub
+    if sub then
+      if offer.isQuick then
+        sub:SetText("Quick Ride · " .. priceStr)
+      elseif offer.canBook and offer.driver then
+        sub:SetText(priceStr .. " · " .. OS.TruncUtf8(Str(offer.driver.name, ""), 18))
+      elseif offer.isChat then
+        sub:SetText("Whisper [Chat] driver")
+      elseif offer.onlyMage then
+        sub:SetText("MageSS only — use blue button")
+      elseif offer.mageOnlyUnavail then
+        sub:SetText("MageSS unavailable · browse below")
+      else
+        sub:SetText("Driver paused · browse below")
+      end
+    end
+    theme.SetSummonButtonDim(pop.reqBtn, not (offer.isQuick or offer.canBook or offer.isChat))
+    theme.SetButtonAttention(pop.reqBtn, false)
+    if offer.mageDriver ~= nil then
+      pop:SetSize(308, 232)
+      if pop.mageBtn then
+        local mageTxt = offer.magePrice == 0 and "FREE" or FormatMoney(offer.magePrice)
+        pop.mageBtn.text:SetText("Request MageSS (" .. mageTxt .. ")")
+        theme.ApplyButtonStyle(pop.mageBtn, "blue")
+        if not pop.mageBtn:IsShown() then
+          pop.mageBtn:Show()
+        end
+      end
+    else
+      pop:SetSize(308, 192)
+      if pop.mageBtn and pop.mageBtn:IsShown() then
+        pop.mageBtn:Hide()
+      end
+    end
+    pop.browseBtn.text:SetText(offer.count > 1 and ("Browse drivers (" .. offer.count .. ")") or "Browse list")
+    -- Open away from the right edge so the popover stays on the map.
+    if (pin.cluster.x or 0) > 0.65 then
+      theme.Repoint(pop, "TOPRIGHT", pin, "TOPLEFT", -22, 16)
+    else
+      theme.Repoint(pop, "TOPLEFT", pin, "TOPRIGHT", 22, 16)
+    end
+    if not pop:IsShown() then
+      pop:Show()
+    end
+  end
+
+  -- Clicking the active pin again closes the popover.
+  function WMP.ShowPopover(pin)
+    if not pin or not pin.cluster then
+      return
+    end
+    if WMP._activePin == pin and WMP.popover and WMP.popover:IsShown() then
+      WMP.HidePopover()
+      return
+    end
+    if CheckCombatLockdown() then
+      return
+    end
+    local pop = EnsurePopover()
+    if not pop then
+      return
+    end
+    if _G.GameTooltip then
+      _G.GameTooltip:Hide()
+    end
+    local mapFrame = _G.WorldMapFrame
+    EnsureParent(pop, mapFrame)
+    pop._st = nil
+    SetStrataSafe(pop, ResolveMapStrata(mapFrame, true))
+    pop:SetFrameLevel(9100)
+    local mapID = WMP._lastMapID
+    if not mapID and mapFrame and IsFunc(mapFrame.GetMapID) then
+      local ok, id = pcall(mapFrame.GetMapID, mapFrame)
+      mapID = ok and OptNum(id) or nil
+    end
+    UpdatePopover(pop, pin, pin._offer, mapID)
+  end
+end
+
+-- ==== World Map Toggle Button Singleton (Block 4) ====
+
+do
+  local function ShowToggleTooltip(btn)
+    local tip, enabled = _G.GameTooltip, IsPinsEnabled()
+    if not tip then
+      return
+    end
+    tip:SetOwner(btn, "ANCHOR_LEFT")
+    tip:AddLine("OpenSummons Map Pins: " .. (enabled and "ON" or "OFF"), 1, 0.82, 0)
+    tip:AddLine("Click to toggle world map summon pins (/os mappins).", 0.85, 0.85, 0.9)
+    tip:Show()
+  end
+
+  local function HideToggleTooltip(btn)
+    btn.hl:Hide()
+    UITheme.OwnedTip(btn)
+  end
+
+  local function OnToggleClick()
+    OS.EnsureDB()
+    OS.db.ui.showMapPins = not IsPinsEnabled()
+    WMP.Refresh()
+    WMP.SyncToggleBtn()
+    local mainWindow = OS.MainWindow
+    if mainWindow and mainWindow.frame and mainWindow.frame:IsShown() and mainWindow.RefreshSettings then
+      mainWindow.RefreshSettings()
+    end
+  end
+
+  local function OnToggleEnter(btn)
+    btn.hl:Show()
+    ShowToggleTooltip(btn)
+  end
+
+  -- Creates or re-syncs OpenSummonWorldMapToggle, the map corner on/off button
+  -- that mirrors OS.db.ui.showMapPins.
+  function WMP.SyncToggleBtn(strata)
+    local mapFrame = _G.WorldMapFrame
+    if not mapFrame then
+      return nil
+    end
+    local btn = WMP.toggleBtn
+    if btn then
+      if EnsureParent(btn, mapFrame, 9050) == false then
+        return btn
+      end
+    elseif IsFunc(CreateFrame) then
+      if CheckCombatLockdown() then
+        return nil
+      end
+      local theme = UITheme
+      local wow = theme.WOW
+      btn = CreateFrame("Button", "OpenSummonWorldMapToggle", mapFrame)
+      btn:SetSize(28, 28)
+      btn:RegisterForClicks("LeftButtonUp")
+      btn:SetFrameLevel(9050)
+      btn.bg, btn.icon, btn.ring, btn.hl = CreatePinTex(btn, "BACKGROUND", -1, wow.mmBg, 24), CreatePinTex(btn, "ARTWORK", 1, theme.ASSETS.logo64, 20), CreatePinTex(btn, "OVERLAY", 1, wow.goldRing, 30), CreatePinTex(btn, "OVERLAY", 2, wow.mmHl, 30)
+      btn.hl:SetBlendMode("ADD")
+      btn.hl:Hide()
+      btn:SetScript("OnClick", OnToggleClick)
+      btn:SetScript("OnEnter", OnToggleEnter)
+      btn:SetScript("OnLeave", HideToggleTooltip)
+      btn:SetScript("OnHide", HideToggleTooltip)
+      WMP.toggleBtn = btn
+    else
+      return nil
+    end
+    -- Sit inside the scroll container when it exists, else fall back to the map frame corner.
+    local scroll = mapFrame.ScrollContainer
+    local hasScroll = type(scroll) == "table" and IsFunc(scroll.GetRight)
+    local anchor, yOff = hasScroll and scroll or mapFrame, hasScroll and -38 or -62
+    SetStrataSafe(btn, strata or ResolveMapStrata(mapFrame))
+    if btn._r ~= anchor then
+      btn._r = anchor
+      UITheme.Repoint(btn, "TOPRIGHT", anchor, "TOPRIGHT", -8, yOff)
+    end
+    local enabled = IsPinsEnabled()
+    if btn._on ~= enabled then
+      btn._on = enabled
+      local icon, ring, level = btn.icon, btn.ring, enabled and 1 or 0.45
+      if icon.SetDesaturated then
+        icon:SetDesaturated(not enabled)
+      end
+      icon:SetVertexColor(level, level, enabled and 1 or 0.5, enabled and 1 or 0.85)
+      ring:SetVertexColor(level, enabled and 0.86 or 0.45, enabled and 0.25 or 0.5, enabled and 1 or 0.8)
+      -- Refresh the tooltip text live when this button currently owns it.
+      if UITheme.OwnedTip(btn, 1) then
+        ShowToggleTooltip(btn)
+      end
+    end
+    if not btn:IsShown() then
+      btn:Show()
+    end
+    return btn
+  end
+end
+
+-- ==== Refresh, Pin Rendering, Rescale & Events (Block 5) ====
+
+do
+  local HookMap
+  local refreshPending = false
+
+  -- Earliest moment a free-ride cooldown or let-down mark expires (let-downs last one day),
+  -- so cached clusters are recomputed when a Free label should change.
+  local function NextCooldownExpiry()
+    local rider = OS.db and OS.db.rider
+    local now, nextExp = OS.Epoch(), nil
+    if type(rider) == "table" then
+      if type(rider.freeCooldown) == "table" then
+        for _, untilTs in pairs(rider.freeCooldown) do
+          if type(untilTs) == "number" and untilTs > now and (not nextExp or untilTs < nextExp) then
+            nextExp = untilTs
+          end
+        end
+      end
+      if type(rider.letDown) == "table" then
+        for _, markTs in pairs(rider.letDown) do
+          if type(markTs) == "number" then
+            local expires = floor(markTs) + 86401
+            if expires > now and (not nextExp or expires < nextExp) then
+              nextExp = expires
+            end
+          end
+        end
+      end
+    end
+    return nextExp
+  end
+
+  local function IsMapShown()
+    local mapFrame = _G.WorldMapFrame
+    if not mapFrame or not IsFunc(mapFrame.IsShown) then
+      return false
+    end
+    local ok, shown = pcall(mapFrame.IsShown, mapFrame)
+    return not not (ok and not IsSecret(shown) and shown)
+  end
+
+  local function GetMapCanvas()
+    local scroll = _G.WorldMapFrame and _G.WorldMapFrame.ScrollContainer
+    local canvas = scroll and scroll.Child
+    return (type(canvas) == "table" and IsFunc(canvas.GetWidth) and IsFunc(canvas.CreateTexture)) and canvas or nil
+  end
+
+  local function GetMapDims(mapFrame, canvas)
+    local okID, mapID = pcall(mapFrame.GetMapID, mapFrame)
+    local okW, width = pcall(canvas.GetWidth, canvas)
+    local okH, height = pcall(canvas.GetHeight, canvas)
+    return okID and FiniteNum(mapID) or 0, okW and Num(width, 0) or 0, okH and Num(height, 0) or 0
+  end
+
+  -- Pins counter-scale the canvas zoom so they keep a constant screen size;
+  -- OpenMap smooth zoom adds a gentle 0.85..1.25 growth factor.
+  local function ComputePinScale(mapFrame, canvas, openApi)
+    local scale, scroll = nil, mapFrame and mapFrame.ScrollContainer
+    if scroll and IsFunc(scroll.GetCanvasScale) then
+      local ok, v = pcall(scroll.GetCanvasScale, scroll)
+      scale = ok and FiniteNum(v) or nil
+    end
+    if (not scale or scale <= 0) and canvas and IsFunc(canvas.GetScale) then
+      local ok, v = pcall(canvas.GetScale, canvas)
+      scale = ok and FiniteNum(v) or nil
+    end
+    if not scale or scale <= 0 then
+      return 1
+    end
+    local zoomFactor = 1
+    if openApi and IsFunc(openApi.GetView) then
+      local ok, _, _, zoom = pcall(openApi.GetView)
+      zoom = ok and FiniteNum(zoom) or nil
+      if zoom and zoom > 0 then
+        zoomFactor = max(0.85, min(1.25, 0.85 + 0.12 * math.log(max(1, zoom))))
+      end
+    end
+    return max(0.01, min(25, zoomFactor / scale))
+  end
+
+  -- Compares pin and scroll-container centers in one coordinate space (effective-scale ratio).
+  -- Any lookup failure counts as visible so the popover is never closed by mistake.
+  local function IsPinInViewport(pin)
+    local scroll = _G.WorldMapFrame and _G.WorldMapFrame.ScrollContainer
+    if not pin or not scroll or not pin.GetCenter or not scroll.GetLeft then
+      return true
+    end
+    local okC, px, py = pcall(pin.GetCenter, pin)
+    local okL, left = pcall(scroll.GetLeft, scroll)
+    local okR, right = pcall(scroll.GetRight, scroll)
+    local okT, top = pcall(scroll.GetTop, scroll)
+    local okB, bottom = pcall(scroll.GetBottom, scroll)
+    if not (okC and okL and okR and okT and okB) then
+      return true
+    end
+    px, py, left, right, top, bottom = OptNum(px), OptNum(py), OptNum(left), OptNum(right), OptNum(top), OptNum(bottom)
+    if not (px and py and left and right and top and bottom) or right <= left or top <= bottom then
+      return true
+    end
+    local okPS, pinScale = pcall(pin.GetEffectiveScale, pin)
+    local okSS, scrollScale = pcall(scroll.GetEffectiveScale, scroll)
+    pinScale, scrollScale = okPS and OptNum(pinScale), okSS and OptNum(scrollScale)
+    if pinScale and scrollScale and pinScale > 0 and scrollScale > 0 then
+      local ratio = pinScale / scrollScale
+      px, py = px * ratio, py * ratio
+    end
+    return px >= left and px <= right and py >= bottom and py <= top
+  end
+
+  -- Signature of the last drawn viewport; pass store=true to remember a new one.
+  local function ViewCacheHit(width, height, scale, level, mode, strata, store)
+    width, height, scale = floor(width + 0.5), floor(height + 0.5), floor(scale * 10000 + 0.5)
+    local hit = WMP._vW == width and WMP._vH == height and WMP._vS == scale and WMP._vL == level and WMP._vSz == mode and WMP._vSt == strata
+    if store and not hit then
+      WMP._vW, WMP._vH, WMP._vS, WMP._vL, WMP._vSz, WMP._vSt = width, height, scale, level, mode, strata
+    end
+    return hit
+  end
+
+  -- Positions one pin on the canvas; every frame call is dirty-checked for the 0.5s refresh tick.
+  local function PlacePin(pin, canvas, cluster, mapW, mapH, scale, level, mode, strata)
+    mode = mode or GetMapIconSize()
+    local reparented = EnsureParent(pin, canvas)
+    if reparented == false then
+      return
+    elseif reparented then
+      pin._lastLevel, pin._lastCanvas = nil, nil
+    end
+    SetStrataSafe(pin, strata)
+    if pin.SetFrameLevel and pin._lastLevel ~= level then
+      pin._lastLevel = level
+      pin:SetFrameLevel(level)
+    end
+    if pin.SetScale and pin._lastScale ~= scale then
+      pin._lastScale = scale
+      pin:SetScale(scale)
+    end
+    local flip = (cluster.y or 0.5) < 0.14
+    ApplyPinModeAndFlip(pin, flip, mode)
+    local anchor, px, py = (mode == "logo") and "CENTER" or (flip and "TOP" or "BOTTOM"), (cluster.x * mapW) / scale, -(cluster.y * mapH) / scale
+    if pin._lastCanvas ~= canvas or pin._lastPx ~= px or pin._lastPy ~= py or pin._lastAnchor ~= anchor then
+      pin._lastCanvas, pin._lastPx, pin._lastPy, pin._lastAnchor = canvas, px, py, anchor
+      UITheme.Repoint(pin, anchor, canvas, "TOPLEFT", px, py)
+    end
+  end
+
+  -- Draws pins 1..#clusters with fresh offers and price labels, then pools the rest.
+  local function RenderClusterPins(canvas, clusters, mapW, mapH, scale, level, mode, strata, qrByDest)
+    for i = 1, #clusters do
+      local cluster, pin = clusters[i], GetOrCreatePin(i, canvas)
+      if pin then
+        -- A pin reused for a different spot must not keep a stale hover glow.
+        if pin._lastCx ~= nil and (pin._lastCx ~= cluster.x or pin._lastCy ~= cluster.y) and (pin._hoverGoal ~= 0 or pin._hoverT ~= 0) then
+          ResetPinHover(pin)
+        end
+        local offer = ComputeOffer(cluster, qrByDest)
+        pin.cluster, pin._offer, pin._lastCx, pin._lastCy = cluster, offer, cluster.x, cluster.y
+        PlacePin(pin, canvas, cluster, mapW, mapH, scale, level, mode, strata)
+        local isQuick, onlyMage, mageOnlyUnavail = offer.isQuick, offer.onlyMage, offer.mageOnlyUnavail
+        local label = onlyMage and (offer.magePrice == 0 and "FREE" or FormatMoney(offer.magePrice)) or (mageOnlyUnavail and "Mage" or FormatMoney(offer.price, (isQuick or offer.isFree) and "Free" or nil))
+        -- A leading "~" marks a cluster price as "from".
+        label = (not isQuick and not onlyMage and not mageOnlyUnavail and cluster.count > 1) and ("~" .. label) or label
+        local text = (isQuick and "|cfffbbf24" or (onlyMage and "|cff38bdf8" or (cluster.hasOpen and "|cfffef08a" or "|cff94a3b8"))) .. label .. "|r"
+        if pin._lastPriceTxt ~= text then
+          pin._lastPriceTxt = text
+          pin.priceText:SetText(text)
+        end
+        pin._ll = #label
+        UpdatePriceBgWidth(pin, mode, #label)
+        local hoverT = pin._hoverT or 0
+        if hoverT > 0 then
+          pin._lastGlowMode = nil
+          TintPin(pin, hoverT)
+        else
+          local glowMode = isQuick and 2 or (onlyMage and 3 or (cluster.hasOpen and 1 or 0))
+          if pin._lastGlowMode ~= glowMode then
+            pin._lastGlowMode = glowMode
+            TintPin(pin, 0)
+          end
+        end
+        if not pin:IsShown() then
+          pin:Show()
+        end
+      end
+    end
+    for i = #clusters + 1, #WMP.pins do
+      local pin = WMP.pins[i]
+      pin.cluster, pin._offer, pin._lastCx, pin._lastCy = nil, nil, nil, nil
+      ResetPinHover(pin)
+      if pin:IsShown() then
+        pin:Hide()
+      end
+    end
+  end
+
+  -- Keeps an open popover only if a pin still sits at the same spot with the same
+  -- destination, offer type and driver, and no higher price; otherwise closes it.
+  local function ReconcileOpenPopover(mapID, clusters, qrByDest)
+    if not (WMP.popover and WMP.popover:IsShown()) then
+      return
+    end
+    local oldOffer, meta = WMP.popover.offer, WMP._popMeta
+    local matchPin, matchOffer
+    if oldOffer and meta and meta.x and meta.y and (not meta.mapID or meta.mapID == mapID) then
+      for i = 1, #clusters do
+        local pin = WMP.pins[i]
+        local cluster = pin and pin.cluster
+        if pin and cluster and pin:IsShown() then
+          local dx, dy = (cluster.x or 0) - meta.x, (cluster.y or 0) - meta.y
+          if (dx * dx + dy * dy) <= 0.0001 then
+            local offer = pin._offer or ComputeOffer(cluster, qrByDest)
+            local sameDest
+            if oldOffer.destKey ~= "" and offer.destKey ~= "" then
+              sameDest = (oldOffer.destKey == offer.destKey)
+            else
+              sameDest = (Str(oldOffer.dest, ""):lower() == Str(offer.dest, ""):lower())
+            end
+            if sameDest then
+              matchPin, matchOffer = pin, offer
+              break
+            end
+          end
+        end
+      end
+    end
+    local dKey = matchOffer and matchOffer.driver and matchOffer.driver.key or ""
+    local mKey = matchOffer and matchOffer.mageDriver and matchOffer.mageDriver.key or ""
+    if not matchPin or not IsPinInViewport(matchPin)
+      or meta.isQr ~= (matchOffer.isQuick == true)
+      or meta.onlyMage ~= (matchOffer.onlyMage == true)
+      or (not meta.isQr and not meta.onlyMage and meta.dKey ~= "" and dKey ~= meta.dKey)
+      or (not meta.onlyMage and (matchOffer.price or 0) > (meta.price or 0))
+      or (meta.mKey ~= "" and (mKey ~= meta.mKey or (matchOffer.magePrice or 0) > (meta.mPrice or 0))) then
+      WMP.HidePopover()
+    else
+      UpdatePopover(WMP.popover, matchPin, matchOffer, mapID)
+    end
+  end
+
+  function WMP.HideAll()
+    WMP._dVer, WMP._vW, WMP._lastMapID, WMP._cachedClusters, WMP._nextCdExp, WMP._lastCanvas = nil, nil, nil, nil, nil, nil
+    WMP.HidePopover()
+    for i = 1, #WMP.pins do
+      local pin = WMP.pins[i]
+      pin.cluster, pin._offer, pin._lastCx, pin._lastCy = nil, nil, nil, nil
+      ResetPinHover(pin)
+      pin:Hide()
+    end
+  end
+
+  -- Zoom/pan path: re-places existing pins without recomputing clusters.
+  function WMP.RescalePins()
+    local mapFrame = _G.WorldMapFrame
+    if not mapFrame or not IsMapShown() then
+      WMP.HideAll()
+      return
+    end
+    local canvas = GetMapCanvas()
+    if not canvas then
+      WMP.HideAll()
+      return
+    end
+    if not WMP._cachedClusters or not WMP._lastMapID or WMP._lastCanvas ~= canvas then
+      WMP.Refresh()
+      return
+    end
+    local mapID, mapW, mapH = GetMapDims(mapFrame, canvas)
+    if mapID <= 0 or mapW <= 0 or mapH <= 0 then
+      WMP.HideAll()
+      return
+    end
+    if mapID ~= WMP._lastMapID then
+      WMP.Refresh()
+      return
+    end
+    local scale, mode, strata = ComputePinScale(mapFrame, canvas, GetOpenMapAPI()), GetMapIconSize(), ResolveMapStrata(mapFrame)
+    local level = WMP._lastLevel or max(2600, SafeFrameLevel(canvas) + 300)
+    if ViewCacheHit(mapW, mapH, scale, level, mode, strata, true) then
+      return
+    end
+    for i = 1, #WMP._cachedClusters do
+      local pin = WMP.pins[i]
+      if pin and pin:IsShown() then
+        PlacePin(pin, canvas, WMP._cachedClusters[i], mapW, mapH, scale, level, mode, strata)
+      end
+    end
+    if WMP.popover and WMP.popover:IsShown() and not IsPinInViewport(WMP._activePin) then
+      WMP.HidePopover()
+    end
+  end
+
+  -- Main entry point, called on map events and every 0.5s while the map is shown.
+  -- Cheap path: when the driver version, map, faction and view signature are all
+  -- unchanged, pins are only re-placed; otherwise clusters and offers are rebuilt.
+  function WMP.Refresh()
+    local mapFrame = _G.WorldMapFrame
+    if not mapFrame or not IsFunc(mapFrame.IsShown) then
+      return
+    end
+    if not WMP._hooked or WMP._hookedMap ~= mapFrame then
+      HookMap()
+    end
+    if not IsMapShown() then
+      WMP.HideAll()
+      return
+    end
+    local strata = ResolveMapStrata(mapFrame)
+    WMP.SyncToggleBtn(strata)
+    if not IsPinsEnabled() then
+      if WMP._dVer ~= "hidden" then
+        WMP.HideAll()
+        WMP._dVer = "hidden"
+      end
+      return
+    end
+    local canvas = GetMapCanvas()
+    if not canvas then
+      WMP.HideAll()
+      return
+    end
+    local mapID, mapW, mapH = GetMapDims(mapFrame, canvas)
+    if mapID <= 0 or mapW <= 0 or mapH <= 0 then
+      WMP.HideAll()
+      return
+    end
+    WMP._lastMapID = mapID
+    local pop = WMP.popover
+    if pop and pop:IsShown() then
+      local activePin, meta = WMP._activePin, WMP._popMeta
+      if (meta and meta.mapID and meta.mapID ~= mapID) or not activePin or not activePin:IsShown() or not IsPinInViewport(activePin) then
+        WMP.HidePopover()
+      else
+        EnsureParent(pop, mapFrame, 9100)
+        SetStrataSafe(pop, ResolveMapStrata(mapFrame, true))
+      end
+    end
+    local openApi = GetOpenMapAPI()
+    local scale = ComputePinScale(mapFrame, canvas, openApi)
+    -- Stay above OpenMap's stitched art layer, capped below the popover level.
+    local level = max(2600, SafeFrameLevel(canvas) + 300)
+    if openApi and IsFunc(openApi.ArtTopLevel) then
+      local ok, artTop = pcall(openApi.ArtTopLevel)
+      artTop = ok and FiniteNum(artTop) or nil
+      if artTop and (artTop + 10) > level then
+        level = min(9000, floor(artTop + 10))
+      end
+    end
+    WMP._lastLevel = level
+    local getVer = OS.AdapterHost and IsFunc(OS.AdapterHost.GetDriversVersion) and OS.AdapterHost.GetDriversVersion or nil
+    local ver = getVer and getVer() or nil
+    local faction = OS.PlayerFaction()
+    local sigOk, sig, sigStable = (ver ~= nil), "0", false
+    if openApi and sigOk then
+      local viewSig = OpenMapViewSig(openApi, mapID) or (WMP._cachedClusters and OpenMapPinSig(openApi, mapID, WMP._cachedClusters) or nil)
+      if viewSig then
+        sig, sigStable = viewSig, true
+      else
+        sigOk = false
+      end
+    end
+    local mode = GetMapIconSize()
+    local viewHit = ViewCacheHit(mapW, mapH, scale, level, mode, strata, true)
+    local cdExpired = (WMP._nextCdExp ~= nil and OS.Epoch() >= WMP._nextCdExp)
+    local recompute = (cdExpired or not (sigOk and WMP._dVer == ver and WMP._dMap == mapID and WMP._dFac == faction and WMP._dSt == sig) or WMP._cachedClusters == nil)
+    if not recompute and WMP._lastCanvas == canvas and viewHit then
+      return
+    end
+    if not recompute then
+      WMP._lastCanvas = canvas
+      for i = 1, #WMP._cachedClusters do
+        local pin = WMP.pins[i]
+        if pin then
+          PlacePin(pin, canvas, WMP._cachedClusters[i], mapW, mapH, scale, level, mode, strata)
+        end
+      end
+      if WMP.popover and WMP.popover:IsShown() and not IsPinInViewport(WMP._activePin) then
+        WMP.HidePopover()
+      end
+      return
+    end
+    local clusters, qrByDest = WMP.ComputePins(mapID, openApi or false), nil
+    if OS.Rider and IsFunc(OS.Rider.GetQuickBookLocations) then
+      for i = 1, #clusters do
+        if clusters[i].hasQuickRide then
+          qrByDest = BuildQrByDest(OS.Rider.GetQuickBookLocations())
+          break
+        end
+      end
+    end
+    -- Only cache under a signature that is still valid after the rebuild.
+    local newVer = getVer and getVer() or ver
+    if openApi and not sigStable and newVer ~= nil then
+      local pinSig = OpenMapPinSig(openApi, mapID, clusters)
+      if pinSig then
+        sig, sigStable = pinSig, true
+      end
+    end
+    if newVer ~= nil and (not openApi or sigStable) then
+      WMP._dVer, WMP._dMap, WMP._dFac, WMP._dSt = newVer, mapID, faction, sig
+    else
+      WMP._dVer = nil
+    end
+    WMP._cachedClusters, WMP._nextCdExp, WMP._lastCanvas = clusters, NextCooldownExpiry(), canvas
+    RenderClusterPins(canvas, clusters, mapW, mapH, scale, level, mode, strata, qrByDest)
+    ReconcileOpenPopover(mapID, clusters, qrByDest)
+  end
+
+  local function FlushCoalescedRefresh()
+    refreshPending = false
+    if IsMapShown() then
+      WMP.Refresh()
+    end
+  end
+
+  -- Bursts of data events collapse into one refresh 0.2s later.
+  local function ScheduleRefresh()
+    if refreshPending or not IsMapShown() then
+      return
+    end
+    refreshPending = true
+    OS.After(0.2, FlushCoalescedRefresh)
+  end
+
+  local function OnMapChanged()
+    WMP.HidePopover()
+    WMP.Refresh()
+  end
+
+  -- Hooks WorldMapFrame once; re-hooks automatically if the frame is ever replaced.
+  HookMap = function()
+    local mapFrame = _G.WorldMapFrame
+    if not mapFrame or (WMP._hooked and WMP._hookedMap == mapFrame) or not IsFunc(mapFrame.HookScript) then
+      return
+    end
+    WMP._hooked, WMP._hookedMap = true, mapFrame
+    mapFrame:HookScript("OnShow", WMP.Refresh)
+    mapFrame:HookScript("OnHide", WMP.HideAll)
+    mapFrame:HookScript("OnSizeChanged", WMP.Refresh)
+    local hook = hooksecurefunc
+    if IsFunc(hook) then
+      for _, method in ipairs({ "OnMapChanged", "SetMapID" }) do
+        if IsFunc(mapFrame[method]) then
+          hook(mapFrame, method, OnMapChanged)
+        end
+      end
+      if IsFunc(mapFrame.OnCanvasScaleChanged) then
+        hook(mapFrame, "OnCanvasScaleChanged", WMP.RescalePins)
+      end
+      for _, method in ipairs({ "Maximize", "Minimize" }) do
+        if IsFunc(mapFrame[method]) then
+          hook(mapFrame, method, WMP.Refresh)
+        end
+      end
+      local scroll = mapFrame.ScrollContainer
+      if scroll then
+        for _, method in ipairs({ "OnCanvasScaleChanged", "SetCanvasScale", "ZoomIn", "ZoomOut" }) do
+          if IsFunc(scroll[method]) then
+            hook(scroll, method, WMP.RescalePins)
+          end
+        end
+      end
+    end
+    WMP.SyncToggleBtn()
+  end
+
+  -- New driver data invalidates the cluster cache (unless pins are switched off).
+  local function OnDataChanged()
+    if WMP._dVer ~= "hidden" then
+      WMP._dVer = nil
+    end
+    if refreshPending then
+      return
+    end
+    ScheduleRefresh()
+  end
+
+  OS.On("DRIVERS_CHANGED", OnDataChanged)
+  OS.On("RIDER_CHANGED", function()
+    if OS.Rider and OS.Rider.active then
+      WMP.HidePopover()
+    end
+    OnDataChanged()
+  end)
+  -- Saved data is ready after /reload; draw cached pins right away.
+  OS.On("DB_READY", function()
+    HookMap()
+    WMP.Refresh()
+  end)
+  OS.RegisterEvent("PLAYER_LOGIN", HookMap)
+  -- Replay work that combat lockdown deferred.
+  OS.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+    if WMP._pendCombat then
+      WMP._pendCombat, WMP._dVer, WMP._vW, WMP._lastCanvas = nil, nil, nil, nil
+      WMP.SyncToggleBtn()
+      if IsMapShown() then
+        WMP.Refresh()
+      end
+    end
+  end)
+  OS.Every(0.5, function()
+    if IsMapShown() then
+      WMP.Refresh()
+    end
+  end)
+end

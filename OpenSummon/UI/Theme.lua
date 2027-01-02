@@ -1,1 +1,1142 @@
-local _,u=...local t,b,f,d=pcall,false,true local P="GameFontNormalLarge"local C,Q,D,o,E,R,S,T,F,U,G,H,V,I,W="OnMouseDown","BackdropTemplate","OnUpdate","gold","OnHide","OnMouseUp","OnEnter","OnLeave","purple","GetTop","panel","blue","Frame","TOP","subtle"local a={}u.UITheme=a local J,g,x,aj,i,ak,B,e,s,j,p,X,w,h,m,Y,y,K,q,al,k=math.floor,math.max,math.min,math.cos,type,"Interface\\Buttons\\WHITE8X8",[[Interface\AddOns\OpenSummon\Media\]],"Interface\\","Interface\\Buttons\\","TOPLEFT","TOPRIGHT","BOTTOMLEFT","BOTTOMRIGHT","CENTER","LEFT","RIGHT","BACKGROUND","ARTWORK","OVERLAY","BORDER","function"local function n(c,e,f,a,b)return{bgFile=c,edgeFile=e,tile=b~=d,tileSize=b,edgeSize=f,insets={left=a,right=a,top=a,bottom=a}}end local function z(b,a)if b and b.SetTextColor and a then b:SetTextColor(a[1],a[2],a[3],a[4]or 1)end end local function v(c,a,b)if c and c.SetVertexColor and a then b=b or 1 c:SetVertexColor(a[1]*b,a[2]*b,a[3]*b,a[4]or 1)end end a.SetVertex=v local function A(a,b)if a then if b then a:Show()else a:Hide()end end end local function L(a,b,c,d,e)if a.SetTexCoord then a:SetTexCoord(b,c,d,e)end end local function r(a,b,c,d,e,f)a:ClearAllPoints()a:SetPoint(b,c,d,e or 0,f or 0)end a.Repoint=r local function l(a,b,c)return(a and i(a.CreateTexture)==k)and a:CreateTexture(d,b or K,d,c or 0)or d end local function Z(a,b,c,d,e,f)a:ClearAllPoints()a:SetPoint(j,b,j,c or 0,d or 0)a:SetPoint(w,b,w,e or 0,f or 0)end function a.OwnedTip(b,c)local a=_G.GameTooltip if not a or i(a.IsOwned)~=k then return d end local d,b=t(a.IsOwned,a,b)if d and not u.IsSecret(b)and b then if c~=1 and a.Hide then a:Hide()end return a end end local function M(a)return a.x,a.y end local c function a.Vec2(a,b)local d=CreateVector2D if i(d)==k then if not c or i(c.SetXY)~=k then c=d(a,b)else c:SetXY(a,b)end return c end if not c or i(c)~="table"then c={x=a,y=b,GetXY=M}else c.x,c.y=a,b end return c end local aa={logo64=B.."logo64.tga",pin_drop=B.."pin_drop.tga"}a.ASSETS=aa local M,c,N,O,B=e.."DialogFrame\\",e.."Minimap\\",e.."PaperDollInfoFrame\\",e.."OptionsFrame\\",e.."Icons\\"local c={dlgBd=M.."UI-DialogBox-Border",dlgGoldBd=M.."UI-DialogBox-Gold-Border",tipBd=e.."Tooltips\\UI-Tooltip-Border",chatBg=e.."ChatFrame\\ChatFrameBackground",hdrBg=N.."UI-GearManager-Title-Background",rockBg=e.."FrameGeneral\\UI-Background-Rock",btnUp=s.."UI-Panel-Button-Up",btnDn=s.."UI-Panel-Button-Down",btnDis=s.."UI-Panel-Button-Disabled",btnHl=s.."UI-Panel-Button-Highlight",tabAct=O.."UI-OptionsFrame-ActiveTab",tabIn=O.."UI-OptionsFrame-InActiveTab",tabHl=N.."UI-Character-Tab-Highlight",sliderBg=s.."UI-SliderBar-Background",questHl=e.."QuestFrame\\UI-QuestTitleHighlight",slotBd=s.."UI-ActionButton-Border",statusBar=e.."TargetingFrame\\UI-StatusBar",goldRing=e.."Common\\GoldRing",mmBg=c.."UI-Minimap-Background",mmRing=c.."MiniMap-TrackingBorder",mmHl=c.."UI-Minimap-ZoomButton-Highlight",iconList=B.."INV_Misc_Note_01",iconMap=B.."INV_Misc_Map_01",iconQuick=B.."INV_Misc_Coin_16"}a.WOW=c function a.IsClassic()return f end local e={obsidian={.063,.071,.102,.98},cardBg={.082,.094,.141,.96},cardSubBg={.106,.122,.184,.96},cardSelected={.145,.106,.235,.98},inputBg={.051,.059,.09,.98},divider={.145,.165,.247,.95},stoneBorder={.165,.188,.275,1},btnBorder={.2,.227,.325,1},dangerBorder={.78,.24,.34,1},warnBg={.285,.165,.045,.98},warnBorder={.961,.62,.043,1},goldBorder={.984,.749,.141,1},slateBorder={.392,.455,.545,1},bannerBg={.094,.082,.165,.98},voidPurpleLight={.659,.333,.969,1},runeLavender={.753,.518,.988,1}}a.PALETTE=e local ac=n(c.chatBg,c.dlgBd,32,11,16)ac.insets={left=11,right=12,top=12,bottom=11}local am,an,ad,ao,ap,aq,n,M,s,B,N,at,ae=n(c.chatBg,c.dlgBd,24,7,16),n(c.chatBg,c.dlgGoldBd,24,7,16),n(c.chatBg,c.dlgBd,18,5,16),n(c.chatBg,c.tipBd,10,2,16),n(c.chatBg,c.tipBd,8,2,16),n(c.sliderBg,c.tipBd,8,2,8),{1,1,1,1},{1,.82,0,1},{1,.98,.88,1},{.95,.78,.25,.98},{.08,.072,.062,1},{.11,.085,.045,1},{d={.58,.58,.58,.9},g={.996,.941,.541,.98},b={.78,.92,1,.98},n={.96,.9,.78,.96}}local ar,as,O={[e.obsidian]=N,[e.cardBg]={.045,.04,.035,1},[e.cardSubBg]={.068,.06,.052,1},[e.cardSelected]={.22,.16,.07,1},[e.inputBg]={.03,.028,.024,1},[e.bannerBg]={.11,.09,.06,1},[e.warnBg]={.24,.14,.04,1}},{[e.stoneBorder]={.68,.62,.5,.92},[e.btnBorder]={.62,.56,.45,.92},[e.voidPurpleLight]=B,[e.runeLavender]={1,.84,.3,1},[e.goldBorder]=M,[e.dangerBorder]={.88,.25,.25,1},[e.warnBorder]={1,.68,.12,1},[e.slateBorder]={.58,.54,.46,.95}},{default={c.btnUp,{.92,.88,.86,1},M},primary={c.btnUp,n,{1,.86,.1,1}},danger={c.btnUp,{1,.72,.72,1},{1,.86,.65,1}},gold={c.btnDis,{1,.82,.24,1},s},blue={c.btnDis,{.36,.68,1,1},n},success={c.btnDis,{.3,.86,.42,1},n},warn={c.btnDis,{1,.68,.2,1},n},tabActive={c.btnUp,n,{1,.92,.4,1}},subtle={c.btnDis,{.78,.78,.78,1},{.72,.72,.72,1}}}local function ah(a)if a then a._osBackdropSpec,a._osBgR,a._osBgG,a._osBgB,a._osBgA,a._osBdR,a._osBdG,a._osBdB,a._osBdA=d end end local function af(a,b,c,d,e)if a._osBgR~=b or a._osBgG~=c or a._osBgB~=d or a._osBgA~=e then a:SetBackdropColor(b,c,d,e)a._osBgR,a._osBgG,a._osBgB,a._osBgA=b,c,d,e end end local function ab(a,c,d,e,b)if not a or not a.SetBackdropBorderColor then return end b=b or 1 if a._osBdR~=c or a._osBdG~=d or a._osBdB~=e or a._osBdA~=b then a:SetBackdropBorderColor(c,d,e,b)a._osBdR,a._osBdG,a._osBdB,a._osBdA=c,d,e,b end end a.SetBorderColor=ab local function ai(a,b)if a._osBackdropSpec~=b then a:SetBackdrop(b)ah(a)a._osBackdropSpec=b end end local function ag(a,c,b)ai(a,c)local b,c=b and at or N,b and M or n af(a,b[1],b[2],b[3],1)ab(a,c[1],c[2],c[3],1)end local function s(a,b)if not a or i(a[b])~=k then return d end local a,b=t(a[b],a)return a and u.OptNum(b)or d end a.SafeNum=s local function B(a,f,c,b)if not a or not a.SetBackdrop then return end if b~=d then a._osBoxKind=b end local f,g,b=f or e.cardBg,c or e.stoneBorder,a._osBoxKind ai(a,b==G and ad or b=="pill"and ap or b=="scroll"and aq or ao)local c,b=b==G and N or ar[f]or f,b==G and(c==d or c==e.stoneBorder)and n or(as[g]or g)af(a,c[1],c[2],c[3],1)ab(a,b[1],b[2],b[3],b[4])end a.PaintBackdrop=B function a.ApplyPanelFrame(a,b)B(a,e.obsidian,b or e.stoneBorder,G)end local function G(a,b)if not a or not b then return end local c,d,e,g=b[1],b[2],b[3],b[4]or 1 if a._osSolidR==c and a._osSolidG==d and a._osSolidB==e and a._osSolidA==g then return end a._osSolidR,a._osSolidG,a._osSolidB,a._osSolidA=c,d,e,g if i(a.SetColorTexture)==k then a:SetColorTexture(c,d,e,g)elseif i(a.SetTexture)==k then if not a._osSolidTexInit then a:SetTexture(ak)a._osSolidTexInit=f end v(a,b)end end a.SetSolid=G local function ab(a,i,k,m,g,n,h)local c,f,e,b=l(a,y,0),l(a,y,0),l(a,y,0),l(a,q,2)if not(c and f and e)then return d end c:SetPoint(j,a,j,0,0)c:SetPoint(X,a,X,0,0)c:SetWidth(i)L(c,0,k,0,g)e:SetPoint(p,a,p,0,0)e:SetPoint(w,a,w,0,0)e:SetWidth(i)L(e,m,h or 1,0,g)f:SetPoint(j,c,p,0,0)f:SetPoint(w,e,X,0,0)L(f,k,m,0,g)if b then Z(b,a,0,0,0,0)b:SetTexture(n)if h then L(b,0,h,0,g)end if b.SetBlendMode then b:SetBlendMode"ADD"end b:Hide()end return{L=c,M=f,R=e,H=b}end local function L(a,b)if a._osWowBtn then return a._osWowBtn end a._osWowBtn=ab(a,x(b and 16 or 10,g(4,J((s(a,"GetWidth")or 64)*.35))),.09375,.53125,.6875,c.btnHl,.625)return a._osWowBtn end local function w(d,e,g,a)local a=L(d,a)if not a then return end local f,e=O[e]or O.default,e==W or d._osDimmed==f or(d.IsEnabled and d:IsEnabled()==b)local c,g,h=e and c.btnDis or g and(f[1]==c.btnUp and c.btnDn or c.btnDis)or f[1],e and O.subtle[2]or f[2],not e and g and .85 or 1 a.L:SetTexture(c)v(a.L,g,h)a.L:Show()a.M:SetTexture(c)v(a.M,g,h)a.M:Show()a.R:SetTexture(c)v(a.R,g,h)a.R:Show()if e then A(a.H,b)end z(d.text,e and O.subtle[3]or f[3])if d.text and d.text.SetShadowColor then d.text:SetShadowColor(0,0,0,.95)d.text:SetShadowOffset(1,-1)end end local function O(a)local b=a._accent==o if a._lastGold==b then return end a._lastGold=b local c=a._panel if c.SetBackdrop then ag(c,a._compact and am or ac,b)end end function a.ApplyWindowChrome(a,b)if not a then return d end b=i(b)=="table"and b or d local b={_panel=a,_compact=not not(b and b.compact),_accent=F,Layout=O}if not a.SetBackdrop then local b=l(a,y,-8)if b then G(b,N)Z(b,a,6,-6,-6,6)a._osBgFill=b end end b:Layout()a._osChrome=b return b end function a.SetWindowChromeAccent(a,b)local a=a and a._osChrome if not a then return end local b=b==o and o or F if a._accent~=b or a._lastGold==d then a._accent=b if a.Layout then a:Layout()end end end function a.ApplyHeader(a)if not a then return d end local e=l(a,y,-4)if e then e:SetTexture(c.hdrBg)e:SetPoint(j,a,j,18,-18)e:SetPoint(p,a,p,-18,-18)e:SetHeight(42)end local c=l(a,al,1)if c then G(c,{.62,.52,.3,.9})c:SetPoint(j,a,j,18,-60)c:SetPoint(p,a,p,-18,-60)c:SetHeight(1)end local b=l(a,K,1)if b then b:SetTexture(aa.logo64)b:SetSize(28,28)b:SetPoint(j,a,j,44,-25)end local d=a:CreateFontString(d,q,P)if b then d:SetPoint(m,b,Y,10,0)else d:SetPoint(j,a,j,44,-30)end d:SetText("|cffffd100OpenSummons|r  |cffc8b896v"..u.VERSION.."|r")local b={bg=e,line=c,logo=b,title=d}a._osHeader=b return b end function a.SetButtonHover(a,b)if not a then return end if a._osIsTab then if a._osWowTab then A(a._osWowTab.H,b and not a._osTabActive)end elseif a._osCardTracked then if a._osClassicCard then A(a._osClassicCard.hl,b and not a._osDimmed)end elseif a._osWowBtn and a._osWowBtn.H then local b=b and not a._osDimmed and(not a.IsEnabled or a:IsEnabled())if b then if a._osWowBtn.H.SetAlpha then a._osWowBtn.H:SetAlpha(1)end a._osWowBtn.H:Show()else a._osWowBtn.H:Hide()end end end local function p(a)if i(a.IsVisible)==k then return not not a:IsVisible()end return not a.IsShown or a:IsShown()end a.IsVis=p function a.AttachGlowHover(a)if not a or a._osGlowReady then return a end local c=CreateFrame local e,k,l,m,n,g,j=b,b,b,0,b,0,(not a._osCardTracked and i(c)==k)and c(V,d,a)or a a._osAnimDriver=j local function c()if a._osCardTracked then if a._osClassicCard then A(a._osClassicCard.hl,e and not a._osDimmed)end return end local b,c=a._osWowBtn,k and not a._osDimmed if b and b.H then if a._osDimmed then b.H:Hide()elseif e then if b.H.SetAlpha then b.H:SetAlpha(1)end b.H:Show()elseif l then local a=.5-.5*aj(m*3.6)if a<.04 then b.H:Hide()else if b.H.SetAlpha then b.H:SetAlpha(.08+a*.78)end b.H:Show()end else b.H:Hide()end end if a._osPressed~=c then a._osPressed=c local b=a._osAccent w(a,a._osDimmed and W or(b==o or b==H)and b or"primary",c,f)if a.text then r(a.text,h,a,h,c and 1 or 0,6+(c and-1 or 0))end if a.sub then r(a.sub,h,a,h,c and 1 or 0,-10+(c and-1 or 0))end end end local function h()if n then n,g=b,0 if j and j.SetScript then j:SetScript(D,d)end end end local function o(_,b)if not l or a._osDimmed or not p(a)then h()c()return end g=g+(i(b)=="number"and b>0 and b<.25 and b or .016)if g<.03 then return end m,g=m+g,0 if not e then c()end end local function d()if l and not a._osDimmed and not a._osCardTracked and p(a)then if not n then n,g=f,.03 if j and j.SetScript then j:SetScript(D,o)end end else h()end end a._osSetAttention=function(b)b=not not b if l==b then d()return end l,a._osAttention=b,b m=b and .45 or 0 c()d()end a._osSyncDim=function()if a._osDimmed then e,k=b,b end c()d()end c()a._osAttention,a._osGlowReady=b,f if a.HookScript then a:HookScript("OnShow",function()d()c()end)a:HookScript(S,function()if not a._osDimmed then e=f c()end end)a:HookScript(T,function()e,k=b,b c()end)a:HookScript(C,function()if not a._osDimmed then k=f c()end end)a:HookScript(R,function()k=b c()end)a:HookScript(E,function()e,k=b,b h()c()end)end return a end function a.SetButtonAttention(a,b)if a and a._osSetAttention then a._osSetAttention(b)end end function a.AttachButtonPress(c)if not c or c._osPressReady or c._osIsTab or not c.HookScript then return end c._osPressReady=f local d=b local function e()if not d then return end d,c._osPressed=b,b if c.text then r(c.text,h,c,h,0,0)end w(c,c._osVariant,b,b)end local function g()c._osLastEn=not c.IsEnabled or c:IsEnabled()~=b if d then e()else w(c,c._osVariant,b,b)end end local function i()a.SetButtonHover(c,b)e()end c:HookScript(S,function()a.SetButtonHover(c,f)end)c:HookScript(C,function()if c._osIsTab or(c.IsEnabled and c:IsEnabled()==b)then return end d,c._osPressed=f,f if c.text then r(c.text,h,c,h,1,-1)end w(c,c._osVariant,f,b)end)c:HookScript(R,e)c:HookScript(T,i)c:HookScript(E,i)t(c.HookScript,c,"OnEnable",g)t(c.HookScript,c,"OnDisable",g)end local y,G,N={.82,.66,.28,1},{.58,.45,.2,1},{.95,.8,.35,1}local function p(b)if i(GetCursorPosition)~=k then return d end local c,_,a=t(GetCursorPosition)if not c then return d end a=u.OptNum(a)local b=s(b,"GetEffectiveScale")or 1 return(a and b>0)and(a/b)or d end function a.CreateScrollbar(a,j,l,h)local c=CreateFrame local j,l,a=j or 8,g(30,l or 200),c(V,d,a,Q)a:SetSize(j,l)if a.EnableMouse then a:EnableMouse(f)end if a.EnableMouseWheel then a:EnableMouseWheel(f)end B(a,e.inputBg,e.stoneBorder,"scroll")a.offset,a.visible,a.total,a.maxOffset,a._trackH=0,1,1,0,l local c=c("Button",d,a,Q)c:SetSize(g(4,j-2),24)c:SetPoint(I,a,I,0,0)local function j(a)B(c,a and y or G,N,"pill")end j(b)local function e()local b=g(24,J(a._trackH*(a.visible/g(1,a.total))))local d=a.maxOffset>0 and J(g(1,a._trackH-b)*(a.offset/a.maxOffset))or 0 if a._lastTh~=b then a._lastTh=b c:SetHeight(b)end if a._lastTy~=d then a._lastTy=d r(c,I,a,I,0,-d)end end local function m(b)local b=g(0,x(a.maxOffset,J(b+.5)))if b~=a.offset then a.offset=b e()if h then h(b)end end end local h=a.SetHeight a.SetHeight=function(a,b)local b=g(24,b or 200)if a._trackH~=b then a._trackH=b if h then h(a,b)end if a.maxOffset>0 then e()end end end a.Update=function(a,c,d,h)a.visible,a.total=g(1,d or 1),g(0,h or 0)a.maxOffset=g(0,a.total-a.visible)a.offset=g(0,x(a.maxOffset,c or 0))if a.maxOffset<=0 then a:Hide()return b end e()a:Show()return f end local e,h local function l()if e or h~=d then e,h=d c:SetScript(D,d)j(b)end end local function d()if i(IsMouseButtonDown)==k then local b,a=t(IsMouseButtonDown,"LeftButton")if b and not u.IsSecret(a)and not a then l()return end end local b=p(a)if not b or b==h or a.maxOffset<=0 then return end h=b local d=s(a,U)if d then m(g(0,x(1,(d-b-e)/g(1,a._trackH-(s(c,"GetHeight")or 24))))*a.maxOffset)end end c:SetScript(S,function()j(f)end)c:SetScript(T,function()if not e then j(b)end end)c:SetScript(C,function()local a,b=p(a),s(c,U)e,h=a and b and(b-a)or 0 c:SetScript(D,d)end)c:SetScript(R,l)c:SetScript(E,l)a:SetScript(E,l)a:SetScript(C,function()local b,c=p(a),s(a,U)if b and c and a.maxOffset>0 then m(g(0,x(1,(c-b)/g(1,a._trackH)))*a.maxOffset)end end)a:SetScript("OnMouseWheel",function(_,b)m(a.offset-(b or 0))end)a:Hide()return a end local function g(a)if not a then return end local c,b=not not a._osDimmed,a._osAccent w(a,c and W or(b==o or b==H)and b or"primary",a._osPressed,f)z(a.sub,ae[c and"d"or b==o and"g"or b==H and"b"or"n"])end function a.ApplySummonButton(b)if not b then return d end b._osVariant,b._osAccent="cta",F if b.text then r(b.text,h,b,h,0,6)if b.text.SetFontObject then b.text:SetFontObject(P)end z(b.text,n)end if not b.sub and b.CreateFontString then local a=b:CreateFontString(d,q,"GameFontHighlightSmall")a:SetPoint(h,b,h,0,-10)z(a,ae.n)a:SetText""b.sub=a end L(b,f)a.AttachGlowHover(b)g(b)return b._osWowBtn end function a.ApplyChoiceCard(e,g,j)if not e then return d end e._osVariant,e._osCardTracked="cta",f local f=CreateFrame if i(f)==k then local i,g,a=j or{},g==o,f(V,d,e,Q)a:SetAllPoints(e)if a.EnableMouse then a:EnableMouse(b)end ag(a,g and an or ad,g)local b=l(a,q,2)if b then b:SetTexture(c.questHl)if b.SetBlendMode then b:SetBlendMode"ADD"end Z(b,a,6,-6,-6,6)b:Hide()a.hl=b end local b=l(a,K,1)if b then b:SetTexture(i.icon or c.iconList)b:SetSize(44,44)b:SetPoint(m,a,m,20,0)end local f=l(a,q,1)if f and b then f:SetTexture(c.slotBd)if f.SetBlendMode then f:SetBlendMode"ADD"end f:SetSize(72,72)f:SetPoint(h,b,h,0,0)v(f,g and{1,.82,.2,.85}or{.75,.65,.45,.75})end if a.CreateFontString then local c,d=a:CreateFontString(d,q,P),a:CreateFontString(d,q,"GameFontHighlight")if b then c:SetPoint(m,b,Y,16,10)d:SetPoint(m,b,Y,16,-12)else c:SetPoint(m,a,m,20,10)d:SetPoint(m,a,m,20,-12)end c:SetText((g and"|cfffef08a"or"|cffffd100")..(i.title or"").."|r")d:SetText("|cffe8dcc4"..(i.sub or"").."|r")end e._osClassicCard=a end a.AttachGlowHover(e)return e._osClassicCard end function a.SetSummonButtonAccent(a,b)if not a then return end local b=(b==o or b==H)and b or F if a._osAccent==b then return end a._osAccent=b g(a)end function a.SetSummonButtonDim(a,b)if not a then return end b=not not b if a._osDimmed==b and a._osDimAccent==a._osAccent then return end a._osDimmed,a._osDimAccent=b,a._osAccent g(a)if a._osSyncDim then a._osSyncDim()end end function a.ApplyMinimapLogo(b)if not b then return d end local a=l(b,K,1)if a then a:SetTexture(aa.logo64)a:SetSize(18,18)a:SetPoint(h,b,h,0,0)b._osLogoTex=a end return a end function a.ApplyCard(b,a)B(b,a and e.cardSelected or e.cardBg,a and e.voidPurpleLight or e.stoneBorder)end function a.ApplyButtonStyle(c,e,g)if not c then return end local e,f=e or"default",not c.IsEnabled or c:IsEnabled()~=b if not g and c._osIsTab==b and c._osVariant==e and c._osLastEn==f then return end c._osIsTab,c._osVariant,c._osLastEn=b,e,f if c._osBackdropSpec~=d and c.SetBackdrop then c:SetBackdrop(d)ah(c)end w(c,e,c._osPressed,b)a.AttachButtonPress(c)end function a.ApplyTab(a,d,g)if not a then return end local e=not not d if not g and a._osIsTab==f and a._osTabActive==e then return end a._osIsTab,a._osTabActive=f,e local d=a._osWowTab or ab(a,12,.15625,.84375,1,c.tabHl)a._osWowTab=d if d then local a=e and c.tabAct or c.tabIn d.L:SetTexture(a)d.M:SetTexture(a)d.R:SetTexture(a)d.L:Show()d.M:Show()d.R:Show()if e then A(d.H,b)end end z(a.text,e and n or M)end
+-- UI/Theme.lua
+-- Classic WoW skin shared by every OpenSummons window: stock dialog and
+-- tooltip backdrops, three-slice panel buttons and tabs, the animated summon
+-- call-to-action button, choice cards, the window header and a custom
+-- scrollbar. All values are cached on the frame (_os* fields) so repeated
+-- paints skip redundant widget calls.
+
+local _, OS = ...
+
+local UITheme = {}
+OS.UITheme = UITheme
+
+-- ==== Small Widget Helpers ====
+
+local function setTextColor(fontString, color)
+  if fontString and fontString.SetTextColor and color then
+    fontString:SetTextColor(color[1], color[2], color[3], color[4] or 1)
+  end
+end
+
+local function setVertex(texture, color, brightness)
+  if texture and texture.SetVertexColor and color then
+    brightness = brightness or 1
+    texture:SetVertexColor(color[1] * brightness, color[2] * brightness, color[3] * brightness, color[4] or 1)
+  end
+end
+UITheme.SetVertex = setVertex
+
+local function setShown(region, shown)
+  if region then
+    if shown then
+      region:Show()
+    else
+      region:Hide()
+    end
+  end
+end
+
+local function setTexCoord(texture, left, right, top, bottom)
+  if texture.SetTexCoord then
+    texture:SetTexCoord(left, right, top, bottom)
+  end
+end
+
+local function repoint(region, point, relativeTo, relativePoint, x, y)
+  region:ClearAllPoints()
+  region:SetPoint(point, relativeTo, relativePoint, x or 0, y or 0)
+end
+UITheme.Repoint = repoint
+
+-- Returns nil for frames without CreateTexture (headless test stubs).
+local function newTexture(frame, layer, subLevel)
+  return (frame and type(frame.CreateTexture) == "function")
+    and frame:CreateTexture(nil, layer or "ARTWORK", nil, subLevel or 0) or nil
+end
+
+local function fillInset(region, anchor, left, top, right, bottom)
+  region:ClearAllPoints()
+  region:SetPoint("TOPLEFT", anchor, "TOPLEFT", left or 0, top or 0)
+  region:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", right or 0, bottom or 0)
+end
+
+-- Returns GameTooltip when it is owned by `owner`, hiding it unless keep == 1.
+-- IsOwned may return a secret value, so it is checked before use.
+function UITheme.OwnedTip(owner, keep)
+  local tip = _G.GameTooltip
+  if not tip or type(tip.IsOwned) ~= "function" then
+    return nil
+  end
+  local ok, owned = pcall(tip.IsOwned, tip, owner)
+  if ok and not OS.IsSecret(owned) and owned then
+    if keep ~= 1 and tip.Hide then
+      tip:Hide()
+    end
+    return tip
+  end
+end
+
+-- Returns one reused 2D vector so hot paths allocate nothing. Prefers the
+-- client's CreateVector2D; otherwise falls back to a plain {x, y} table.
+do
+  local vec
+
+  function UITheme.Vec2(x, y)
+    local create = CreateVector2D
+    if type(create) == "function" then
+      if not vec or type(vec.SetXY) ~= "function" then
+        vec = create(x, y)
+      else
+        vec:SetXY(x, y)
+      end
+      return vec
+    end
+    if not vec or type(vec) ~= "table" then
+      vec = {
+        x = x,
+        y = y,
+        GetXY = function(self)
+          return self.x, self.y
+        end,
+      }
+    else
+      vec.x, vec.y = x, y
+    end
+    return vec
+  end
+end
+
+-- ==== Assets, Stock Textures & Palette ====
+
+local ASSETS = {
+  logo64 = "Interface\\AddOns\\OpenSummon\\Media\\logo64.tga",
+  pin_drop = "Interface\\AddOns\\OpenSummon\\Media\\pin_drop.tga",
+}
+UITheme.ASSETS = ASSETS
+
+-- Stock client textures only; the addon ships just the two TGA files above.
+local WOW = {
+  dlgBd = "Interface\\DialogFrame\\UI-DialogBox-Border",
+  dlgGoldBd = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+  tipBd = "Interface\\Tooltips\\UI-Tooltip-Border",
+  chatBg = "Interface\\ChatFrame\\ChatFrameBackground",
+  hdrBg = "Interface\\PaperDollInfoFrame\\UI-GearManager-Title-Background",
+  rockBg = "Interface\\FrameGeneral\\UI-Background-Rock",
+  btnUp = "Interface\\Buttons\\UI-Panel-Button-Up",
+  btnDn = "Interface\\Buttons\\UI-Panel-Button-Down",
+  btnDis = "Interface\\Buttons\\UI-Panel-Button-Disabled",
+  btnHl = "Interface\\Buttons\\UI-Panel-Button-Highlight",
+  tabAct = "Interface\\OptionsFrame\\UI-OptionsFrame-ActiveTab",
+  tabIn = "Interface\\OptionsFrame\\UI-OptionsFrame-InActiveTab",
+  tabHl = "Interface\\PaperDollInfoFrame\\UI-Character-Tab-Highlight",
+  sliderBg = "Interface\\Buttons\\UI-SliderBar-Background",
+  questHl = "Interface\\QuestFrame\\UI-QuestTitleHighlight",
+  slotBd = "Interface\\Buttons\\UI-ActionButton-Border",
+  statusBar = "Interface\\TargetingFrame\\UI-StatusBar",
+  goldRing = "Interface\\Common\\GoldRing",
+  mmBg = "Interface\\Minimap\\UI-Minimap-Background",
+  mmRing = "Interface\\Minimap\\MiniMap-TrackingBorder",
+  mmHl = "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight",
+  iconList = "Interface\\Icons\\INV_Misc_Note_01",
+  iconMap = "Interface\\Icons\\INV_Misc_Map_01",
+  iconQuick = "Interface\\Icons\\INV_Misc_Coin_16",
+}
+UITheme.WOW = WOW
+
+-- The classic skin is the only skin; callers still branch on this.
+function UITheme.IsClassic()
+  return true
+end
+
+-- Semantic palette keys used by callers. The classic skin remaps these
+-- tables by identity (BG_MAP / BORDER_MAP below) to warm classic tones.
+local PALETTE = {
+  obsidian = { .063, .071, .102, .98 },
+  cardBg = { .082, .094, .141, .96 },
+  cardSubBg = { .106, .122, .184, .96 },
+  cardSelected = { .145, .106, .235, .98 },
+  inputBg = { .051, .059, .09, .98 },
+  divider = { .145, .165, .247, .95 },
+  stoneBorder = { .165, .188, .275, 1 },
+  btnBorder = { .2, .227, .325, 1 },
+  dangerBorder = { .78, .24, .34, 1 },
+  warnBg = { .285, .165, .045, .98 },
+  warnBorder = { .961, .62, .043, 1 },
+  goldBorder = { .984, .749, .141, 1 },
+  slateBorder = { .392, .455, .545, 1 },
+  bannerBg = { .094, .082, .165, .98 },
+  voidPurpleLight = { .659, .333, .969, 1 },
+  runeLavender = { .753, .518, .988, 1 },
+}
+UITheme.PALETTE = PALETTE
+
+-- ==== Backdrop Specs & Classic Colors ====
+
+-- Backdrop specs are shared tables: SetBackdrop is skipped whenever a frame
+-- already holds the same spec (see setBackdropOnce), so identity matters.
+local BACKDROP_MAIN, BACKDROP_COMPACT, BACKDROP_GOLD_CARD, BACKDROP_PANEL
+local BACKDROP_BOX, BACKDROP_PILL, BACKDROP_SCROLL
+do
+  local function makeBackdrop(bgFile, edgeFile, edgeSize, inset, tileSize)
+    return {
+      bgFile = bgFile,
+      edgeFile = edgeFile,
+      tile = tileSize ~= nil,
+      tileSize = tileSize,
+      edgeSize = edgeSize,
+      insets = { left = inset, right = inset, top = inset, bottom = inset },
+    }
+  end
+
+  BACKDROP_MAIN = makeBackdrop(WOW.chatBg, WOW.dlgBd, 32, 11, 16)
+  -- The 32px dialog border art is one pixel heavier on the right and top.
+  BACKDROP_MAIN.insets = { left = 11, right = 12, top = 12, bottom = 11 }
+  BACKDROP_COMPACT = makeBackdrop(WOW.chatBg, WOW.dlgBd, 24, 7, 16)
+  BACKDROP_GOLD_CARD = makeBackdrop(WOW.chatBg, WOW.dlgGoldBd, 24, 7, 16)
+  BACKDROP_PANEL = makeBackdrop(WOW.chatBg, WOW.dlgBd, 18, 5, 16)
+  BACKDROP_BOX = makeBackdrop(WOW.chatBg, WOW.tipBd, 10, 2, 16)
+  BACKDROP_PILL = makeBackdrop(WOW.chatBg, WOW.tipBd, 8, 2, 16)
+  BACKDROP_SCROLL = makeBackdrop(WOW.sliderBg, WOW.tipBd, 8, 2, 8)
+end
+
+local WHITE = { 1, 1, 1, 1 }
+local GOLD_TEXT = { 1, .82, 0, 1 }
+local DARK_BG = { .08, .072, .062, 1 }
+local GOLD_BG = { .11, .085, .045, 1 }
+
+-- Summon button subtitle colors: dimmed, gold, blue and normal.
+local SUB_COLORS = {
+  d = { .58, .58, .58, .9 },
+  g = { .996, .941, .541, .98 },
+  b = { .78, .92, 1, .98 },
+  n = { .96, .9, .78, .96 },
+}
+
+local BG_MAP = {
+  [PALETTE.obsidian] = DARK_BG,
+  [PALETTE.cardBg] = { .045, .04, .035, 1 },
+  [PALETTE.cardSubBg] = { .068, .06, .052, 1 },
+  [PALETTE.cardSelected] = { .22, .16, .07, 1 },
+  [PALETTE.inputBg] = { .03, .028, .024, 1 },
+  [PALETTE.bannerBg] = { .11, .09, .06, 1 },
+  [PALETTE.warnBg] = { .24, .14, .04, 1 },
+}
+
+local BORDER_MAP = {
+  [PALETTE.stoneBorder] = { .68, .62, .5, .92 },
+  [PALETTE.btnBorder] = { .62, .56, .45, .92 },
+  [PALETTE.voidPurpleLight] = { .95, .78, .25, .98 },
+  [PALETTE.runeLavender] = { 1, .84, .3, 1 },
+  [PALETTE.goldBorder] = GOLD_TEXT,
+  [PALETTE.dangerBorder] = { .88, .25, .25, 1 },
+  [PALETTE.warnBorder] = { 1, .68, .12, 1 },
+  [PALETTE.slateBorder] = { .58, .54, .46, .95 },
+}
+
+-- Panel button variants: { texture, tint, textColor }. Unknown variants
+-- (including "purple" and "cta") fall back to default or primary.
+local BUTTON_STYLES = {
+  default = { WOW.btnUp, { .92, .88, .86, 1 }, GOLD_TEXT },
+  primary = { WOW.btnUp, WHITE, { 1, .86, .1, 1 } },
+  danger = { WOW.btnUp, { 1, .72, .72, 1 }, { 1, .86, .65, 1 } },
+  gold = { WOW.btnDis, { 1, .82, .24, 1 }, { 1, .98, .88, 1 } },
+  blue = { WOW.btnDis, { .36, .68, 1, 1 }, WHITE },
+  success = { WOW.btnDis, { .3, .86, .42, 1 }, WHITE },
+  warn = { WOW.btnDis, { 1, .68, .2, 1 }, WHITE },
+  tabActive = { WOW.btnUp, WHITE, { 1, .92, .4, 1 } },
+  subtle = { WOW.btnDis, { .78, .78, .78, 1 }, { .72, .72, .72, 1 } },
+}
+
+-- ==== Cached Backdrop Painting ====
+
+local function resetBackdropCache(frame)
+  if frame then
+    frame._osBackdropSpec, frame._osBgR, frame._osBgG, frame._osBgB, frame._osBgA,
+      frame._osBdR, frame._osBdG, frame._osBdB, frame._osBdA = nil
+  end
+end
+
+local function setBackdropColorCached(frame, r, g, b, a)
+  if frame._osBgR ~= r or frame._osBgG ~= g or frame._osBgB ~= b or frame._osBgA ~= a then
+    frame:SetBackdropColor(r, g, b, a)
+    frame._osBgR, frame._osBgG, frame._osBgB, frame._osBgA = r, g, b, a
+  end
+end
+
+local function setBorderColor(frame, r, g, b, a)
+  if not frame or not frame.SetBackdropBorderColor then
+    return
+  end
+  a = a or 1
+  if frame._osBdR ~= r or frame._osBdG ~= g or frame._osBdB ~= b or frame._osBdA ~= a then
+    frame:SetBackdropBorderColor(r, g, b, a)
+    frame._osBdR, frame._osBdG, frame._osBdB, frame._osBdA = r, g, b, a
+  end
+end
+UITheme.SetBorderColor = setBorderColor
+
+-- SetBackdrop rebuilds the border pieces, which also drops the colors, so
+-- the color cache is cleared whenever the spec actually changes.
+local function setBackdropOnce(frame, spec)
+  if frame._osBackdropSpec ~= spec then
+    frame:SetBackdrop(spec)
+    resetBackdropCache(frame)
+    frame._osBackdropSpec = spec
+  end
+end
+
+-- Dialog-style frame: dark fill with a white border, or warm fill with a
+-- gold border when `gold` is set.
+local function paintDialog(frame, spec, gold)
+  setBackdropOnce(frame, spec)
+  local bg = gold and GOLD_BG or DARK_BG
+  local border = gold and GOLD_TEXT or WHITE
+  setBackdropColorCached(frame, bg[1], bg[2], bg[3], 1)
+  setBorderColor(frame, border[1], border[2], border[3], 1)
+end
+
+-- Calls frame:method() protected and returns a finite number or nil.
+local function safeNum(frame, method)
+  if not frame or type(frame[method]) ~= "function" then
+    return nil
+  end
+  local ok, value = pcall(frame[method], frame)
+  return ok and OS.OptNum(value) or nil
+end
+UITheme.SafeNum = safeNum
+
+-- kind: "panel", "pill", "scroll" or box (default). The kind is remembered
+-- on the frame so later repaints without a kind keep the same shape.
+local function paintBackdrop(frame, bg, border, kind)
+  if not frame or not frame.SetBackdrop then
+    return
+  end
+  if kind ~= nil then
+    frame._osBoxKind = kind
+  end
+  local bgColor, borderKey = bg or PALETTE.cardBg, border or PALETTE.stoneBorder
+  kind = frame._osBoxKind
+  setBackdropOnce(frame, kind == "panel" and BACKDROP_PANEL
+    or kind == "pill" and BACKDROP_PILL
+    or kind == "scroll" and BACKDROP_SCROLL
+    or BACKDROP_BOX)
+  local fill = kind == "panel" and DARK_BG or BG_MAP[bgColor] or bgColor
+  local edge = kind == "panel" and (border == nil or border == PALETTE.stoneBorder) and WHITE
+    or (BORDER_MAP[borderKey] or borderKey)
+  setBackdropColorCached(frame, fill[1], fill[2], fill[3], 1)
+  setBorderColor(frame, edge[1], edge[2], edge[3], edge[4])
+end
+UITheme.PaintBackdrop = paintBackdrop
+
+function UITheme.ApplyPanelFrame(frame, border)
+  paintBackdrop(frame, PALETTE.obsidian, border or PALETTE.stoneBorder, "panel")
+end
+
+-- Solid-color texture with a value cache. Clients without SetColorTexture
+-- get the white 8x8 texture tinted through the vertex color instead.
+local function setSolid(texture, color)
+  if not texture or not color then
+    return
+  end
+  local r, g, b, a = color[1], color[2], color[3], color[4] or 1
+  if texture._osSolidR == r and texture._osSolidG == g and texture._osSolidB == b and texture._osSolidA == a then
+    return
+  end
+  texture._osSolidR, texture._osSolidG, texture._osSolidB, texture._osSolidA = r, g, b, a
+  if type(texture.SetColorTexture) == "function" then
+    texture:SetColorTexture(r, g, b, a)
+  elseif type(texture.SetTexture) == "function" then
+    if not texture._osSolidTexInit then
+      texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+      texture._osSolidTexInit = true
+    end
+    setVertex(texture, color)
+  end
+end
+UITheme.SetSolid = setSolid
+
+-- ==== Three-Slice Panel Buttons & Tabs ====
+
+-- Builds left cap, stretched middle and right cap textures (created in that
+-- order) plus a hidden additive highlight, returned as { L, M, R, H }.
+local function buildThreeSlice(frame, capWidth, leftEnd, rightStart, bottomCoord, highlightTex, highlightEnd)
+  local left = newTexture(frame, "BACKGROUND", 0)
+  local middle = newTexture(frame, "BACKGROUND", 0)
+  local right = newTexture(frame, "BACKGROUND", 0)
+  local highlight = newTexture(frame, "OVERLAY", 2)
+  if not (left and middle and right) then
+    return nil
+  end
+  left:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+  left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+  left:SetWidth(capWidth)
+  setTexCoord(left, 0, leftEnd, 0, bottomCoord)
+  right:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+  right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+  right:SetWidth(capWidth)
+  setTexCoord(right, rightStart, highlightEnd or 1, 0, bottomCoord)
+  middle:SetPoint("TOPLEFT", left, "TOPRIGHT", 0, 0)
+  middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT", 0, 0)
+  setTexCoord(middle, leftEnd, rightStart, 0, bottomCoord)
+  if highlight then
+    fillInset(highlight, frame, 0, 0, 0, 0)
+    highlight:SetTexture(highlightTex)
+    if highlightEnd then
+      setTexCoord(highlight, 0, highlightEnd, 0, bottomCoord)
+    end
+    if highlight.SetBlendMode then
+      highlight:SetBlendMode("ADD")
+    end
+    highlight:Hide()
+  end
+  return { L = left, M = middle, R = right, H = highlight }
+end
+
+-- Lazily builds btn._osWowBtn. Cap width scales with the button width
+-- (35%, at least 4px), capped at 10px or 16px for wide buttons.
+local function ensureWowButton(btn, wide)
+  if btn._osWowBtn then
+    return btn._osWowBtn
+  end
+  local capWidth = math.min(wide and 16 or 10, math.max(4, math.floor((safeNum(btn, "GetWidth") or 64) * .35)))
+  btn._osWowBtn = buildThreeSlice(btn, capWidth, .09375, .53125, .6875, WOW.btnHl, .625)
+  return btn._osWowBtn
+end
+
+local function paintWowButton(btn, variant, pressed, wide)
+  local slices = ensureWowButton(btn, wide)
+  if not slices then
+    return
+  end
+  local style = BUTTON_STYLES[variant] or BUTTON_STYLES.default
+  local disabled = variant == "subtle" or btn._osDimmed == true
+    or (btn.IsEnabled and btn:IsEnabled() == false)
+  local texture = disabled and WOW.btnDis
+    or pressed and (style[1] == WOW.btnUp and WOW.btnDn or WOW.btnDis)
+    or style[1]
+  local tint = disabled and BUTTON_STYLES.subtle[2] or style[2]
+  local brightness = not disabled and pressed and .85 or 1
+  slices.L:SetTexture(texture)
+  setVertex(slices.L, tint, brightness)
+  slices.L:Show()
+  slices.M:SetTexture(texture)
+  setVertex(slices.M, tint, brightness)
+  slices.M:Show()
+  slices.R:SetTexture(texture)
+  setVertex(slices.R, tint, brightness)
+  slices.R:Show()
+  if disabled then
+    setShown(slices.H, false)
+  end
+  setTextColor(btn.text, disabled and BUTTON_STYLES.subtle[3] or style[3])
+  if btn.text and btn.text.SetShadowColor then
+    btn.text:SetShadowColor(0, 0, 0, .95)
+    btn.text:SetShadowOffset(1, -1)
+  end
+end
+
+-- ==== Window Chrome & Header ====
+
+-- chrome:Layout() repaints only when the gold/purple accent flips.
+local function layoutChrome(chrome)
+  local gold = chrome._accent == "gold"
+  if chrome._lastGold == gold then
+    return
+  end
+  chrome._lastGold = gold
+  local panel = chrome._panel
+  if panel.SetBackdrop then
+    paintDialog(panel, chrome._compact and BACKDROP_COMPACT or BACKDROP_MAIN, gold)
+  end
+end
+
+function UITheme.ApplyWindowChrome(frame, opts)
+  if not frame then
+    return nil
+  end
+  opts = type(opts) == "table" and opts or nil
+  local chrome = {
+    _panel = frame,
+    _compact = not not (opts and opts.compact),
+    _accent = "purple",
+    Layout = layoutChrome,
+  }
+  -- Frames created without BackdropTemplate get a flat fill instead.
+  if not frame.SetBackdrop then
+    local fill = newTexture(frame, "BACKGROUND", -8)
+    if fill then
+      setSolid(fill, DARK_BG)
+      fillInset(fill, frame, 6, -6, -6, 6)
+      frame._osBgFill = fill
+    end
+  end
+  chrome:Layout()
+  frame._osChrome = chrome
+  return chrome
+end
+
+function UITheme.SetWindowChromeAccent(frame, accent)
+  local chrome = frame and frame._osChrome
+  if not chrome then
+    return
+  end
+  accent = accent == "gold" and "gold" or "purple"
+  if chrome._accent ~= accent or chrome._lastGold == nil then
+    chrome._accent = accent
+    if chrome.Layout then
+      chrome:Layout()
+    end
+  end
+end
+
+function UITheme.ApplyHeader(frame)
+  if not frame then
+    return nil
+  end
+  local bg = newTexture(frame, "BACKGROUND", -4)
+  if bg then
+    bg:SetTexture(WOW.hdrBg)
+    bg:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -18)
+    bg:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -18)
+    bg:SetHeight(42)
+  end
+  local line = newTexture(frame, "BORDER", 1)
+  if line then
+    setSolid(line, { .62, .52, .3, .9 })
+    line:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -60)
+    line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -60)
+    line:SetHeight(1)
+  end
+  local logo = newTexture(frame, "ARTWORK", 1)
+  if logo then
+    logo:SetTexture(ASSETS.logo64)
+    logo:SetSize(28, 28)
+    logo:SetPoint("TOPLEFT", frame, "TOPLEFT", 44, -25)
+  end
+  local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  if logo then
+    title:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+  else
+    title:SetPoint("TOPLEFT", frame, "TOPLEFT", 44, -30)
+  end
+  title:SetText("|cffffd100OpenSummons|r  |cffc8b896v" .. OS.VERSION .. "|r")
+  local header = { bg = bg, line = line, logo = logo, title = title }
+  frame._osHeader = header
+  return header
+end
+
+-- ==== Hover, Glow & Press Feedback ====
+
+-- Static hover for tabs, choice cards and plain panel buttons. Glow buttons
+-- drive their own highlight in AttachGlowHover; no hover rim is created.
+function UITheme.SetButtonHover(btn, hovered)
+  if not btn then
+    return
+  end
+  if btn._osIsTab then
+    if btn._osWowTab then
+      setShown(btn._osWowTab.H, hovered and not btn._osTabActive)
+    end
+  elseif btn._osCardTracked then
+    if btn._osClassicCard then
+      setShown(btn._osClassicCard.hl, hovered and not btn._osDimmed)
+    end
+  elseif btn._osWowBtn and btn._osWowBtn.H then
+    local lit = hovered and not btn._osDimmed and (not btn.IsEnabled or btn:IsEnabled())
+    if lit then
+      if btn._osWowBtn.H.SetAlpha then
+        btn._osWowBtn.H:SetAlpha(1)
+      end
+      btn._osWowBtn.H:Show()
+    else
+      btn._osWowBtn.H:Hide()
+    end
+  end
+end
+
+local function isVisible(frame)
+  if type(frame.IsVisible) == "function" then
+    return not not frame:IsVisible()
+  end
+  return not frame.IsShown or frame:IsShown()
+end
+UITheme.IsVis = isVisible
+
+-- Hover, press and "attention" pulse for summon buttons and choice cards.
+-- The pulse runs on a child driver frame and its OnUpdate is detached
+-- whenever the button is hidden, dimmed or not pulsing, so idle windows
+-- cost nothing per frame.
+function UITheme.AttachGlowHover(btn)
+  if not btn or btn._osGlowReady then
+    return btn
+  end
+  local createFrame = CreateFrame
+  local hovered, held, attention, phase, driving, elapsed = false, false, false, 0, false, 0
+  local driver = (not btn._osCardTracked and type(createFrame) == "function")
+    and createFrame("Frame", nil, btn) or btn
+  btn._osAnimDriver = driver
+
+  local function refresh()
+    if btn._osCardTracked then
+      if btn._osClassicCard then
+        setShown(btn._osClassicCard.hl, hovered and not btn._osDimmed)
+      end
+      return
+    end
+    local slices, pressed = btn._osWowBtn, held and not btn._osDimmed
+    if slices and slices.H then
+      if btn._osDimmed then
+        slices.H:Hide()
+      elseif hovered then
+        if slices.H.SetAlpha then
+          slices.H:SetAlpha(1)
+        end
+        slices.H:Show()
+      elseif attention then
+        local pulse = .5 - .5 * math.cos(phase * 3.6)
+        if pulse < .04 then
+          slices.H:Hide()
+        else
+          if slices.H.SetAlpha then
+            slices.H:SetAlpha(.08 + pulse * .78)
+          end
+          slices.H:Show()
+        end
+      else
+        slices.H:Hide()
+      end
+    end
+    if btn._osPressed ~= pressed then
+      btn._osPressed = pressed
+      local accent = btn._osAccent
+      paintWowButton(btn, btn._osDimmed and "subtle" or (accent == "gold" or accent == "blue") and accent or "primary",
+        pressed, true)
+      if btn.text then
+        repoint(btn.text, "CENTER", btn, "CENTER", pressed and 1 or 0, 6 + (pressed and -1 or 0))
+      end
+      if btn.sub then
+        repoint(btn.sub, "CENTER", btn, "CENTER", pressed and 1 or 0, -10 + (pressed and -1 or 0))
+      end
+    end
+  end
+
+  local function stopDriver()
+    if driving then
+      driving, elapsed = false, 0
+      if driver and driver.SetScript then
+        driver:SetScript("OnUpdate", nil)
+      end
+    end
+  end
+
+  -- Throttled to roughly 33 repaints per second; oversized frame deltas
+  -- (loading screens, alt-tab) are clamped to one nominal frame.
+  local function onUpdate(_, dt)
+    if not attention or btn._osDimmed or not isVisible(btn) then
+      stopDriver()
+      refresh()
+      return
+    end
+    elapsed = elapsed + (type(dt) == "number" and dt > 0 and dt < .25 and dt or .016)
+    if elapsed < .03 then
+      return
+    end
+    phase, elapsed = phase + elapsed, 0
+    if not hovered then
+      refresh()
+    end
+  end
+
+  local function syncDriver()
+    if attention and not btn._osDimmed and not btn._osCardTracked and isVisible(btn) then
+      if not driving then
+        driving, elapsed = true, .03
+        if driver and driver.SetScript then
+          driver:SetScript("OnUpdate", onUpdate)
+        end
+      end
+    else
+      stopDriver()
+    end
+  end
+
+  btn._osSetAttention = function(on)
+    on = not not on
+    if attention == on then
+      syncDriver()
+      return
+    end
+    attention, btn._osAttention = on, on
+    phase = on and .45 or 0
+    refresh()
+    syncDriver()
+  end
+
+  btn._osSyncDim = function()
+    if btn._osDimmed then
+      hovered, held = false, false
+    end
+    refresh()
+    syncDriver()
+  end
+
+  refresh()
+  btn._osAttention, btn._osGlowReady = false, true
+  if btn.HookScript then
+    btn:HookScript("OnShow", function()
+      syncDriver()
+      refresh()
+    end)
+    btn:HookScript("OnEnter", function()
+      if not btn._osDimmed then
+        hovered = true
+        refresh()
+      end
+    end)
+    btn:HookScript("OnLeave", function()
+      hovered, held = false, false
+      refresh()
+    end)
+    btn:HookScript("OnMouseDown", function()
+      if not btn._osDimmed then
+        held = true
+        refresh()
+      end
+    end)
+    btn:HookScript("OnMouseUp", function()
+      held = false
+      refresh()
+    end)
+    btn:HookScript("OnHide", function()
+      hovered, held = false, false
+      stopDriver()
+      refresh()
+    end)
+  end
+  return btn
+end
+
+function UITheme.SetButtonAttention(btn, on)
+  if btn and btn._osSetAttention then
+    btn._osSetAttention(on)
+  end
+end
+
+-- Pressed-state art and a 1px text nudge for plain panel buttons.
+function UITheme.AttachButtonPress(btn)
+  if not btn or btn._osPressReady or btn._osIsTab or not btn.HookScript then
+    return
+  end
+  btn._osPressReady = true
+  local held = false
+
+  local function release()
+    if not held then
+      return
+    end
+    held, btn._osPressed = false, false
+    if btn.text then
+      repoint(btn.text, "CENTER", btn, "CENTER", 0, 0)
+    end
+    paintWowButton(btn, btn._osVariant, false, false)
+  end
+
+  local function onEnableChanged()
+    btn._osLastEn = not btn.IsEnabled or btn:IsEnabled() ~= false
+    if held then
+      release()
+    else
+      paintWowButton(btn, btn._osVariant, false, false)
+    end
+  end
+
+  local function onLeave()
+    UITheme.SetButtonHover(btn, false)
+    release()
+  end
+
+  btn:HookScript("OnEnter", function()
+    UITheme.SetButtonHover(btn, true)
+  end)
+  btn:HookScript("OnMouseDown", function()
+    if btn._osIsTab or (btn.IsEnabled and btn:IsEnabled() == false) then
+      return
+    end
+    held, btn._osPressed = true, true
+    if btn.text then
+      repoint(btn.text, "CENTER", btn, "CENTER", 1, -1)
+    end
+    paintWowButton(btn, btn._osVariant, true, false)
+  end)
+  btn:HookScript("OnMouseUp", release)
+  btn:HookScript("OnLeave", onLeave)
+  btn:HookScript("OnHide", onLeave)
+  -- Not every frame type supports these script handlers; ignore failures.
+  pcall(btn.HookScript, btn, "OnEnable", onEnableChanged)
+  pcall(btn.HookScript, btn, "OnDisable", onEnableChanged)
+end
+
+-- ==== Scrollbar ====
+
+do
+  local THUMB_HOT = { .82, .66, .28, 1 }
+  local THUMB_IDLE = { .58, .45, .2, 1 }
+  local THUMB_BORDER = { .95, .8, .35, 1 }
+
+  -- Cursor Y in the frame's coordinate space, or nil when unavailable.
+  local function cursorY(frame)
+    if type(GetCursorPosition) ~= "function" then
+      return nil
+    end
+    local ok, _, y = pcall(GetCursorPosition)
+    if not ok then
+      return nil
+    end
+    y = OS.OptNum(y)
+    local scale = safeNum(frame, "GetEffectiveScale") or 1
+    return (y and scale > 0) and (y / scale) or nil
+  end
+
+  -- Vertical scrollbar with a draggable thumb. bar:Update(offset, visible,
+  -- total) returns false and hides the bar when nothing overflows;
+  -- onScroll(offset) fires on every user-driven offset change.
+  function UITheme.CreateScrollbar(parent, width, height, onScroll)
+    local createFrame = CreateFrame
+    width = width or 8
+    height = math.max(30, height or 200)
+    local bar = createFrame("Frame", nil, parent, "BackdropTemplate")
+    bar:SetSize(width, height)
+    if bar.EnableMouse then
+      bar:EnableMouse(true)
+    end
+    if bar.EnableMouseWheel then
+      bar:EnableMouseWheel(true)
+    end
+    paintBackdrop(bar, PALETTE.inputBg, PALETTE.stoneBorder, "scroll")
+    bar.offset, bar.visible, bar.total, bar.maxOffset, bar._trackH = 0, 1, 1, 0, height
+
+    local thumb = createFrame("Button", nil, bar, "BackdropTemplate")
+    thumb:SetSize(math.max(4, width - 2), 24)
+    thumb:SetPoint("TOP", bar, "TOP", 0, 0)
+
+    local function paintThumb(hot)
+      paintBackdrop(thumb, hot and THUMB_HOT or THUMB_IDLE, THUMB_BORDER, "pill")
+    end
+    paintThumb(false)
+
+    local function layoutThumb()
+      local thumbH = math.max(24, math.floor(bar._trackH * (bar.visible / math.max(1, bar.total))))
+      local thumbY = bar.maxOffset > 0
+        and math.floor(math.max(1, bar._trackH - thumbH) * (bar.offset / bar.maxOffset)) or 0
+      if bar._lastTh ~= thumbH then
+        bar._lastTh = thumbH
+        thumb:SetHeight(thumbH)
+      end
+      if bar._lastTy ~= thumbY then
+        bar._lastTy = thumbY
+        repoint(thumb, "TOP", bar, "TOP", 0, -thumbY)
+      end
+    end
+
+    local function setOffset(value)
+      value = math.max(0, math.min(bar.maxOffset, math.floor(value + .5)))
+      if value ~= bar.offset then
+        bar.offset = value
+        layoutThumb()
+        if onScroll then
+          onScroll(value)
+        end
+      end
+    end
+
+    local origSetHeight = bar.SetHeight
+    bar.SetHeight = function(self, h)
+      h = math.max(24, h or 200)
+      if self._trackH ~= h then
+        self._trackH = h
+        if origSetHeight then
+          origSetHeight(self, h)
+        end
+        if self.maxOffset > 0 then
+          layoutThumb()
+        end
+      end
+    end
+
+    bar.Update = function(self, offset, visible, total)
+      self.visible, self.total = math.max(1, visible or 1), math.max(0, total or 0)
+      self.maxOffset = math.max(0, self.total - self.visible)
+      self.offset = math.max(0, math.min(self.maxOffset, offset or 0))
+      if self.maxOffset <= 0 then
+        self:Hide()
+        return false
+      end
+      layoutThumb()
+      self:Show()
+      return true
+    end
+
+    -- Drag state: grabOffset is the cursor distance below the bar top at
+    -- mouse-down; lastY skips repaints while the cursor is still.
+    local grabOffset, lastY
+
+    local function stopDrag()
+      if grabOffset or lastY ~= nil then
+        grabOffset, lastY = nil, nil
+        thumb:SetScript("OnUpdate", nil)
+        paintThumb(false)
+      end
+    end
+
+    -- The button can be released outside the thumb, so the drag polls the
+    -- mouse state each frame instead of relying on OnMouseUp alone.
+    local function dragUpdate()
+      if type(IsMouseButtonDown) == "function" then
+        local ok, down = pcall(IsMouseButtonDown, "LeftButton")
+        if ok and not OS.IsSecret(down) and not down then
+          stopDrag()
+          return
+        end
+      end
+      local y = cursorY(bar)
+      if not y or y == lastY or bar.maxOffset <= 0 then
+        return
+      end
+      lastY = y
+      local top = safeNum(bar, "GetTop")
+      if top then
+        local travel = math.max(1, bar._trackH - (safeNum(thumb, "GetHeight") or 24))
+        setOffset(math.max(0, math.min(1, (top - y - grabOffset) / travel)) * bar.maxOffset)
+      end
+    end
+
+    thumb:SetScript("OnEnter", function()
+      paintThumb(true)
+    end)
+    thumb:SetScript("OnLeave", function()
+      if not grabOffset then
+        paintThumb(false)
+      end
+    end)
+    thumb:SetScript("OnMouseDown", function()
+      local y, top = cursorY(bar), safeNum(thumb, "GetTop")
+      grabOffset, lastY = y and top and (top - y) or 0, nil
+      thumb:SetScript("OnUpdate", dragUpdate)
+    end)
+    thumb:SetScript("OnMouseUp", stopDrag)
+    thumb:SetScript("OnHide", stopDrag)
+    bar:SetScript("OnHide", stopDrag)
+    -- Clicking the track jumps straight to that position.
+    bar:SetScript("OnMouseDown", function()
+      local y, top = cursorY(bar), safeNum(bar, "GetTop")
+      if y and top and bar.maxOffset > 0 then
+        setOffset(math.max(0, math.min(1, (top - y) / math.max(1, bar._trackH))) * bar.maxOffset)
+      end
+    end)
+    bar:SetScript("OnMouseWheel", function(_, delta)
+      setOffset(bar.offset - (delta or 0))
+    end)
+    bar:Hide()
+    return bar
+  end
+end
+
+-- ==== Summon Button & Choice Cards ====
+
+-- Repaints a summon button from its _osAccent / _osDimmed / _osPressed state.
+local function paintSummonButton(btn)
+  if not btn then
+    return
+  end
+  local dimmed, accent = not not btn._osDimmed, btn._osAccent
+  paintWowButton(btn, dimmed and "subtle" or (accent == "gold" or accent == "blue") and accent or "primary",
+    btn._osPressed, true)
+  setTextColor(btn.sub, SUB_COLORS[dimmed and "d" or accent == "gold" and "g" or accent == "blue" and "b" or "n"])
+end
+
+function UITheme.ApplySummonButton(btn)
+  if not btn then
+    return nil
+  end
+  btn._osVariant, btn._osAccent = "cta", "purple"
+  if btn.text then
+    repoint(btn.text, "CENTER", btn, "CENTER", 0, 6)
+    if btn.text.SetFontObject then
+      btn.text:SetFontObject("GameFontNormalLarge")
+    end
+    setTextColor(btn.text, WHITE)
+  end
+  if not btn.sub and btn.CreateFontString then
+    local sub = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    sub:SetPoint("CENTER", btn, "CENTER", 0, -10)
+    setTextColor(sub, SUB_COLORS.n)
+    sub:SetText("")
+    btn.sub = sub
+  end
+  ensureWowButton(btn, true)
+  UITheme.AttachGlowHover(btn)
+  paintSummonButton(btn)
+  return btn._osWowBtn
+end
+
+-- Large icon card drawn on a mouse-transparent child frame; the button
+-- underneath keeps all clicks. opts: { icon, title, sub }.
+function UITheme.ApplyChoiceCard(btn, accent, opts)
+  if not btn then
+    return nil
+  end
+  btn._osVariant, btn._osCardTracked = "cta", true
+  local createFrame = CreateFrame
+  if type(createFrame) == "function" then
+    local info, gold = opts or {}, accent == "gold"
+    local card = createFrame("Frame", nil, btn, "BackdropTemplate")
+    card:SetAllPoints(btn)
+    if card.EnableMouse then
+      card:EnableMouse(false)
+    end
+    paintDialog(card, gold and BACKDROP_GOLD_CARD or BACKDROP_PANEL, gold)
+
+    local hl = newTexture(card, "OVERLAY", 2)
+    if hl then
+      hl:SetTexture(WOW.questHl)
+      if hl.SetBlendMode then
+        hl:SetBlendMode("ADD")
+      end
+      fillInset(hl, card, 6, -6, -6, 6)
+      hl:Hide()
+      card.hl = hl
+    end
+
+    local icon = newTexture(card, "ARTWORK", 1)
+    if icon then
+      icon:SetTexture(info.icon or WOW.iconList)
+      icon:SetSize(44, 44)
+      icon:SetPoint("LEFT", card, "LEFT", 20, 0)
+    end
+
+    local ring = newTexture(card, "OVERLAY", 1)
+    if ring and icon then
+      ring:SetTexture(WOW.slotBd)
+      if ring.SetBlendMode then
+        ring:SetBlendMode("ADD")
+      end
+      ring:SetSize(72, 72)
+      ring:SetPoint("CENTER", icon, "CENTER", 0, 0)
+      setVertex(ring, gold and { 1, .82, .2, .85 } or { .75, .65, .45, .75 })
+    end
+
+    if card.CreateFontString then
+      local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+      local sub = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+      if icon then
+        title:SetPoint("LEFT", icon, "RIGHT", 16, 10)
+        sub:SetPoint("LEFT", icon, "RIGHT", 16, -12)
+      else
+        title:SetPoint("LEFT", card, "LEFT", 20, 10)
+        sub:SetPoint("LEFT", card, "LEFT", 20, -12)
+      end
+      title:SetText((gold and "|cfffef08a" or "|cffffd100") .. (info.title or "") .. "|r")
+      sub:SetText("|cffe8dcc4" .. (info.sub or "") .. "|r")
+    end
+    btn._osClassicCard = card
+  end
+  UITheme.AttachGlowHover(btn)
+  return btn._osClassicCard
+end
+
+function UITheme.SetSummonButtonAccent(btn, accent)
+  if not btn then
+    return
+  end
+  accent = (accent == "gold" or accent == "blue") and accent or "purple"
+  if btn._osAccent == accent then
+    return
+  end
+  btn._osAccent = accent
+  paintSummonButton(btn)
+end
+
+-- _osDimAccent also forces a repaint when the accent changed while dimmed.
+function UITheme.SetSummonButtonDim(btn, dimmed)
+  if not btn then
+    return
+  end
+  dimmed = not not dimmed
+  if btn._osDimmed == dimmed and btn._osDimAccent == btn._osAccent then
+    return
+  end
+  btn._osDimmed, btn._osDimAccent = dimmed, btn._osAccent
+  paintSummonButton(btn)
+  if btn._osSyncDim then
+    btn._osSyncDim()
+  end
+end
+
+-- ==== Minimap, Cards, Buttons & Tabs ====
+
+function UITheme.ApplyMinimapLogo(frame)
+  if not frame then
+    return nil
+  end
+  local logo = newTexture(frame, "ARTWORK", 1)
+  if logo then
+    logo:SetTexture(ASSETS.logo64)
+    logo:SetSize(18, 18)
+    logo:SetPoint("CENTER", frame, "CENTER", 0, 0)
+    frame._osLogoTex = logo
+  end
+  return logo
+end
+
+function UITheme.ApplyCard(frame, selected)
+  paintBackdrop(frame,
+    selected and PALETTE.cardSelected or PALETTE.cardBg,
+    selected and PALETTE.voidPurpleLight or PALETTE.stoneBorder)
+end
+
+-- Skips the repaint when variant, tab flag and enabled state are unchanged
+-- unless `force` is set. Any earlier backdrop is removed in favor of the
+-- three-slice art.
+function UITheme.ApplyButtonStyle(btn, variant, force)
+  if not btn then
+    return
+  end
+  variant = variant or "default"
+  local enabled = not btn.IsEnabled or btn:IsEnabled() ~= false
+  if not force and btn._osIsTab == false and btn._osVariant == variant and btn._osLastEn == enabled then
+    return
+  end
+  btn._osIsTab, btn._osVariant, btn._osLastEn = false, variant, enabled
+  if btn._osBackdropSpec ~= nil and btn.SetBackdrop then
+    btn:SetBackdrop(nil)
+    resetBackdropCache(btn)
+  end
+  paintWowButton(btn, variant, btn._osPressed, false)
+  UITheme.AttachButtonPress(btn)
+end
+
+function UITheme.ApplyTab(tab, active, force)
+  if not tab then
+    return
+  end
+  active = not not active
+  if not force and tab._osIsTab == true and tab._osTabActive == active then
+    return
+  end
+  tab._osIsTab, tab._osTabActive = true, active
+  local slices = tab._osWowTab or buildThreeSlice(tab, 12, .15625, .84375, 1, WOW.tabHl)
+  tab._osWowTab = slices
+  if slices then
+    local texture = active and WOW.tabAct or WOW.tabIn
+    slices.L:SetTexture(texture)
+    slices.M:SetTexture(texture)
+    slices.R:SetTexture(texture)
+    slices.L:Show()
+    slices.M:Show()
+    slices.R:Show()
+    if active then
+      setShown(slices.H, false)
+    end
+  end
+  setTextColor(tab.text, active and WHITE or GOLD_TEXT)
+end
