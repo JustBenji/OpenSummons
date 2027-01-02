@@ -11,21 +11,29 @@ const { lua, lauxlib, lualib, to_luastring, to_jsstring } = fengari;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const ADDON_DIR = path.resolve(__dirname, "..", "OpenSummon");
+const ADDON_DIR = process.env.OPENSUMMON_ADDON_DIR ? path.resolve(process.env.OPENSUMMON_ADDON_DIR) : path.resolve(__dirname, "..", "OpenSummon");
 const TOC_PATH = path.join(ADDON_DIR, "OpenSummon.toc");
 
-function readTocFiles() {
-  const raw = fs.readFileSync(TOC_PATH, "utf8");
+function resolveAddonDir(addonDir) {
+  if (typeof addonDir === "string" && addonDir) return path.resolve(addonDir);
+  if (addonDir && typeof addonDir === "object" && addonDir.addonDir) return path.resolve(addonDir.addonDir);
+  return process.env.OPENSUMMON_ADDON_DIR ? path.resolve(process.env.OPENSUMMON_ADDON_DIR) : ADDON_DIR;
+}
+
+function readTocFiles(addonDir) {
+  const dir = resolveAddonDir(addonDir);
+  const tocPath = path.join(dir, "OpenSummon.toc");
+  const raw = fs.readFileSync(tocPath, "utf8");
   return raw
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith("#"))
-    .map((rel) => path.join(ADDON_DIR, rel.replace(/\\/g, path.sep)));
+    .map((rel) => path.join(dir, rel.replace(/\\/g, path.sep)));
 }
 
 let activeStates = [];
 
-function createLuaState(initOverridesLua = "") {
+function createLuaState(initOverridesLua = "", addonDir) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
 
@@ -989,7 +997,7 @@ function createLuaState(initOverridesLua = "") {
   lua.lua_newtable(L);
   lua.lua_setglobal(L, to_luastring("__OS_NS"));
 
-  const files = readTocFiles();
+  const files = readTocFiles(addonDir);
   for (const file of files) {
     const code = fs.readFileSync(file, "utf8");
     const loadRc = lauxlib.luaL_loadbuffer(L, to_luastring(code), null, to_luastring("@" + path.basename(file)));
@@ -1014,6 +1022,199 @@ function runLua(L, code, label) {
     const err = to_jsstring(lua.lua_tostring(L, -1));
     throw new Error(`${label || "Lua test"} failed: ${err}`);
   }
+}
+
+function runLimitsOnly(addonDir, opts = {}) {
+  const dir = resolveAddonDir(addonDir);
+  const { printTable = false, printWarnings = true, throwOnError = true } = opts;
+  const Lchk = lauxlib.luaL_newstate();
+  const fileReports = [];
+  const warnings = [];
+  const overErrs = [];
+  try {
+    lualib.luaL_openlibs(Lchk);
+    const tstr = (ts) => {
+      if (!ts) return "";
+      if (typeof ts === "string") return ts;
+      if (ts instanceof Uint8Array) return to_jsstring(ts);
+      if (typeof ts.getstr === "function") return to_jsstring(ts.getstr());
+      if (ts.realstring) return Buffer.from(ts.realstring).toString("utf8");
+      return String(ts);
+    };
+    const computePeakActive = (locvars) => {
+      const events = [];
+      for (const lv of locvars) {
+        const start = lv && lv.startpc != null ? lv.startpc : 0;
+        const end = lv && lv.endpc != null ? lv.endpc : 0;
+        if (end > start) {
+          events.push([start, 1]);
+          events.push([end, -1]);
+        }
+      }
+      events.sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+      let cur = 0;
+      let peak = 0;
+      for (const [, delta] of events) {
+        cur += delta;
+        if (cur > peak) peak = cur;
+      }
+      return peak;
+    };
+    const tocPaths = readTocFiles(dir);
+    for (const fullPath of tocPaths) {
+      const rel = path.relative(dir, fullPath).replace(/\\/g, "/");
+      const src = fs.readFileSync(fullPath, "utf8");
+      const st = lauxlib.luaL_loadbuffer(Lchk, to_luastring(src), null, to_luastring("@" + rel));
+      if (st !== lua.LUA_OK) {
+        const compileErr = `${rel}: compile error: ${lua.lua_tojsstring(Lchk, -1)}`;
+        overErrs.push(compileErr);
+        fileReports.push({
+          rel,
+          protos: 0,
+          maxLocvars: 0,
+          maxPeakActive: 0,
+          maxUv51: 0,
+          maxStack: 0,
+          envLocVars: 0,
+          compileError: compileErr,
+          passed: false,
+        });
+        lua.lua_pop(Lchk, 1);
+        continue;
+      }
+      const cl = Lchk.stack[Lchk.top - 1].value;
+      const fileErrs = [];
+      const fileWarns = [];
+      let protos = 0;
+      let maxLocvars = 0;
+      let maxLocvarsLine = 0;
+      let maxPeakActive = 0;
+      let maxPeakActiveLine = 0;
+      let maxUv51 = 0;
+      let maxUv51Line = 0;
+      let maxStack = 0;
+      let maxStackLine = 0;
+      let totalEnvLocVars = 0;
+
+      const walk = (p, depth) => {
+        protos++;
+        const line = p.linedefined ?? 0;
+        const locvars = p.locvars || [];
+        const nlocs = locvars.length;
+        let protoEnvLocs = 0;
+        for (const lv of locvars) {
+          if (lv && tstr(lv.varname) === "_ENV") protoEnvLocs++;
+        }
+        totalEnvLocVars += protoEnvLocs;
+        const peakActive = computePeakActive(locvars);
+
+        const upvalues = p.upvalues || [];
+        let uv51 = 0;
+        for (let i = 0; i < upvalues.length; i++) {
+          const u = upvalues[i];
+          const name = tstr(u && u.name);
+          const isImplicitEnv = name === "_ENV" || (depth === 0 && i === 0 && u && u.instack === true && !name);
+          if (!isImplicitEnv) uv51++;
+        }
+        const stackSize = p.maxstacksize || 0;
+
+        if (nlocs > maxLocvars) {
+          maxLocvars = nlocs;
+          maxLocvarsLine = line;
+        }
+        if (peakActive > maxPeakActive) {
+          maxPeakActive = peakActive;
+          maxPeakActiveLine = line;
+        }
+        if (uv51 > maxUv51) {
+          maxUv51 = uv51;
+          maxUv51Line = line;
+        }
+        if (stackSize > maxStack) {
+          maxStack = stackSize;
+          maxStackLine = line;
+        }
+
+        if (nlocs > 200) fileErrs.push(`${rel}@${line}: ${nlocs} Lua 5.1 locvars (>200)`);
+        if (peakActive > 200) fileErrs.push(`${rel}@${line}: ${peakActive} peak active Lua 5.1 locals (>200)`);
+        if (uv51 > 60) fileErrs.push(`${rel}@${line}: ${uv51} Lua 5.1 upvalues (>60)`);
+        if (stackSize > 250) fileErrs.push(`${rel}@${line}: maxstacksize ${stackSize} (>250)`);
+        if (protoEnvLocs > 0) fileErrs.push(`${rel}@${line}: ${protoEnvLocs} _ENV local variable(s) (expected 0)`);
+
+        if (p.p) {
+          for (const sub of p.p) walk(sub, depth + 1);
+        }
+      };
+      walk(cl.p, 0);
+      lua.lua_pop(Lchk, 1);
+
+      if (maxLocvars > 160) fileWarns.push(`${rel}@${maxLocvarsLine}: ${maxLocvars} locvars (soft warn >160)`);
+      if (maxPeakActive > 160) fileWarns.push(`${rel}@${maxPeakActiveLine}: ${maxPeakActive} peakActive locals (soft warn >160)`);
+      if (maxUv51 > 45) fileWarns.push(`${rel}@${maxUv51Line}: ${maxUv51} Lua 5.1 upvalues (soft warn >45)`);
+      if (maxStack > 180) fileWarns.push(`${rel}@${maxStackLine}: maxstacksize ${maxStack} (soft warn >180)`);
+
+      for (const e of fileErrs) overErrs.push(e);
+      for (const w of fileWarns) warnings.push(w);
+      fileReports.push({
+        rel,
+        protos,
+        maxLocvars,
+        maxPeakActive,
+        maxUv51,
+        maxStack,
+        envLocVars: totalEnvLocVars,
+        passed: fileErrs.length === 0,
+      });
+    }
+  } finally {
+    lua.lua_close(Lchk);
+  }
+
+  if (printTable) {
+    const padR = (s, n) => String(s).padEnd(n, " ");
+    const padL = (s, n) => String(s).padStart(n, " ");
+    const hdr =
+      `${padR("File", 30)} ${padL("Protos", 6)} ${padL("LocVars", 7)} ${padL("PeakAct", 7)} ` +
+      `${padL("Uv51", 4)} ${padL("MaxStk", 6)} ${padL("EnvLoc", 6)} Status`;
+    console.log(hdr);
+    console.log("-".repeat(hdr.length));
+    for (const r of fileReports) {
+      if (r.compileError) {
+        console.log(`${padR(r.rel, 30)} FAIL (${r.compileError})`);
+        continue;
+      }
+      console.log(
+        `${padR(r.rel, 30)} ${padL(r.protos, 6)} ${padL(r.maxLocvars, 7)} ${padL(r.maxPeakActive, 7)} ` +
+          `${padL(r.maxUv51, 4)} ${padL(r.maxStack, 6)} ${padL(r.envLocVars, 6)} ${r.passed ? "PASS" : "FAIL"}`
+      );
+    }
+    console.log("-".repeat(hdr.length));
+    if (printWarnings && warnings.length > 0) {
+      for (const w of warnings) console.log(`WARN: ${w}`);
+    }
+    if (overErrs.length === 0) {
+      console.log(
+        `PASS: Lua 5.1 compiler limits (${fileReports.length}/${fileReports.length} files; ` +
+          `locvars<=200, peakActive<=200, uv51<=60, maxstacksize<=250, envLocVars=0; warnings=${warnings.length})`
+      );
+    } else {
+      console.error(`FAIL: Lua 5.1 compiler limits (${overErrs.length} violation(s))`);
+    }
+  } else if (printWarnings && warnings.length > 0) {
+    for (const w of warnings) console.warn(`WARN: ${w}`);
+  }
+
+  const report = {
+    addonDir: dir,
+    files: fileReports,
+    warnings,
+    errors: overErrs,
+    passed: overErrs.length === 0,
+  };
+  if (throwOnError && overErrs.length > 0) {
+    throw new Error("Lua 5.1 compiler limit exceeded:\n" + overErrs.join("\n"));
+  }
+  return report;
 }
 
 function evalLuaJson(L, expr, label) {
@@ -6664,48 +6865,8 @@ const suites = [
         `,
           "17n v0.4.3 Option A rotation, [WY], Networks codes, OpenSummons brand & /os scanwuber 60s scanner"
         );
-        // Permanent WoW Lua 5.1 compiler limit gate: MAXUPVALUES=60, MAXVARS=200 across all TOC .lua files
-        const Lchk = lauxlib.luaL_newstate();
-        try {
-          lualib.luaL_openlibs(Lchk);
-          const uName = (u) => {
-            if (!u || !u.name) return "";
-            if (typeof u.name === "string") return u.name;
-            if (u.name instanceof Uint8Array) return to_jsstring(u.name);
-            if (typeof u.name.getstr === "function") return to_jsstring(u.name.getstr());
-            return String(u.name);
-          };
-          const tocPaths = readTocFiles();
-          const overErrs = [];
-          for (const fullPath of tocPaths) {
-            const rel = path.relative(ADDON_DIR, fullPath);
-            const src = fs.readFileSync(fullPath, "utf8");
-            const st = lauxlib.luaL_loadbuffer(Lchk, to_luastring(src), null, to_luastring("@" + rel));
-            if (st !== lua.LUA_OK) {
-              overErrs.push(`${rel}: compile error: ${lua.lua_tojsstring(Lchk, -1)}`);
-              lua.lua_pop(Lchk, 1);
-              continue;
-            }
-            const cl = Lchk.stack[Lchk.top - 1].value;
-            const walk = (p) => {
-              let nups51 = 0;
-              for (const u of (p.upvalues || [])) {
-                if (uName(u) !== "_ENV") nups51++;
-              }
-              const nlocs = p.locvars ? p.locvars.length : 0;
-              if (nups51 > 60) overErrs.push(`${rel}@${p.linedefined}: ${nups51} Lua 5.1 upvalues (>60)`);
-              if (nlocs > 200) overErrs.push(`${rel}@${p.linedefined}: ${nlocs} Lua 5.1 locals (>200)`);
-              if (p.p) for (const sub of p.p) walk(sub);
-            };
-            walk(cl.p);
-            lua.lua_pop(Lchk, 1);
-          }
-          if (overErrs.length > 0) {
-            throw new Error("Lua 5.1 compiler limit exceeded:\n" + overErrs.join("\n"));
-          }
-        } finally {
-          lua.lua_close(Lchk);
-        }
+        // Permanent WoW Lua 5.1 compiler limit gate: locvars<=200, peakActive<=200, uv51<=60, maxstacksize<=250, envLocVars=0
+        runLimitsOnly(ADDON_DIR, { printTable: false, printWarnings: true });
       });
 
       // 17o. Wuber 2.9.31 channel sync: LIVE+NEXT dual-slot, disabled skip, refused leave, look-down, echo watch, dynamic voice, cold-Q, f[35] packed relay & guards
@@ -18719,12 +18880,33 @@ const suites = [
   },
 ];
 
-let passed = 0;
-for (const s of suites) {
-  activeStates = [];
-  s.run();
-  checkAndReleaseStates(s.name);
-  console.log(`PASS: ${s.name}`);
-  passed++;
+export { createLuaState, readTocFiles, runLua, runLimitsOnly };
+
+const isMain = Boolean(
+  process.argv[1] &&
+    (process.platform === "win32"
+      ? path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
+      : path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+);
+
+if (isMain) {
+  if (process.argv.includes("--limits-only")) {
+    try {
+      runLimitsOnly(ADDON_DIR, { printTable: true, printWarnings: true });
+      process.exit(0);
+    } catch (err) {
+      console.error(err && err.message ? err.message : String(err));
+      process.exit(1);
+    }
+  }
+
+  let passed = 0;
+  for (const s of suites) {
+    activeStates = [];
+    s.run();
+    checkAndReleaseStates(s.name);
+    console.log(`PASS: ${s.name}`);
+    passed++;
+  }
+  console.log(`\nALL ${passed}/${suites.length} LUA TEST SUITES PASSED (fengari).`);
 }
-console.log(`\nALL ${passed}/${suites.length} LUA TEST SUITES PASSED (fengari).`);

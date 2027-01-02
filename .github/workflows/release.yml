@@ -6,7 +6,53 @@ on:
       - 'v*'
 
 jobs:
+  verify:
+    name: Pre-Package Audit & Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Test Dependencies
+        run: |
+          if [ -f tests/package-lock.json ]; then
+            npm ci --prefix tests
+          else
+            npm install --prefix tests --no-audit --no-fund --no-package-lock
+          fi
+
+      - name: Fairness Audit (Source Mode)
+        run: python3 tests/fairness_audit.py
+
+      - name: Lua 5.1 Limits Check
+        run: node tests/run_lua_tests.mjs --limits-only
+
+      - name: Lua Test Suite
+        run: node tests/run_lua_tests.mjs
+
+      - name: Packager Unit Tests
+        run: python3 -m unittest tests/test_package_addon.py
+
+      - name: Packager Release Budget & Verification Check
+        run: python3 scripts/package_addon.py --check --strict-budget --verify
+
+  # Strategy A (default): ship readable OpenSummon/ directly via BigWigsMods/packager@v2
+  # after the mandatory verify job passes all source, Lua 5.1, test, and <600 KiB budget checks.
   release:
+    name: Package and Upload Addon
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Policy, ToS-safety, TOC/orphan, Bindings XML, Places alias, and size audit for OpenSummon."""
 
+import argparse
 from pathlib import Path
 import re
 import struct
@@ -15,7 +16,10 @@ INIT_LUA = ADDON / "Core" / "Init.lua"
 PLACES_LUA = ADDON / "Core" / "Places.lua"
 MEDIA_DIR = ADDON / "Media"
 
-MAX_CODE_BYTES = 600 * 1024
+MAX_RELEASE_CODE_BYTES = 600 * 1024
+MAX_CODE_BYTES = MAX_RELEASE_CODE_BYTES
+MAX_STRIPPED_SOURCE_BYTES = 1400 * 1024
+MAX_RAW_SOURCE_BYTES = 2048 * 1024
 MAX_MEDIA_BYTES = 1600 * 1024
 
 EXPECTED_MEDIA = (
@@ -102,6 +106,136 @@ SUMUNION_FORBIDDEN_PATTERNS = [
 
 
 LONG_BRACKET_OPEN = re.compile(r"\[(=*)\[")
+LUA_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+LUA_NUMBER_RE = re.compile(
+    r"0[xX][0-9a-fA-F]+"
+    r"|(?:\d+\.\d+|\d+\.(?!\.)|\.\d+|\d+)(?:[eE][+-]?\d+)?"
+)
+LUA_WS_RE = re.compile(r"[ \t\f\v\r\n]+")
+LUA_PUNCT_RE = re.compile(
+    r"\.\.\.|\.\.|==|~=|<=|>=|//|<<|>>|::|[+\-*/%^#<>=(){}\[\];:,.&|~]"
+)
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def read_text_lf(path: Path) -> str:
+    """Read UTF-8 text with CRLF normalized to LF."""
+    return path.read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
+
+
+def utf8_len(text: str) -> int:
+    return len(text.encode("utf-8"))
+
+
+def _needs_token_space(prev_kind: str, prev_text: str, kind: str, text: str) -> bool:
+    if prev_kind in ("word", "number") and kind in ("word", "number"):
+        return True
+    if prev_kind == "number" and text.startswith("."):
+        return True
+    if prev_text.endswith(".") and (
+        text.startswith(".") or (prev_text == "." and kind == "number")
+    ):
+        return True
+    if prev_text == "-" and text.startswith("-"):
+        return True
+    if prev_text == "[" and (text.startswith("[") or text.startswith("=")):
+        return True
+    if prev_text in ("=", "<", ">", "~") and text.startswith("="):
+        return True
+    if prev_text == "/" and text.startswith("/"):
+        return True
+    if prev_text == "<" and text.startswith("<"):
+        return True
+    if prev_text == ">" and text.startswith(">"):
+        return True
+    if prev_text == ":" and text.startswith(":"):
+        return True
+    return False
+
+
+def strip_lua_source_for_size(src: str) -> str:
+    """Standalone Lua 5.1 lexer/stripper removing comments and collapsing non-string whitespace."""
+    out: list[str] = []
+    prev_kind = ""
+    prev_text = ""
+    i = 0
+    n = len(src)
+
+    def emit(kind: str, text: str) -> None:
+        nonlocal prev_kind, prev_text
+        if prev_kind and _needs_token_space(prev_kind, prev_text, kind, text):
+            out.append(" ")
+        out.append(text)
+        prev_kind = kind
+        prev_text = text
+
+    while i < n:
+        ch = src[i]
+        if ch in " \t\f\v\r\n":
+            m = LUA_WS_RE.match(src, i)
+            i = m.end() if m else i + 1
+            continue
+        if ch == "-" and src.startswith("--", i):
+            m = LONG_BRACKET_OPEN.match(src, i + 2)
+            if m:
+                closer = "]" + m.group(1) + "]"
+                end = src.find(closer, m.end())
+                i = n if end == -1 else end + len(closer)
+            else:
+                end = src.find("\n", i + 2)
+                i = n if end == -1 else end + 1
+            continue
+        if ch == "[":
+            m = LONG_BRACKET_OPEN.match(src, i)
+            if m:
+                closer = "]" + m.group(1) + "]"
+                end = src.find(closer, m.end())
+                end_pos = n if end == -1 else end + len(closer)
+                emit("string", src[i:end_pos])
+                i = end_pos
+                continue
+        if ch in ('"', "'"):
+            quote = ch
+            start = i
+            i += 1
+            while i < n:
+                c = src[i]
+                if c == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if c == quote:
+                    i += 1
+                    break
+                i += 1
+            emit("string", src[start:i])
+            continue
+        if ("a" <= ch <= "z") or ("A" <= ch <= "Z") or ch == "_":
+            m = LUA_IDENT_RE.match(src, i)
+            if m:
+                emit("word", m.group(0))
+                i = m.end()
+                continue
+        if ("0" <= ch <= "9") or (ch == "." and i + 1 < n and "0" <= src[i + 1] <= "9"):
+            m = LUA_NUMBER_RE.match(src, i)
+            if m:
+                emit("number", m.group(0))
+                i = m.end()
+                continue
+        m = LUA_PUNCT_RE.match(src, i)
+        if m:
+            emit("punct", m.group(0))
+            i = m.end()
+        else:
+            emit("punct", ch)
+            i += 1
+
+    return "".join(out)
 
 
 def strip_lua_comments_and_strings(src: str, keep_strings: bool = False) -> str:
@@ -203,9 +337,10 @@ def parse_lua_string_literals(expr: str) -> list[str]:
 def check_places_collisions(places_path: Path) -> list[str]:
     errs: list[str] = []
     if not places_path.exists():
-        return [f"Missing {places_path.relative_to(ROOT)}"]
-    src = places_path.read_text(encoding="utf-8")
-    cat_m = re.search(r"\blocal\s+CATALOG\s*=\s*\{(.*?)\r?\n\}", src, re.DOTALL)
+        return [f"Missing {_display_path(places_path)}"]
+    src = read_text_lf(places_path)
+    src_no_comments = strip_lua_comments_and_strings(src, keep_strings=True)
+    cat_m = re.search(r"\blocal\s+CATALOG\s*=\s*\{(.*?)\r?\n\}", src_no_comments, re.DOTALL)
     if not cat_m:
         return ["Places.lua: could not locate CATALOG table"]
     catalog_body = cat_m.group(1)
@@ -216,7 +351,9 @@ def check_places_collisions(places_path: Path) -> list[str]:
     entries = list(p_call_re.finditer(catalog_body))
     if not entries:
         return ["Places.lua: no CATALOG P(...) entries parsed"]
-    total_p_calls = len(re.findall(r"\bP\s*\(", strip_lua_comments_and_strings(catalog_body)))
+    total_p_calls = len(
+        re.findall(r"\bP\s*\(", strip_lua_comments_and_strings(catalog_body, keep_strings=False))
+    )
     if len(entries) != total_p_calls:
         errs.append(
             f"Places.lua: parsed {len(entries)} CATALOG P(...) entries, but found {total_p_calls} P(...) calls"
@@ -293,10 +430,10 @@ def audit_lua_source(label: str, raw: str, rel_posix: str = "") -> list[str]:
 def check_bindings_xml(bindings_path: Path, toc_rel_set: set[str]) -> tuple[list[str], int]:
     errs: list[str] = []
     if not bindings_path.exists():
-        return [f"Missing {bindings_path.relative_to(ROOT)}"], 0
+        return [f"Missing {_display_path(bindings_path)}"], 0
     if "Bindings.xml" in toc_rel_set:
         errs.append("OpenSummon.toc must NOT list Bindings.xml (WoW auto-loads it)")
-    raw = bindings_path.read_text(encoding="utf-8")
+    raw = read_text_lf(bindings_path)
     try:
         root = ET.fromstring(raw)
         if root.tag != "Bindings":
@@ -312,13 +449,13 @@ def check_bindings_xml(bindings_path: Path, toc_rel_set: set[str]) -> tuple[list
                     errs.extend(audit_lua_source(f"Bindings.xml[{bname}]", body, "Bindings.xml"))
     except ET.ParseError as exc:
         errs.append(f"Bindings.xml invalid XML: {exc}")
-    return errs, bindings_path.stat().st_size
+    return errs, utf8_len(raw)
 
 
 def check_media(media_dir: Path) -> tuple[list[str], int, int]:
     errs: list[str] = []
     if not media_dir.exists():
-        return [f"Missing media directory {media_dir.relative_to(ROOT)}"], 0, 0
+        return [f"Missing media directory {_display_path(media_dir)}"], 0, 0
     tga_files = sorted(media_dir.glob("*.tga"))
     tga_names = {p.name for p in tga_files}
     for req in EXPECTED_MEDIA:
@@ -339,22 +476,65 @@ def check_media(media_dir: Path) -> tuple[list[str], int, int]:
     return errs, len(tga_files), total_media_bytes
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Policy, ToS-safety, TOC/orphan, Bindings XML, Places alias, and size audit for OpenSummon."
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=ADDON,
+        help="Addon directory to audit (default: OpenSummon/).",
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("source", "release", "auto"),
+        default="auto",
+        help="Budget mode: source, release, or auto (default: auto).",
+    )
+    parser.add_argument(
+        "--release-budget",
+        action="store_true",
+        help="Force release mode (enforce 600 KiB packaged code budget).",
+    )
+    return parser.parse_args(argv)
+
+
+def resolve_mode(mode: str, release_budget: bool) -> str:
+    if release_budget:
+        return "release"
+    if mode == "auto":
+        return "source"
+    return mode
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    effective_mode = resolve_mode(args.mode, args.release_budget)
+
+    addon_dir = args.root.resolve()
+    toc_path = addon_dir / "OpenSummon.toc"
+    bindings_path = addon_dir / "Bindings.xml"
+    init_lua = addon_dir / "Core" / "Init.lua"
+    places_lua = addon_dir / "Core" / "Places.lua"
+    media_dir = addon_dir / "Media"
+
     errors: list[str] = []
 
-    if not TOC.exists():
-        print(f"FAIL: missing TOC {TOC}")
+    if not toc_path.exists():
+        print(f"FAIL: missing TOC {toc_path}")
         return 1
 
-    toc_text = TOC.read_text(encoding="utf-8")
+    toc_text = read_text_lf(toc_path)
+    toc_bytes = utf8_len(toc_text)
     toc_ver_m = re.search(r"^##\s*Version:\s*(\S+)", toc_text, re.MULTILINE)
     toc_version = toc_ver_m.group(1).strip() if toc_ver_m else ""
     if not toc_version:
         errors.append("OpenSummon.toc missing ## Version:")
 
     init_ver = ""
-    if INIT_LUA.exists():
-        init_text = INIT_LUA.read_text(encoding="utf-8")
+    if init_lua.exists():
+        init_text = read_text_lf(init_lua)
         init_ver_m = re.search(r"""\bOS\.VERSION\s*=\s*(["'])([^"']+)\1""", init_text)
         init_ver = init_ver_m.group(2).strip() if init_ver_m else ""
         if not init_ver:
@@ -378,44 +558,66 @@ def main() -> int:
     for rel in toc_rel_posix:
         if not rel.lower().endswith(".lua"):
             errors.append(f"OpenSummon.toc lists non-Lua file: {rel}")
-        if not (ADDON / rel).exists():
+        if not (addon_dir / rel).exists():
             errors.append(f"TOC file missing on disk: {rel}")
 
-    lua_files = sorted(ADDON.rglob("*.lua"))
-    disk_lua_rel = {lf.relative_to(ADDON).as_posix() for lf in lua_files}
+    lua_files = sorted(addon_dir.rglob("*.lua"))
+    disk_lua_rel = {lf.relative_to(addon_dir).as_posix() for lf in lua_files}
     for orphan in sorted(disk_lua_rel - toc_rel_set):
         errors.append(f"Orphan Lua file not listed in OpenSummon.toc: {orphan}")
 
-    bindings_errs, bindings_bytes = check_bindings_xml(BINDINGS, toc_rel_set)
+    bindings_errs, bindings_bytes = check_bindings_xml(bindings_path, toc_rel_set)
     errors.extend(bindings_errs)
 
-    total_code_bytes = TOC.stat().st_size + bindings_bytes
+    raw_code_bytes = toc_bytes + bindings_bytes
+    stripped_code_bytes = toc_bytes + bindings_bytes
     for lf in lua_files:
-        rel_posix = lf.relative_to(ADDON).as_posix()
-        raw = lf.read_text(encoding="utf-8")
-        total_code_bytes += lf.stat().st_size
+        rel_posix = lf.relative_to(addon_dir).as_posix()
+        raw = read_text_lf(lf)
+        raw_code_bytes += utf8_len(raw)
+        if effective_mode == "source":
+            stripped_code_bytes += utf8_len(strip_lua_source_for_size(raw))
         errors.extend(audit_lua_source(rel_posix, raw, rel_posix))
 
-    errors.extend(check_places_collisions(PLACES_LUA))
-    media_errs, media_count, media_bytes = check_media(MEDIA_DIR)
+    errors.extend(check_places_collisions(places_lua))
+    media_errs, media_count, media_bytes = check_media(media_dir)
     errors.extend(media_errs)
 
-    if total_code_bytes >= MAX_CODE_BYTES:
-        errors.append(
-            f"Total code size {total_code_bytes} bytes ({total_code_bytes / 1024:.1f} KiB) "
-            f"exceeds limit {MAX_CODE_BYTES} bytes ({MAX_CODE_BYTES // 1024} KiB)"
+    if effective_mode == "source":
+        if raw_code_bytes >= MAX_RAW_SOURCE_BYTES:
+            errors.append(
+                f"Total raw source size {raw_code_bytes} bytes ({raw_code_bytes / 1024:.1f} KiB) "
+                f"exceeds limit {MAX_RAW_SOURCE_BYTES} bytes ({MAX_RAW_SOURCE_BYTES // 1024} KiB)"
+            )
+        if stripped_code_bytes >= MAX_STRIPPED_SOURCE_BYTES:
+            errors.append(
+                f"Total stripped source size {stripped_code_bytes} bytes ({stripped_code_bytes / 1024:.1f} KiB) "
+                f"exceeds limit {MAX_STRIPPED_SOURCE_BYTES} bytes ({MAX_STRIPPED_SOURCE_BYTES // 1024} KiB)"
+            )
+        size_summary = (
+            f"raw={raw_code_bytes} B ({raw_code_bytes / 1024:.1f} KiB < {MAX_RAW_SOURCE_BYTES // 1024} KiB), "
+            f"stripped={stripped_code_bytes} B ({stripped_code_bytes / 1024:.1f} KiB < {MAX_STRIPPED_SOURCE_BYTES // 1024} KiB)"
+        )
+    else:
+        if raw_code_bytes >= MAX_RELEASE_CODE_BYTES:
+            errors.append(
+                f"Total release code size {raw_code_bytes} bytes ({raw_code_bytes / 1024:.1f} KiB) "
+                f"exceeds limit {MAX_RELEASE_CODE_BYTES} bytes ({MAX_RELEASE_CODE_BYTES // 1024} KiB)"
+            )
+        size_summary = (
+            f"release={raw_code_bytes} B ({raw_code_bytes / 1024:.1f} KiB < {MAX_RELEASE_CODE_BYTES // 1024} KiB)"
         )
 
     if errors:
-        print("FAIRNESS AUDIT FAILED:")
+        print(f"FAIRNESS AUDIT FAILED [{effective_mode}]:")
         for e in errors:
             print(f"  - {e}")
         return 1
 
     print(
-        f"FAIRNESS AUDIT PASSED: v{toc_version}, {len(lua_files)} Lua files ({len(toc_lines)} TOC, 0 orphans), "
+        f"FAIRNESS AUDIT PASSED: [{effective_mode}] v{toc_version}, {len(lua_files)} Lua files ({len(toc_lines)} TOC, 0 orphans), "
         f"Bindings.xml valid, 0 Places collisions, "
-        f"code={total_code_bytes} B ({total_code_bytes / 1024:.1f} KiB < {MAX_CODE_BYTES // 1024} KiB), "
+        f"{size_summary}, "
         f"media={media_count} TGAs ({media_bytes} B / {media_bytes / 1024:.1f} KiB < {MAX_MEDIA_BYTES // 1024} KiB), "
         f"0 banned names/VIP/ToS APIs."
     )
