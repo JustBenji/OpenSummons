@@ -23,9 +23,9 @@ When displaying or booking drivers going to the same destination, OpenSummons co
    - Rank `4`: `busy`
    - Rank `5`: `paused`
    - Rank `6`: unknown / offline fallback
-4. **Price (ascending):** Lower copper price ranks higher. For normal listings, priced drivers (`> 0`) rank ahead of unpriced (`0`, displayed as `Ask`) rows. On an exact timestamp tie during merge, third-party bridge prices (`WUBER`, `SUMUNION`) follow `OPENSUM > WUBER > SUMUNION` and never overwrite a higher-priority structured price.
+4. **Price (ascending):** Lower copper price ranks higher. For normal Warlock listings, priced drivers (`> 0`) rank ahead of unpriced (`0`, displayed as `Ask`) rows; for objective competition queries (`OpenSummonCompetitionModal`, which passes empty `favs = {}` and `letDown = {}`), Mage Scroll Service (`priceField == "magePrice"`) ranks `0c` `FREE` hosts ahead of paid `MageSS` hosts. During merge (`FairSort.ShouldReplace`), structured sightings beat read-only chat, a live `open` native `OPENSUM` sighting beats a non-`open` (`paused`/`busy`) third-party sighting for the same driver, and remaining ties follow newest `ts` then `OPENSUM > WUBER > WYFT > SUMUNION` (never letting a lower-priority bridge overwrite a higher-priority structured price); secondary `MageSS` enrichment (`mageScroll`, `magePrice`, `resting`) requires matching normalized destinations.
 5. **Queue length (ascending):** Shorter queue ranks higher.
-6. **Structured network preference:** Structured addon listings (`[OS]`, `[W]`, `[U]`) rank ahead of passive read-only `[Chat]` rows when state, price, and queue are equal.
+6. **Structured network preference:** Structured addon listings (`[OS]`, `[W]`, `[WY]`, `[U]`) rank ahead of passive read-only `[Chat]` rows when state, price, and queue are equal.
 7. **Deterministic hourly tie-hash (`TieHash`):** When all objective fields match, a deterministic pure-Lua 5.1 hash of `(driverKey, destination, currentHour)` rotates ties evenly across every driver once per hour so nobody permanently sits at index 1.
 8. **Canonical key:** Alphabetical canonical `driverKey` as the final total-order tie-breaker.
 
@@ -44,6 +44,7 @@ When OpenSummons listens on the `WUBER` wire protocol (`OpenSummon/Adapters/Wube
 - Reads standard neutral interop fields (destination, coordinates, price, seats, queue, state, note).
 - **Explicitly ignores** beacon field `25` (status flag), beacon field `34` (proof flag), `Q` field `3`, and channel kind `VG`, and never passes `wuberHour` (field `33`) into `FairSort`.
 - Increments local counters (`ignoredVigFlags`, `ignoredVigProofs`) whenever third-party priority flags or `VG` packets are discarded.
+- Guards `CHAT_MSG_SYSTEM` via `IsConflictLoaded()` when standalone `Wuber` or `Wyft` is co-loaded so peer probes never fire false `DRIVER_UNREACHABLE` evictions.
 
 When OpenSummons listens on **The Summoners Union** (`SUMUNION`, MIT License, Copyright (c) 2026 OrganicCarrots) clean-room bridge (`OpenSummon/Adapters/SummonersUnion.lua`), it:
 
@@ -61,5 +62,5 @@ Navigation uses 5 top-level tabs (`Ride` | `Drive` | `Networks` | `Blocklist (N)
 - Any hardcoded VIP/author name appears in `OpenSummon/`.
 - Any banned priority function name appears in `OpenSummon/`.
 - Any unsafe automatic trade or macro-bypass API (`AcceptTrade`, `SetTradeMoney`, `PickupTradeMoney`, `AddTradeMoney`, `RunMacroText`, etc.) appears in `OpenSummon/`.
-- Any addon file references `SummonersUnionDB` or `KeepUnionChannelLast`, sends `1~Q~`, or calls `SwapChatChannelsByChannelIndex` outside `Core/Init.lua` (`Adapters/SummonersUnion.lua` still never calls `SwapChatChannelsByChannelIndex` or `KeepUnionChannelLast`, while centralized `Core/Init.lua` `OS.PushAddonChannelsBehindServer()` keeps OpenSummons network channels behind WoW server channels and skips `"SummonersUnion"` whenever `TheSummonersUnion` is loaded).
+- Any addon file references `SummonersUnionDB` or `KeepUnionChannelLast`, sends `1~Q~`, or calls `SwapChatChannelsByChannelIndex` outside `Core/Init.lua` (`Adapters/SummonersUnion.lua` still never calls `SwapChatChannelsByChannelIndex` or `KeepUnionChannelLast`, while centralized `Core/Init.lua` `OS.PushAddonChannelsBehindServer()` keeps OpenSummons network channels behind WoW server channels and skips reordering `"SummonersUnion"`, `Wuber*`, or `Wyft*` channels whenever `TheSummonersUnion`, `Wuber`, or `Wyft` is co-loaded).
 - A driver with a higher price or a forged VIP flag ever outranks a cheaper driver with the same availability and no local favorite flag.

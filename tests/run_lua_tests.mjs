@@ -4005,7 +4005,7 @@ const suites = [
         OS.MainWindow.Create()
 
         -- 1. Version bump & default ruleset == ""
-        assert(OS.VERSION == "0.5.1", "v0.5.1 OS.VERSION must be 0.5.1, got " .. tostring(OS.VERSION))
+        assert(OS.VERSION == "0.5.2", "v0.5.2 OS.VERSION must be 0.5.2, got " .. tostring(OS.VERSION))
         assert(OS.DEFAULTS.driver.ruleset == "", "OS.DEFAULTS.driver.ruleset must default to empty string, got " .. tostring(OS.DEFAULTS.driver.ruleset))
 
         -- 2. ERR_DECLINE_GROUP_S sends N~declined and removes queue entry
@@ -8333,7 +8333,7 @@ const suites = [
           OS.MainWindow.Create()
           OS.MainWindow.frame:Hide()
 
-          -- B:Ping() sends f[7]="2.6.5" + 4-char f[8]; D f[11] & R f[6] stay OS.VERSION ("0.5.1")
+          -- B:Ping() sends f[7]="2.6.5" + 4-char f[8]; D f[11] & R f[6] stay OS.VERSION ("0.5.2")
           OS.ChannelOutbox.Reset(); MockState.sentAddon = {}
           wb:Ping()
           local qn, qm = CntSent("WUBER", "CHANNEL", "WuberRideH", "Q~1~")
@@ -8345,15 +8345,15 @@ const suites = [
           MockState.sentAddon = {}
           OS.Driver.Open("Orgrimmar", 25000, 3, "VerCheck")
           local dn, dm = CntSent("WUBER", "CHANNEL", "WuberRideH", "D~1~")
-          assert(dn >= 1 and OS.Split(dm.msg, "~")[13] == "0.5.1" and OS.Split(dm.msg, "~")[13] == OS.VERSION,
-            "Outbound D f[11] must stay OS.VERSION ('0.5.1'), got " .. tostring(dm and OS.Split(dm.msg, "~")[13]))
+          assert(dn >= 1 and OS.Split(dm.msg, "~")[13] == "0.5.2" and OS.Split(dm.msg, "~")[13] == OS.VERSION,
+            "Outbound D f[11] must stay OS.VERSION ('0.5.2'), got " .. tostring(dm and OS.Split(dm.msg, "~")[13]))
           OS.Driver.Close()
 
           MockState.sentAddon = {}
           wb:SendRequest("SomeReqDrv", { id = "AbCdEf", dest = "Orgrimmar", price = 25000 })
           local rn, rm = CntSent("WUBER", "WHISPER", "SomeReqDrv", "R~1~")
-          assert(rn == 1 and OS.Split(rm.msg, "~")[8] == "0.5.1" and OS.Split(rm.msg, "~")[8] == OS.VERSION,
-            "Outbound R f[6] must stay OS.VERSION ('0.5.1')")
+          assert(rn == 1 and OS.Split(rm.msg, "~")[8] == "0.5.2" and OS.Split(rm.msg, "~")[8] == OS.VERSION,
+            "Outbound R f[6] must stay OS.VERSION ('0.5.2')")
 
           MockState.sentAddon = {}
           OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "K~1~PlainWhisTarget", "WHISPER", "KPeer")
@@ -9723,95 +9723,117 @@ const suites = [
             end
           end
 
-          -- Open Custom Messages modal via p.customMsgsBtn and verify thank-you EditBoxes
+          -- Open Custom Messages split modal via p.customMsgsBtn and verify thank-you editing (transactional m._drafts)
           sp.customMsgsBtn._scripts["OnClick"](sp.customMsgsBtn)
           local mm = OS.MainWindow.messagesModal
           assert(mm ~= nil and mm:IsShown(), "p.customMsgsBtn must open UI.messagesModal")
 
-          -- Initial defaults shown in both EditBoxes
+          -- Initial defaults shown when selecting Rider Thanks / Driver Thanks
           assert(OS.DEFAULTS.rider.thanksText == "Thanks for the summon!")
           assert(OS.DEFAULTS.driver.thanksText == "Thanks for riding with OpenSummons! Safe travels.")
-          assert(mm.riderThanksBox:GetText() == OS.DEFAULTS.rider.thanksText, "riderThanksBox must initialize to default")
-          assert(mm.driverThanksBox:GetText() == OS.DEFAULTS.driver.thanksText, "driverThanksBox must initialize to default")
+          mm.SelectMessageType("riderThanks")
+          assert(mm.editBox:GetText() == OS.DEFAULTS.rider.thanksText, "riderThanks draft must initialize to default")
+          mm.SelectMessageType("driverThanks")
+          assert(mm.editBox:GetText() == OS.DEFAULTS.driver.thanksText, "driverThanks draft must initialize to default")
 
-          -- Save via OnEnterPressed (strips pipes, tildes, control chars, collapses whitespace)
-          mm.riderThanksBox:SetFocus()
-          mm.riderThanksBox:SetText("  Ty   {driver} for {dest} ({price})!|cffff0000~\\n\\t  ")
-          mm.riderThanksBox._scripts["OnEnterPressed"](mm.riderThanksBox)
-          assert(not mm.riderThanksBox:HasFocus(), "OnEnterPressed must clear focus")
+          -- Transactional m._drafts: OnEnterPressed blurs without auto-committing; Save sanitizes & commits
+          mm.SelectMessageType("riderThanks")
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("  Ty   {driver} for {dest} ({price})!|cffff0000~\\n\\t  ")
+          mm.editBox._scripts["OnEnterPressed"](mm.editBox)
+          assert(not mm.editBox:HasFocus(), "OnEnterPressed must clear focus")
+          assert(OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText, "OnEnterPressed must NOT auto-commit riderThanks to DB")
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(OS.db.rider.thanksText == "Ty {driver} for {dest} ({price})! cffff0000",
-            "Rider thanks Enter save/sanitize mismatch: " .. tostring(OS.db.rider.thanksText))
-          assert(mm.riderThanksBox:GetText() == OS.db.rider.thanksText)
+            "Rider thanks Save/sanitize mismatch: " .. tostring(OS.db.rider.thanksText))
+          assert(mm.editBox:GetText() == OS.db.rider.thanksText)
 
-          -- Save via Focus-Loss (ClearFocus -> OnEditFocusLost)
-          mm.driverThanksBox:SetFocus()
-          mm.driverThanksBox:SetText("  Cheers   {rider} from {driver} at {dest} ({price})!~|  ")
-          mm.driverThanksBox:ClearFocus()
+          -- Transactional m._drafts: Focus-Loss (ClearFocus -> OnEditFocusLost) does NOT auto-commit; Save sanitizes & commits
+          mm.SelectMessageType("driverThanks")
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("  Cheers   {rider} from {driver} at {dest} ({price})!~|  ")
+          mm.editBox:ClearFocus()
+          assert(OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText, "ClearFocus must NOT auto-commit driverThanks to DB")
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(OS.db.driver.thanksText == "Cheers {rider} from {driver} at {dest} ({price})!",
-            "Driver thanks focus-loss save/sanitize mismatch: " .. tostring(OS.db.driver.thanksText))
-          assert(mm.driverThanksBox:GetText() == OS.db.driver.thanksText)
+            "Driver thanks Save/sanitize mismatch: " .. tostring(OS.db.driver.thanksText))
+          assert(mm.editBox:GetText() == OS.db.driver.thanksText)
 
-          -- Save via mm.saveBtn + <=180 char truncation
-          mm.riderThanksBox:SetText(string.rep("R", 220))
-          mm.driverThanksBox:SetText(string.rep("D", 220))
+          -- Save via mm.saveBtn + <=180 char truncation across type switch
+          mm.SelectMessageType("riderThanks")
+          mm.editBox:SetText(string.rep("R", 220))
+          mm.SelectMessageType("driverThanks")
+          mm.editBox:SetText(string.rep("D", 220))
           mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(#OS.db.rider.thanksText == 180 and OS.db.rider.thanksText == string.rep("R", 180),
-            "mm.saveBtn must clamp riderThanksBox to <=180 chars, got " .. #OS.db.rider.thanksText)
+            "mm.saveBtn must clamp riderThanks to <=180 chars, got " .. #OS.db.rider.thanksText)
           assert(#OS.db.driver.thanksText == 180 and OS.db.driver.thanksText == string.rep("D", 180),
-            "mm.saveBtn must clamp driverThanksBox to <=180 chars, got " .. #OS.db.driver.thanksText)
-          assert(mm.riderThanksBox:GetText() == OS.db.rider.thanksText and mm.driverThanksBox:GetText() == OS.db.driver.thanksText)
+            "mm.saveBtn must clamp driverThanks to <=180 chars, got " .. #OS.db.driver.thanksText)
+          assert(mm.editBox:GetText() == OS.db.driver.thanksText)
+          mm.SelectMessageType("riderThanks")
+          assert(mm.editBox:GetText() == OS.db.rider.thanksText)
 
-          -- UI.RefreshSettings() syncs unfocused modal boxes AND preserves in-focus drafts
+          -- Reopening modal loads external DB changes AND RefreshSettings() preserves in-focus draft
           OS.db.rider.thanksText = "Synced Rider Msg"
           OS.db.driver.thanksText = "Synced Driver Msg"
-          OS.MainWindow.RefreshSettings()
-          assert(mm.riderThanksBox:GetText() == "Synced Rider Msg" and mm.driverThanksBox:GetText() == "Synced Driver Msg",
-            "RefreshSettings must sync unfocused thank-you boxes in shown modal")
+          mm.closeBtn._scripts["OnClick"](mm.closeBtn)
+          OS.MainWindow.ToggleMessagesModal()
+          mm.SelectMessageType("riderThanks")
+          assert(mm.editBox:GetText() == "Synced Rider Msg", "Reopen must load synced riderThanks from DB")
+          mm.SelectMessageType("driverThanks")
+          assert(mm.editBox:GetText() == "Synced Driver Msg", "Reopen must load synced driverThanks from DB")
 
-          mm.riderThanksBox:SetFocus()
-          mm.riderThanksBox:SetText("In-focus rider draft")
-          mm.driverThanksBox:SetFocus()
-          mm.driverThanksBox:SetText("In-focus driver draft")
-          OS.db.rider.thanksText = "External Rider Overwrite"
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("In-focus driver draft")
           OS.db.driver.thanksText = "External Driver Overwrite"
           OS.MainWindow.RefreshSettings()
-          assert(mm.riderThanksBox:GetText() == "In-focus rider draft" and mm.driverThanksBox:GetText() == "In-focus driver draft",
-            "RefreshSettings must preserve in-focus text in both thank-you boxes")
-          mm.riderThanksBox:ClearFocus()
-          mm.driverThanksBox:ClearFocus()
-          assert(OS.db.rider.thanksText == "In-focus rider draft" and OS.db.driver.thanksText == "In-focus driver draft",
-            "Focus-loss after draft must persist edited text")
+          assert(mm.editBox:GetText() == "In-focus driver draft",
+            "RefreshSettings must preserve in-focus draft in active editBox")
+          mm.editBox:ClearFocus()
+          assert(OS.db.driver.thanksText == "External Driver Overwrite",
+            "Focus-loss after draft must NOT auto-commit under transactional m._drafts")
+          assert(mm.editBox:GetText() == "In-focus driver draft",
+            "Focus-loss must keep active draft in editBox until Save/Close/Escape")
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
+          assert(OS.db.driver.thanksText == "In-focus driver draft",
+            "Save after focus-loss must commit active draft")
 
-          -- Blank / whitespace-only / ||| inputs reset to defaults via Enter, Focus-Loss, and mm.saveBtn
+          -- Blank / whitespace-only / ||| inputs keep DB untouched on Enter/Focus-Loss and reset to defaults on mm.saveBtn
           local badInputs = { "", "   \\t  ", "|||", "~|~" }
           for _, bad in ipairs(badInputs) do
-            mm.riderThanksBox:SetFocus()
-            mm.riderThanksBox:SetText(bad)
-            mm.riderThanksBox._scripts["OnEnterPressed"](mm.riderThanksBox)
-            assert(OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText and mm.riderThanksBox:GetText() == OS.DEFAULTS.rider.thanksText,
-              "Rider Enter with '" .. bad .. "' must reset to default")
+            local prevR = OS.db.rider.thanksText
+            local prevD = OS.db.driver.thanksText
+            mm.SelectMessageType("riderThanks")
+            mm.editBox:SetFocus()
+            mm.editBox:SetText(bad)
+            mm.editBox._scripts["OnEnterPressed"](mm.editBox)
+            assert(OS.db.rider.thanksText == prevR, "Rider Enter with '" .. bad .. "' must NOT auto-commit")
 
-            mm.driverThanksBox:SetFocus()
-            mm.driverThanksBox:SetText(bad)
-            mm.driverThanksBox:ClearFocus()
-            assert(OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText and mm.driverThanksBox:GetText() == OS.DEFAULTS.driver.thanksText,
-              "Driver focus-loss with '" .. bad .. "' must reset to default")
+            mm.SelectMessageType("driverThanks")
+            mm.editBox:SetFocus()
+            mm.editBox:SetText(bad)
+            mm.editBox:ClearFocus()
+            assert(OS.db.driver.thanksText == prevD, "Driver focus-loss with '" .. bad .. "' must NOT auto-commit")
 
-            mm.riderThanksBox:SetText(bad)
-            mm.driverThanksBox:SetText(bad)
             mm.saveBtn._scripts["OnClick"](mm.saveBtn)
-            assert(OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText and mm.riderThanksBox:GetText() == OS.DEFAULTS.rider.thanksText,
+            assert(OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText,
               "Rider saveBtn with '" .. bad .. "' must reset to default")
-            assert(OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText and mm.driverThanksBox:GetText() == OS.DEFAULTS.driver.thanksText,
+            assert(OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText and mm.editBox:GetText() == OS.DEFAULTS.driver.thanksText,
               "Driver saveBtn with '" .. bad .. "' must reset to default")
+            mm.SelectMessageType("riderThanks")
+            assert(mm.editBox:GetText() == OS.DEFAULTS.rider.thanksText,
+              "Rider editBox after saveBtn with '" .. bad .. "' must show default")
           end
 
-          -- Direct DB corruption also displays defaults on RefreshSettings()
+          -- Direct DB corruption displays defaults when modal reloads from DB
           OS.db.rider.thanksText = "|||"
           OS.db.driver.thanksText = "   "
-          OS.MainWindow.RefreshSettings()
-          assert(mm.riderThanksBox:GetText() == OS.DEFAULTS.rider.thanksText and mm.driverThanksBox:GetText() == OS.DEFAULTS.driver.thanksText,
-            "RefreshSettings must show default text when DB contains blank/||| values")
+          mm.closeBtn._scripts["OnClick"](mm.closeBtn)
+          OS.MainWindow.ToggleMessagesModal()
+          mm.SelectMessageType("riderThanks")
+          assert(mm.editBox:GetText() == OS.DEFAULTS.rider.thanksText, "Reload must show default riderThanks for '|||'")
+          mm.SelectMessageType("driverThanks")
+          assert(mm.editBox:GetText() == OS.DEFAULTS.driver.thanksText, "Reload must show default driverThanks for '   '")
 
           -- Rider.ThankAndLeave() interpolation ({driver}, {dest}, {price} incl. Free) & never-empty whisper on blank/|||/nil/secret/empty-placeholder
           local function runRiderThanks(tpl, isQr, price)
@@ -9881,27 +9903,36 @@ const suites = [
           assert(mNil:find("/w BobRider-TwistingNether " .. OS.DEFAULTS.driver.thanksText, 1, true) and mNil:find("/uninvite BobRider-TwistingNether", 1, true),
             "Driver macro with nil must emit default thanks and intact /uninvite")
 
-          -- #1271: editing mm.driverThanksBox via Enter, Focus-Loss, and mm.saveBtn updates OpenSummonCastButton macrotext immediately
+          -- #1271: editing driverThanks is transactional until mm.saveBtn, which immediately updates OpenSummonCastButton macrotext
           OS.MainWindow.ShowTab("settings")
           if not mm:IsShown() then OS.MainWindow.ToggleMessagesModal() end
           OS.MainWindow.SyncCastButton()
           assert(OS.MainWindow.castBtn ~= nil, "OpenSummonCastButton must exist")
-          mm.driverThanksBox:SetFocus()
-          mm.driverThanksBox:SetText("Enter thanks {rider}!")
-          mm.driverThanksBox._scripts["OnEnterPressed"](mm.driverThanksBox)
+          mm.SelectMessageType("driverThanks")
+          local macroBefore1271 = tostring(OS.MainWindow.castBtn:GetAttribute("macrotext"))
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("Enter thanks {rider}!")
+          mm.editBox._scripts["OnEnterPressed"](mm.editBox)
+          assert(tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")) == macroBefore1271,
+            "#1271 OnEnterPressed must NOT update castBtn macrotext before Save")
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")):find("/w BobRider-TwistingNether Enter thanks BobRider!", 1, true),
-            "#1271 driverThanksBox Enter must immediately update castBtn macrotext, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
+            "#1271 mm.saveBtn after Enter must immediately update castBtn macrotext, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
 
-          mm.driverThanksBox:SetFocus()
-          mm.driverThanksBox:SetText("Blur thanks {rider}!")
-          mm.driverThanksBox:ClearFocus()
+          local macroAfterEnter = tostring(OS.MainWindow.castBtn:GetAttribute("macrotext"))
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("Blur thanks {rider}!")
+          mm.editBox:ClearFocus()
+          assert(tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")) == macroAfterEnter,
+            "#1271 Focus-Loss must NOT update castBtn macrotext before Save")
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")):find("/w BobRider-TwistingNether Blur thanks BobRider!", 1, true),
-            "#1271 driverThanksBox Focus-Loss must immediately update castBtn macrotext, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
+            "#1271 mm.saveBtn after Focus-Loss must immediately update castBtn macrotext, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
 
-          mm.driverThanksBox:SetText("SaveBtn thanks {rider}!")
+          mm.editBox:SetText("SaveBtn thanks {rider}!")
           mm.saveBtn._scripts["OnClick"](mm.saveBtn)
           assert(tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")):find("/w BobRider-TwistingNether SaveBtn thanks BobRider!", 1, true),
-            "#1271 mm.saveBtn must immediately update castBtn macrotext to latest driverThanksBox value, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
+            "#1271 mm.saveBtn must immediately update castBtn macrotext to latest driverThanks draft, got: " .. tostring(OS.MainWindow.castBtn:GetAttribute("macrotext")))
 
           -- Extreme length: 180-char + 200-char thanksText & long rider name -> <=255B with non-empty whisper & intact /uninvite
           MockState.groupMembers = { { unit = "party1", name = "Superlongridername-Reallylongrealmname", connected = true } }
@@ -10678,12 +10709,13 @@ const suites = [
           local origThanks = OS.db.driver.thanksText
           local origSeats = OS.db.driver.seats
           local origMacro = OS.MainWindow.castBtn:GetAttribute("macrotext")
-          mm.driverThanksBox:SetFocus()
-          mm.driverThanksBox:SetText("Abandoned Escape Draft!")
-          mm.driverThanksBox._scripts["OnEscapePressed"](mm.driverThanksBox)
-          assert(not mm.driverThanksBox:HasFocus(), "C-01 Escape must clear focus")
-          assert(OS.db.driver.thanksText == origThanks and mm.driverThanksBox:GetText() == origThanks,
-            "C-01 Escape must revert driverThanksBox without saving DB, got db=" .. tostring(OS.db.driver.thanksText) .. " box=" .. tostring(mm.driverThanksBox:GetText()))
+          mm.SelectMessageType("driverThanks")
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("Abandoned Escape Draft!")
+          mm.editBox._scripts["OnEscapePressed"](mm.editBox)
+          assert(not mm.editBox:HasFocus(), "C-01 Escape must clear focus")
+          assert(OS.db.driver.thanksText == origThanks and mm.editBox:GetText() == origThanks,
+            "C-01 Escape must revert active editBox without saving DB, got db=" .. tostring(OS.db.driver.thanksText) .. " box=" .. tostring(mm.editBox:GetText()))
           assert(OS.MainWindow.castBtn:GetAttribute("macrotext") == origMacro,
             "C-01 Escape must NOT mutate OpenSummonCastButton macrotext")
 
@@ -10707,11 +10739,12 @@ const suites = [
           assert(OS.db.driver.seats == 7 and OS.db.driver.minShards == 3 and OS.db.driver.adCooldown == 600 and OS.db.driver.whisperKeyword == "invme",
             "C-02 Save Settings must commit blurred seats/minShards/adCooldown/kw values")
 
-          mm.riderThanksBox:SetFocus()
-          mm.riderThanksBox:SetText("|||")
+          mm.SelectMessageType("riderThanks")
+          mm.editBox:SetFocus()
+          mm.editBox:SetText("|||")
           mm.saveBtn._scripts["OnClick"](mm.saveBtn)
-          assert(not mm.riderThanksBox:HasFocus() and OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText and mm.riderThanksBox:GetText() == OS.DEFAULTS.rider.thanksText,
-            "C-02 Custom Messages Save must blur focused riderThanksBox and re-render default text")
+          assert(not mm.editBox:HasFocus() and OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText and mm.editBox:GetText() == OS.DEFAULTS.rider.thanksText,
+            "C-02 Custom Messages Save must blur focused editBox and re-render default riderThanks text")
           OS.Driver.Close()
         `, "17u-12 C-01/C-02 Settings Escape-cancel & Save-blurs-seatsBox");
 
@@ -11052,18 +11085,18 @@ const suites = [
           MockState.prints = {}
           OS.Block.Add("BlkVerDrv", "driver")
           OS.Block.Add("BlkVerRdr", "rider")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.2"), "CHANNEL", "Test Warlock", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.2", "CHANNEL", "Test Warlock", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~SlfReq~Orgrimmar~25000~~0.5.2", "WHISPER", "Test Warlock")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.2"), "CHANNEL", "BlkVerDrv", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.2", "CHANNEL", "BlkVerRdr", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~BlkReq~Orgrimmar~25000~~0.5.2", "WHISPER", "BlkVerRdr")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.3"), "CHANNEL", "Test Warlock", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.3", "CHANNEL", "Test Warlock", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~SlfReq~Orgrimmar~25000~~0.5.3", "WHISPER", "Test Warlock")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.3"), "CHANNEL", "BlkVerDrv", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.3", "CHANNEL", "BlkVerRdr", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~BlkReq~Orgrimmar~25000~~0.5.3", "WHISPER", "BlkVerRdr")
           local secV, secK = "SEC_VER_099", "SEC_KEY_099"
           MockState.secretSet[secV] = true; MockState.secretSet[secK] = true
           local err0 = #__OS_TEST_ERRORS
-          assert(OS.NotePeerVersion(secV, "secpeer1") == false and OS.NotePeerVersion(secV, "secpeer2") == false and OS.NotePeerVersion("0.5.2", secK) == false)
+          assert(OS.NotePeerVersion(secV, "secpeer1") == false and OS.NotePeerVersion(secV, "secpeer2") == false and OS.NotePeerVersion("0.5.3", secK) == false)
           assert(#__OS_TEST_ERRORS == err0, "17u-19 secret NotePeerVersion args must not error")
-          for _, badV in ipairs({ "9.9.9|H", "999.0.0", "100.0.0", "0.100.0", "0.4.1000", "0.5.1", "0.5.0", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "v0.5.2", "" }) do
+          for _, badV in ipairs({ "9.9.9|H", "999.0.0", "100.0.0", "0.100.0", "0.4.1000", "0.5.2", "0.5.1", "0.5.0", "0.4.6", "0.4.5", "0.4.4", "0.4.3", "v0.5.3", "" }) do
             OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD(badV), "CHANNEL", "BadPeerA", "", "", 7, "7. OpenSummonH")
             OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~" .. badV, "CHANNEL", "BadPeerB", "", "", 7, "7. OpenSummonH")
           end
@@ -11073,23 +11106,23 @@ const suites = [
           OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "Q~1~1~~~~~~2.9.31", "CHANNEL", "WubVer3", "", "", 8, "8. WuberRideH")
           assert(CntVerPrints() == 0, "17u-19(d) self/blocked/secret/malformed/WUBER 2.9.31 must print 0 notices, got " .. CntVerPrints())
 
-          -- (a) 1 non-self peer sending 0.5.2 across D, Q, and R still prints 0 notices
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.2"), "CHANNEL", "VerPeerOne", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.2", "CHANNEL", "VerPeerOne", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~OneReq~Orgrimmar~25000~~0.5.2", "WHISPER", "VerPeerOne")
-          assert(CntVerPrints() == 0, "17u-19(a) 1 peer on 0.5.2 across D/Q/R must print 0 notices, got " .. CntVerPrints())
+          -- (a) 1 non-self peer sending 0.5.3 across D, Q, and R still prints 0 notices
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.3"), "CHANNEL", "VerPeerOne", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.3", "CHANNEL", "VerPeerOne", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~OneReq~Orgrimmar~25000~~0.5.3", "WHISPER", "VerPeerOne")
+          assert(CntVerPrints() == 0, "17u-19(a) 1 peer on 0.5.3 across D/Q/R must print 0 notices, got " .. CntVerPrints())
 
-          -- (b) 2nd distinct peer on 0.5.2 (via Q) prints CurseForge update notice exactly once
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.2", "CHANNEL", "VerPeerTwo", "", "", 7, "7. OpenSummonH")
+          -- (b) 2nd distinct peer on 0.5.3 (via Q) prints CurseForge update notice exactly once
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.3", "CHANNEL", "VerPeerTwo", "", "", 7, "7. OpenSummonH")
           local n1, msg1 = CntVerPrints()
-          assert(n1 == 1 and msg1:find("v0.5.2", 1, true) and msg1:find("v" .. OS.VERSION, 1, true),
-            "17u-19(b) 2nd distinct peer on 0.5.2 must print CurseForge notice once, got n=" .. n1 .. " msg=" .. tostring(msg1))
+          assert(n1 == 1 and msg1:find("v0.5.3", 1, true) and msg1:find("v" .. OS.VERSION, 1, true),
+            "17u-19(b) 2nd distinct peer on 0.5.3 must print CurseForge notice once, got n=" .. n1 .. " msg=" .. tostring(msg1))
 
-          -- (c) 3rd peer on 0.5.2 AND 2 distinct peers on 0.5.3 in the same session print 0 extra notices
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.2"), "CHANNEL", "VerPeerThree", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.3"), "CHANNEL", "VerPeer48A", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~Req48B~Orgrimmar~25000~~0.5.3", "WHISPER", "VerPeer48B")
-          assert(CntVerPrints() == 1, "17u-19(c) 3rd peer on 0.5.2 & 2 peers on 0.5.3 must print 0 extra notices, got " .. CntVerPrints())
+          -- (c) 3rd peer on 0.5.3 AND 2 distinct peers on 0.5.4 in the same session print 0 extra notices
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.3"), "CHANNEL", "VerPeerThree", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", NatD("0.5.4"), "CHANNEL", "VerPeer48A", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~Req48B~Orgrimmar~25000~~0.5.4", "WHISPER", "VerPeer48B")
+          assert(CntVerPrints() == 1, "17u-19(c) 3rd peer on 0.5.3 & 2 peers on 0.5.4 must print 0 extra notices, got " .. CntVerPrints())
           OS.Driver.Close()
         `, "17u-19 #1363 peer version 2-peer quorum, one-shot CurseForge notice & spoof/WUBER rejection");
 
@@ -11102,18 +11135,18 @@ const suites = [
           OS.db.driver.autoInvite = false
           OS.Driver.Open("Orgrimmar", 25000, 3, "VerNoticeR")
           MockState.prints = {}
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "D~1~Orgrimmar~1454~452~638~20000~open~3~0~H~0.5.2~~~EU-PvE~~WL:60~A6939~1", "CHANNEL", "PeerD1", "", "", 7, "7. OpenSummonH")
-          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~VerReq~Orgrimmar~25000~~0.5.2", "WHISPER", "PeerR2")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "D~1~Orgrimmar~1454~452~638~20000~open~3~0~H~0.5.3~~~EU-PvE~~WL:60~A6939~1", "CHANNEL", "PeerD1", "", "", 7, "7. OpenSummonH")
+          OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "R~1~VerReq~Orgrimmar~25000~~0.5.3", "WHISPER", "PeerR2")
           local n = 0
           for i = 1, #MockState.prints do if MockState.prints[i]:find("CurseForge", 1, true) then n = n + 1 end end
-          assert(n == 1, "OPENSUM R as 2nd distinct peer on 0.5.2 must trigger CurseForge notice once, got " .. n)
+          assert(n == 1, "OPENSUM R as 2nd distinct peer on 0.5.3 must trigger CurseForge notice once, got " .. n)
           OS.Driver.Close()
         `, "OPENSUM R 2nd-peer quorum check");
       });
 
-      // 17v. Issue #4: Custom Messages modal (6 cards, 0 overlaps, 0 post-build SetBackdrop, Save/Escape/Reset, whisper-back, {kw} ad, hardware-only invite whisper)
+      // 17v. Issue #4 / #27 / #20: Custom Messages 640x510 split modal (7 types, 0 overlaps, 0 post-build SetBackdrop, transactional m._drafts, decoupled Reset Message, Reset All, Save/Close/Escape, whisper-back, {kw} ad, hardware-only invite whisper)
       runSub("17v", () => {
-        // 17v-1: p.customMsgsBtn opens OpenSummonMessagesModal with 6 cards, exact layout, 0 overlaps, 0 post-build SetBackdrop
+        // 17v-1: p.customMsgsBtn opens OpenSummonMessagesModal (640x510, 7 types, 0 overlaps, 0 post-build SetBackdrop)
         const L1 = createLuaState();
         runLua(L1, `
           local OS = OpenSummon
@@ -11125,68 +11158,86 @@ const suites = [
           assert(sp.customMsgsBtn ~= nil and sp.customMsgsBtn:GetWidth() == 134 and sp.customMsgsBtn:GetHeight() == 22,
             "17v-1 Settings p.customMsgsBtn must exist (134x22)")
 
-          -- Click p.customMsgsBtn -> creates & shows OpenSummonMessagesModal (460x444)
+          -- Click p.customMsgsBtn -> creates & shows OpenSummonMessagesModal (640x510)
           sp.customMsgsBtn._scripts["OnClick"](sp.customMsgsBtn)
           local m = UI.messagesModal
           assert(m ~= nil and m == MockState.frames["OpenSummonMessagesModal"] and m:IsShown(),
             "17v-1 p.customMsgsBtn must open OpenSummonMessagesModal")
-          assert(m:GetWidth() == 460 and m:GetHeight() == 444,
-            "17v-1 OpenSummonMessagesModal must be 460x444, got " .. m:GetWidth() .. "x" .. m:GetHeight())
+          assert(m:GetWidth() == 640 and m:GetHeight() == 510,
+            "17v-1 OpenSummonMessagesModal must be 640x510, got " .. m:GetWidth() .. "x" .. m:GetHeight())
           local bdAfterBuild = MockState.setBackdropCalls
 
-          -- All 6 cards + 6 named EditBoxes + 3 bottom buttons present
-          assert(#m.cards == 6, "17v-1 expected 6 message cards, got " .. #m.cards)
-          local boxNames = { "adTextBox", "whisperBackTextBox", "inviteTextBox", "partyTextBox", "driverThanksBox", "riderThanksBox" }
-          for i = 1, #boxNames do
-            local nm = boxNames[i]
-            local b = m[nm]
-            assert(b ~= nil and b == m.cards[i].box and b:GetWidth() == 412 and b:GetHeight() == 22,
-              "17v-1 box " .. nm .. " must be 412x22 on card #" .. i)
-            assert(m.cards[i]:GetWidth() == 432 and m.cards[i]:GetHeight() == 54,
-              "17v-1 card #" .. i .. " must be 432x54")
-          end
-          assert(m.saveBtn:GetWidth() == 140 and m.resetBtn:GetWidth() == 140 and m.closeBtn:GetWidth() == 140)
+          -- Split-modal contract: 7 menuBtns, editBox, chipBtns, tipCard, previewCard/Text/Note, 4 footer buttons, SelectMessageType
+          local menuCount = 0
+          for _ in pairs(m.menuBtns or {}) do menuCount = menuCount + 1 end
+          assert(menuCount == 7, "17v-1 expected 7 message-type menu buttons, got " .. tostring(menuCount))
+          assert(type(m.SelectMessageType) == "function", "17v-1 m.SelectMessageType must be a function")
+          assert(m.editBox ~= nil and m.chipBtns ~= nil and m.tipCard ~= nil and m.previewCard ~= nil and m.previewText ~= nil and m.previewNote ~= nil,
+            "17v-1 split-modal widgets (editBox/chipBtns/tipCard/previewCard/previewText/previewNote) must exist")
+          assert(m.tipMinusBtn ~= nil and m.tipPctBox ~= nil and m.tipPlusBtn ~= nil and m.tipPresetBtns ~= nil,
+            "17v-1 tip threshold controls must exist inside tipCard")
+          assert(m.saveBtn:GetWidth() == 144 and m.resetMsgBtn:GetWidth() == 144 and m.resetBtn:GetWidth() == 144 and m.closeBtn:GetWidth() == 152,
+            "17v-1 footer widths must be 144/144/144/152")
 
-          -- Full modal geometry check: all direct children inside 460x444 with 0 overlaps (plus per-card label vs box check)
-          local mL, mT = m:GetLeft(), m:GetTop()
-          local rects = {}
-          for i = 1, #m._children do
-            local ch = m._children[i]
-            local x1, y1 = ch:GetLeft() - mL, mT - ch:GetTop()
-            local x2, y2
-            if ch._type == "FontString" then
-              local txt = ch:GetText() or ""
-              local rx2 = ch:GetRight() - mL
-              x2 = (rx2 > x1) and rx2 or (x1 + math.max(1, #txt) * 6)
-              y2 = y1 + ((ch._fontObj == "GameFontNormalLarge") and 16 or 11)
+          -- Full recursive geometry check across all 7 types (tipCard hidden vs shown, previewCard 200 vs 136)
+          local function checkBox(container, w, h, ctx)
+            local cL, cT = container:GetLeft(), container:GetTop()
+            local rects = {}
+            for i = 1, #container._children do
+              local ch = container._children[i]
+              if ch:IsShown() then
+                local x1, y1 = ch:GetLeft() - cL, cT - ch:GetTop()
+                local x2, y2
+                if ch._type == "FontString" then
+                  local txt = ch:GetText() or ""
+                  local rx2 = ch:GetRight() - cL
+                  x2 = (rx2 > x1) and rx2 or (x1 + math.max(1, #txt) * 6)
+                  y2 = y1 + ((ch._fontObj == "GameFontNormalLarge") and 16 or ((ch._fontObj == "GameFontNormal") and 13 or 11))
+                else
+                  x2, y2 = ch:GetRight() - cL, cT - ch:GetBottom()
+                end
+                assert(x1 >= -0.01 and y1 >= -0.01 and x2 <= w + 0.01 and y2 <= h + 0.01,
+                  string.format("17v-1 %s child #%d (%s) out of %.0fx%.0f bounds: [%.1f,%.1f]-[%.1f,%.1f]", ctx, i, tostring(ch._type), w, h, x1, y1, x2, y2))
+                rects[#rects + 1] = { idx = i, kind = ch._type, x1 = x1, y1 = y1, x2 = x2, y2 = y2 }
+                if ch._type == "Frame" and ch._children and #ch._children > 0 then
+                  checkBox(ch, ch:GetWidth(), ch:GetHeight(), ctx .. "/f" .. i)
+                end
+              end
+            end
+            for i = 1, #rects do
+              for j = i + 1, #rects do
+                local r1, r2 = rects[i], rects[j]
+                local ov = (r1.x1 < r2.x2 - 0.01 and r2.x1 < r1.x2 - 0.01 and r1.y1 < r2.y2 - 0.01 and r2.y1 < r1.y2 - 0.01)
+                assert(not ov, string.format("17v-1 %s overlap between child #%d (%s) and #%d (%s)", ctx, r1.idx, r1.kind, r2.idx, r2.kind))
+              end
+            end
+          end
+
+          local allTypes = {
+            { "ad", 4 }, { "whisperBack", 4 }, { "invite", 4 }, { "party", 4 },
+            { "driverThanks", 4 }, { "tipThanks", 6 }, { "riderThanks", 3 },
+          }
+          for i = 1, #allTypes do
+            local tid, expChips = allTypes[i][1], allTypes[i][2]
+            m.SelectMessageType(tid)
+            if tid == "tipThanks" then
+              assert(m.tipCard:IsShown() and m.previewCard:GetHeight() == 136,
+                "17v-1 tipThanks must show tipCard and shrink previewCard to 136")
             else
-              x2, y2 = ch:GetRight() - mL, mT - ch:GetBottom()
+              assert(not m.tipCard:IsShown() and m.previewCard:GetHeight() == 200,
+                "17v-1 " .. tid .. " must hide tipCard and expand previewCard to 200")
             end
-            assert(x1 >= 0 and y1 >= 0 and x2 <= 460 and y2 <= 444,
-              string.format("17v-1 modal child #%d (%s) out of 460x444 bounds: [%.1f,%.1f]-[%.1f,%.1f]", i, tostring(ch._type), x1, y1, x2, y2))
-            rects[#rects + 1] = { idx = i, kind = ch._type, x1 = x1, y1 = y1, x2 = x2, y2 = y2 }
-          end
-          for i = 1, #rects do
-            for j = i + 1, #rects do
-              local r1, r2 = rects[i], rects[j]
-              local ov = (r1.x1 < r2.x2 and r2.x1 < r1.x2 and r1.y1 < r2.y2 and r2.y1 < r1.y2)
-              assert(not ov, string.format("17v-1 modal overlap between child #%d (%s) and #%d (%s)", r1.idx, r1.kind, r2.idx, r2.kind))
-            end
-          end
-          for i = 1, 6 do
-            local c = m.cards[i]
-            local cT = c:GetTop()
-            local lblY2 = (cT - c.label:GetTop()) + 12
-            local boxY1 = cT - c.box:GetTop()
-            local boxY2 = cT - c.box:GetBottom()
-            assert(lblY2 <= boxY1 and boxY2 <= 54,
-              string.format("17v-1 card #%d label/box overlap or overflow: lblY2=%.1f box=[%.1f,%.1f]", i, lblY2, boxY1, boxY2))
+            local visChips = 0
+            for ci = 1, #m.chipBtns do if m.chipBtns[ci]:IsShown() then visChips = visChips + 1 end end
+            assert(visChips == expChips, "17v-1 " .. tid .. " expected " .. expChips .. " chips, got " .. visChips)
+            checkBox(m, 640, 510, "modal-" .. tid)
           end
 
-          -- Post-build Refresh/Toggle/Save/Reset/Close make 0 SetBackdrop calls
+          -- Post-build Refresh/Toggle/Save/ResetMessage/ResetAll/Close make 0 SetBackdrop calls
           UI.RefreshMessagesModal()
-          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          m.resetMsgBtn._scripts["OnClick"](m.resetMsgBtn)
           m.resetBtn._scripts["OnClick"](m.resetBtn)
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
           m.closeBtn._scripts["OnClick"](m.closeBtn)
           assert(not m:IsShown(), "17v-1 Close button must hide OpenSummonMessagesModal")
           UI.ToggleMessagesModal()
@@ -11195,9 +11246,9 @@ const suites = [
           assert(not m:IsShown(), "17v-1 second ToggleMessagesModal must hide modal")
           assert(MockState.setBackdropCalls == bdAfterBuild,
             "17v-1 post-build modal interactions must make 0 SetBackdrop calls, delta=" .. tostring(MockState.setBackdropCalls - bdAfterBuild))
-        `, "17v-1 OpenSummonMessagesModal 6 cards, 0 overlaps & 0 post-build SetBackdrop");
+        `, "17v-1 OpenSummonMessagesModal 640x510 7-type split modal, 0 overlaps & 0 post-build SetBackdrop");
 
-        // 17v-2: Save blurs all 6 & commits, Escape cancels/reverts via RefreshMessagesModal, Reset restores OS.DEFAULTS, optional blank=off & secret/length clamps
+        // 17v-2: Transactional m._drafts across type switches/Save/Close/Escape/Reset Message (decoupled from tipThresholdPct)/Reset All, optional blank=off & sanitize/secret clamps
         const L2 = createLuaState();
         runLua(L2, `
           local OS = OpenSummon
@@ -11208,93 +11259,157 @@ const suites = [
           UI.ToggleMessagesModal()
           local m = UI.messagesModal
 
-          -- Defaults match OS.DEFAULTS
+          -- Defaults match OS.DEFAULTS across all 7 types
           assert(OS.DEFAULTS.driver.whisperBackText == '{dest} summon ({price}) - whisper "{kw}" for an invite!')
           assert(OS.DEFAULTS.driver.inviteText == "")
-          assert(m.whisperBackTextBox:GetText() == OS.DEFAULTS.driver.whisperBackText)
-          assert(m.inviteTextBox:GetText() == "")
+          assert(OS.DEFAULTS.driver.tipThanksText == "Thanks for the {tip} tip, {rider}! Safe travels.")
+          assert(OS.DEFAULTS.driver.tipThresholdPct == 20)
+          m.SelectMessageType("whisperBack")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.whisperBackText)
+          m.SelectMessageType("invite")
+          assert(m.editBox:GetText() == "")
+          m.SelectMessageType("tipThanks")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.tipThanksText)
 
-          -- Save blurs all 6 simultaneously focused boxes & commits all 6 fields
-          m.adTextBox:SetFocus(); m.adTextBox:SetText("Custom Ad {dest} {price} {kw}")
-          m.whisperBackTextBox:SetFocus(); m.whisperBackTextBox:SetText("Custom WB {dest} {price} {kw}")
-          m.inviteTextBox:SetFocus(); m.inviteTextBox:SetText("Custom Invite {rider} {dest} {price}")
-          m.partyTextBox:SetFocus(); m.partyTextBox:SetText("Custom Party {rider} {dest} {price}")
-          m.driverThanksBox:SetFocus(); m.driverThanksBox:SetText("Custom Drv Thanks {rider}")
-          m.riderThanksBox:SetFocus(); m.riderThanksBox:SetText("Custom Rdr Thanks {driver}")
+          -- Switching types stores drafts in m._drafts with 0 DB writes until Save; Save blurs & commits all 7
+          local edits = {
+            { "ad", "Custom Ad {dest} {price} {kw}" },
+            { "whisperBack", "Custom WB {dest} {price} {kw}" },
+            { "invite", "Custom Invite {rider} {dest} {price}" },
+            { "party", "Custom Party {rider} {dest} {price}" },
+            { "driverThanks", "Custom Drv Thanks {rider}" },
+            { "tipThanks", "Custom Tip {tip} {paid} {rider}" },
+            { "riderThanks", "Custom Rdr Thanks {driver}" },
+          }
+          for i = 1, #edits do
+            m.SelectMessageType(edits[i][1])
+            m.editBox:SetFocus()
+            m.editBox:SetText(edits[i][2])
+          end
+          assert(OS.db.driver.adText == OS.DEFAULTS.driver.adText and OS.db.driver.tipThanksText == OS.DEFAULTS.driver.tipThanksText,
+            "17v-2 switching types must keep edits in m._drafts without writing DB before Save")
           MockState.prints = {}
           m.saveBtn._scripts["OnClick"](m.saveBtn)
-          for _, b in ipairs({ m.adTextBox, m.whisperBackTextBox, m.inviteTextBox, m.partyTextBox, m.driverThanksBox, m.riderThanksBox }) do
-            assert(not b:HasFocus(), "17v-2 Save must blur all 6 modal EditBoxes")
-          end
+          assert(not m.editBox:HasFocus(), "17v-2 Save must blur active editBox")
           assert(OS.db.driver.adText == "Custom Ad {dest} {price} {kw}" and
             OS.db.driver.whisperBackText == "Custom WB {dest} {price} {kw}" and
             OS.db.driver.inviteText == "Custom Invite {rider} {dest} {price}" and
             OS.db.driver.partyText == "Custom Party {rider} {dest} {price}" and
             OS.db.driver.thanksText == "Custom Drv Thanks {rider}" and
+            OS.db.driver.tipThanksText == "Custom Tip {tip} {paid} {rider}" and
             OS.db.rider.thanksText == "Custom Rdr Thanks {driver}",
-            "17v-2 Save must commit all 6 custom message fields")
+            "17v-2 Save must commit all 7 custom message fields")
 
-          -- Escape cancels & reverts draft via UI.RefreshMessagesModal() without mutating DB
+          -- Close discards unsaved drafts in m._drafts without mutating DB
+          m.SelectMessageType("ad")
+          m.editBox:SetFocus(); m.editBox:SetText("DISCARDED ON CLOSE")
+          m.closeBtn._scripts["OnClick"](m.closeBtn)
+          assert(OS.db.driver.adText == "Custom Ad {dest} {price} {kw}", "17v-2 Close must discard unsaved draft")
+          UI.ToggleMessagesModal()
+          m.SelectMessageType("ad")
+          assert(m.editBox:GetText() == "Custom Ad {dest} {price} {kw}", "17v-2 reopen must show saved DB text")
+
+          -- Escape blurs & reverts ONLY active draft without mutating DB
           for _, pair in ipairs({
-            { m.adTextBox, function() return OS.db.driver.adText end, "Custom Ad {dest} {price} {kw}" },
-            { m.whisperBackTextBox, function() return OS.db.driver.whisperBackText end, "Custom WB {dest} {price} {kw}" },
-            { m.inviteTextBox, function() return OS.db.driver.inviteText end, "Custom Invite {rider} {dest} {price}" },
-            { m.partyTextBox, function() return OS.db.driver.partyText end, "Custom Party {rider} {dest} {price}" },
+            { "ad", function() return OS.db.driver.adText end, "Custom Ad {dest} {price} {kw}" },
+            { "whisperBack", function() return OS.db.driver.whisperBackText end, "Custom WB {dest} {price} {kw}" },
+            { "invite", function() return OS.db.driver.inviteText end, "Custom Invite {rider} {dest} {price}" },
+            { "party", function() return OS.db.driver.partyText end, "Custom Party {rider} {dest} {price}" },
+            { "tipThanks", function() return OS.db.driver.tipThanksText end, "Custom Tip {tip} {paid} {rider}" },
           }) do
-            local box, getter, expected = pair[1], pair[2], pair[3]
-            box:SetFocus(); box:SetText("DISCARDED ESCAPE DRAFT")
-            box._scripts["OnEscapePressed"](box)
-            assert(not box:HasFocus() and getter() == expected and box:GetText() == expected,
-              "17v-2 Escape must blur & revert without mutating DB, expected " .. expected .. ", got " .. tostring(box:GetText()))
+            local tid, getter, expected = pair[1], pair[2], pair[3]
+            m.SelectMessageType(tid)
+            m.editBox:SetFocus(); m.editBox:SetText("DISCARDED ESCAPE DRAFT")
+            m.editBox._scripts["OnEscapePressed"](m.editBox)
+            assert(not m.editBox:HasFocus() and getter() == expected and m.editBox:GetText() == expected,
+              "17v-2 Escape on " .. tid .. " must blur & revert without mutating DB, expected " .. expected .. ", got " .. tostring(m.editBox:GetText()))
           end
 
-          -- Blank optional (inviteText, partyText) turns them off (""); blank required resets to OS.DEFAULTS
-          for _, b in ipairs({ m.adTextBox, m.whisperBackTextBox, m.inviteTextBox, m.partyTextBox, m.driverThanksBox, m.riderThanksBox }) do
-            b:SetText("   ")
+          -- Blank optional (inviteText, partyText) turns them off (""); blank required resets to OS.DEFAULTS on Save
+          local allIds = { "ad", "whisperBack", "invite", "party", "driverThanks", "tipThanks", "riderThanks" }
+          for i = 1, #allIds do
+            m.SelectMessageType(allIds[i])
+            m.editBox:SetText("   ")
           end
           m.saveBtn._scripts["OnClick"](m.saveBtn)
-          assert(OS.db.driver.inviteText == "" and m.inviteTextBox:GetText() == "", "17v-2 blank inviteText must stay off ('')")
-          assert(OS.db.driver.partyText == "" and m.partyTextBox:GetText() == "", "17v-2 blank partyText must stay off ('')")
+          assert(OS.db.driver.inviteText == "", "17v-2 blank inviteText must stay off ('')")
+          assert(OS.db.driver.partyText == "", "17v-2 blank partyText must stay off ('')")
           assert(OS.db.driver.adText == OS.DEFAULTS.driver.adText and
             OS.db.driver.whisperBackText == OS.DEFAULTS.driver.whisperBackText and
             OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText and
+            OS.db.driver.tipThanksText == OS.DEFAULTS.driver.tipThanksText and
             OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText,
             "17v-2 blank required fields must restore defaults")
 
-          -- Reset blurs focused drafts without transient commit & restores all 6 from OS.DEFAULTS
-          OS.db.driver.adText = "Temp Ad"; OS.db.driver.inviteText = "Temp Inv"; OS.db.driver.partyText = "Temp Party"
-          m.adTextBox:SetFocus(); m.adTextBox:SetText("Focused Unsaved Ad")
-          m.inviteTextBox:SetFocus(); m.inviteTextBox:SetText("Focused Unsaved Inv")
+          -- Reset Message is transactional (0 DB writes) and decoupled from tipThresholdPct
+          m.SelectMessageType("tipThanks")
+          m.tipPctBox:SetFocus(); m.tipPctBox:SetText("50")
+          if m.tipPctBox._scripts["OnTextChanged"] then m.tipPctBox._scripts["OnTextChanged"](m.tipPctBox, true) end
+          m.tipPctBox:ClearFocus()
+          m.editBox:SetFocus(); m.editBox:SetText("Custom Tip Draft")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.tipThresholdPct == 50 and OS.db.driver.tipThanksText == "Custom Tip Draft")
+          m.editBox:SetFocus(); m.editBox:SetText("Unsaved Tip Draft")
+          m.resetMsgBtn._scripts["OnClick"](m.resetMsgBtn)
+          assert(not m.editBox:HasFocus(), "17v-2 Reset Message must blur active editBox")
+          assert(OS.db.driver.tipThanksText == "Custom Tip Draft" and OS.db.driver.tipThresholdPct == 50,
+            "17v-2 Reset Message must be transactional (0 DB writes before Save)")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.tipThanksText and tonumber(m.tipPctBox:GetText()) == 50,
+            "17v-2 Reset Message must reset text draft only, keeping tipThresholdPct decoupled at 50")
+
+          -- Reset All is transactional (0 DB writes) until Save; resets all 7 drafts AND tipPct draft to 20
+          m.SelectMessageType("ad"); m.editBox:SetText("Temp Ad")
+          m.SelectMessageType("invite"); m.editBox:SetText("Temp Inv")
+          m.SelectMessageType("party"); m.editBox:SetText("Temp Party")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          m.SelectMessageType("ad"); m.editBox:SetFocus(); m.editBox:SetText("Focused Unsaved Ad")
           m.resetBtn._scripts["OnClick"](m.resetBtn)
-          assert(not m.adTextBox:HasFocus() and not m.inviteTextBox:HasFocus(), "17v-2 Reset must blur all boxes")
+          assert(not m.editBox:HasFocus(), "17v-2 Reset All must blur editBox")
+          assert(OS.db.driver.adText == "Temp Ad" and OS.db.driver.tipThresholdPct == 50,
+            "17v-2 Reset All must NOT write DB before Save")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
           assert(OS.db.driver.adText == OS.DEFAULTS.driver.adText and
             OS.db.driver.whisperBackText == OS.DEFAULTS.driver.whisperBackText and
             OS.db.driver.inviteText == "" and
             OS.db.driver.partyText == OS.DEFAULTS.driver.partyText and
             OS.db.driver.thanksText == OS.DEFAULTS.driver.thanksText and
+            OS.db.driver.tipThanksText == OS.DEFAULTS.driver.tipThanksText and
+            OS.db.driver.tipThresholdPct == 20 and
             OS.db.rider.thanksText == OS.DEFAULTS.rider.thanksText,
-            "17v-2 Reset must restore all 6 fields from OS.DEFAULTS")
-          assert(m.inviteTextBox:GetText() == "" and m.partyTextBox:GetText() == OS.DEFAULTS.driver.partyText)
+            "17v-2 Save after Reset All must restore all 7 fields and tipThresholdPct=20")
+          m.SelectMessageType("invite"); assert(m.editBox:GetText() == "")
+          m.SelectMessageType("party"); assert(m.editBox:GetText() == OS.DEFAULTS.driver.partyText)
 
-          -- Sanitize & length clamps (partyText <= 160, others <= 180) + secret value safety
+          -- Sanitize & length clamps (partyText <= 160, other 6 <= 180) + secret value safety
           local dirty = "  " .. string.rep("A", 200) .. "|cffff0000~\\n\\t  "
-          for _, b in ipairs({ m.adTextBox, m.whisperBackTextBox, m.inviteTextBox, m.partyTextBox, m.driverThanksBox, m.riderThanksBox }) do
-            b:SetText(dirty)
+          for i = 1, #allIds do
+            m.SelectMessageType(allIds[i])
+            m.editBox:SetText(dirty)
           end
           m.saveBtn._scripts["OnClick"](m.saveBtn)
           assert(#OS.db.driver.partyText == 160 and #OS.db.driver.adText == 180 and #OS.db.driver.whisperBackText == 180 and
-            #OS.db.driver.inviteText == 180 and #OS.db.driver.thanksText == 180 and #OS.db.rider.thanksText == 180,
-            "17v-2 lengths must clamp to 160 (partyText) and 180 (other 5)")
+            #OS.db.driver.inviteText == 180 and #OS.db.driver.thanksText == 180 and #OS.db.driver.tipThanksText == 180 and
+            #OS.db.rider.thanksText == 180,
+            "17v-2 lengths must clamp to 160 (partyText) and 180 (other 6)")
           assert(not OS.db.driver.inviteText:find("[|~\\n\\t]"), "17v-2 Save must sanitize control/pipe/tilde chars")
 
           local err0 = #__OS_TEST_ERRORS
           MockState.secretSet["SEC_CUSTOM_MSG"] = true
           OS.db.driver.whisperBackText = "SEC_CUSTOM_MSG"
           OS.db.driver.inviteText = "SEC_CUSTOM_MSG"
+          OS.db.driver.tipThanksText = "SEC_CUSTOM_MSG"
           UI.RefreshMessagesModal()
-          assert(#__OS_TEST_ERRORS == err0 and m.whisperBackTextBox:GetText() == OS.DEFAULTS.driver.whisperBackText and m.inviteTextBox:GetText() == "",
-            "17v-2 secret DB values must sanitize safely on RefreshMessagesModal with 0 errors")
-        `, "17v-2 Save/Escape/Reset, optional blank=off, required defaults & sanitize/secret clamps");
+          assert(#__OS_TEST_ERRORS == err0, "17v-2 RefreshMessagesModal on secret DB must produce 0 errors")
+          m.closeBtn._scripts["OnClick"](m.closeBtn)
+          UI.ToggleMessagesModal()
+          m.SelectMessageType("whisperBack")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.whisperBackText, "17v-2 secret whisperBackText must reload default")
+          m.SelectMessageType("invite")
+          assert(m.editBox:GetText() == "", "17v-2 secret inviteText must reload ''")
+          m.SelectMessageType("tipThanks")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.tipThanksText, "17v-2 secret tipThanksText must reload default")
+          assert(#__OS_TEST_ERRORS == err0, "17v-2 secret DB reload must produce 0 errors")
+        `, "17v-2 transactional m._drafts, decoupled Reset Message, Reset All, Save/Close/Escape & sanitize/secret clamps");
 
         // 17v-3: PublicChat.TryWhisperBack ({dest},{price},{kw} + blank fallback) & PostServicesAd ({kw} expansion)
         const L3 = createLuaState();
@@ -12303,16 +12418,17 @@ const suites = [
           assert(qd.rows[1]:IsShown() and not qd.rows[2]:IsShown() and not qd.rows[3]:IsShown())
           assert(qd.rows[1].text:GetText():find("DoneRider", 1, true) and qd.rows[1].text:GetText():find("completed", 1, true),
             "17x-2 completed drawer row must show rider and 'completed', got: " .. tostring(qd.rows[1].text:GetText()))
-          assert(qd.rows[1].btn1:IsShown() and qd.rows[1].btn1.text:GetText() == "Dismiss" and
-            not qd.rows[1].btn2:IsShown() and not qd.rows[1].btn3:IsShown(),
-            "17x-2 completed drawer row must show only Dismiss button")
+          assert(qd.rows[1].btn1:IsShown() and qd.rows[1].btn1.text:GetText() == "Thank" and qd.rows[1].btn1:IsEnabled() and
+            qd.rows[1].btn2:IsShown() and qd.rows[1].btn2.text:GetText() == "Dismiss" and
+            not qd.rows[1].btn3:IsShown(),
+            "17x-2 completed drawer row must show Thank (btn1) and Dismiss (btn2) with btn3 hidden")
           assert(qd.clearBtn ~= nil and qd.clearBtn:IsShown() and qd.clearBtn.text:GetText() == "Clear",
             "17x-2 QueueDrawer footer must show Clear button")
           checkZeroOverlap(qd, qd:GetWidth(), qd:GetHeight(), "drawer-1-completed")
           checkZeroOverlap(qd.rows[1], qd.rows[1]:GetWidth(), qd.rows[1]:GetHeight(), "row1-completed")
 
-          -- Clicking Dismiss on row 1 invokes DismissCompleted() & hides empty drawer
-          qd.rows[1].btn1._scripts["OnClick"](qd.rows[1].btn1)
+          -- Clicking Dismiss (btn2) on row 1 invokes DismissCompleted() & hides empty drawer
+          qd.rows[1].btn2._scripts["OnClick"](qd.rows[1].btn2)
           assert(OS.Driver.lastCompleted == nil and not qd:IsShown(),
             "17x-2 Dismiss button must clear lastCompleted and hide empty drawer")
           assert(OS.Driver.DismissCompleted() == false, "17x-2 DismissCompleted() when nil must return false")
@@ -12444,11 +12560,13 @@ const suites = [
             checkZeroOverlap(qd.rows[i], qd.rows[i]:GetWidth(), qd.rows[i]:GetHeight(), "drawer-top-row" .. i)
           end
 
-          -- Scroll down 1 to bring completed row + Dismiss button onto row 3
+          -- Scroll down 1 to bring completed row + Thank/Dismiss buttons onto row 3
           qd:GetScript("OnMouseWheel")(qd, -1)
           assert(qd.rows[3]:IsShown() and qd.rows[3].text:GetText():find("DoneClearRider", 1, true) and
-            qd.rows[3].btn1:IsShown() and qd.rows[3].btn1.text:GetText() == "Dismiss",
-            "17x-2 scrolled drawer must display completed row with Dismiss on row 3")
+            qd.rows[3].btn1:IsShown() and qd.rows[3].btn1.text:GetText() == "Thank" and
+            qd.rows[3].btn2:IsShown() and qd.rows[3].btn2.text:GetText() == "Dismiss" and
+            not qd.rows[3].btn3:IsShown(),
+            "17x-2 scrolled drawer must display completed row with Thank + Dismiss on row 3")
           checkZeroOverlap(qd, qd:GetWidth(), qd:GetHeight(), "drawer-4-entries-scrolled")
           for i = 1, 3 do
             checkZeroOverlap(qd.rows[i], qd.rows[i]:GetWidth(), qd.rows[i]:GetHeight(), "drawer-scrolled-row" .. i)
@@ -14746,8 +14864,8 @@ const suites = [
           assert(rowByName["Mage OnlyHost"].actBtn.text:GetText() == "Scroll" and rowByName["Mage OnlyHost"].actBtn._isMageAct == true)
           assert(not rowByName["Mage OnlyHost"].scrollBtn:IsShown(), "17y-1b Mage OnlyHost must hide scrollBtn")
           local mageTxt = rowByName["Mage OnlyHost"].text:GetText()
-          assert(mageTxt:find("|cff38bdf8Mage|r |cffffffffFREE|r", 1, true) ~= nil and mageTxt:find("Q:0", 1, true) ~= nil and mageTxt:find("[|cff38bdf8OS|r]", 1, true) ~= nil,
-            "17y-1b Mage OnlyHost v0.5.1 row text mismatch: " .. tostring(mageTxt))
+          assert(mageTxt:find("|cff38bdf8MageSS|r |cffffffffFREE|r", 1, true) ~= nil and mageTxt:find("Q:0", 1, true) ~= nil and mageTxt:find("[|cff38bdf8OS|r]", 1, true) ~= nil,
+            "17y-1b Mage OnlyHost v0.5.2 row text mismatch: " .. tostring(mageTxt))
 
           assert(rowByName["Dual Host"].actBtn.text:GetText() == "Book")
           local dualSBtn = rowByName["Dual Host"].scrollBtn
@@ -14758,17 +14876,17 @@ const suites = [
             "17y-1b Dual Host scrollBtn must be positioned to the left of Book")
           local dualTxt = rowByName["Dual Host"].text:GetText()
           local pSum = dualTxt:find("|cffc084fcSUM|r |cffffffff2g|r", 1, true)
-          local pMage = dualTxt:find("|cff38bdf8Mage|r |cffffffff50s|r", 1, true)
+          local pMage = dualTxt:find("|cff38bdf8MageSS|r |cffffffff50s|r", 1, true)
           local pQ = dualTxt:find("Q:0", 1, true)
           local pBadge = dualTxt:find("[|cff38bdf8OS|r]", 1, true)
           assert(pSum ~= nil and pMage ~= nil and pQ ~= nil and pBadge ~= nil and pSum < pMage and pMage < pQ and pQ < pBadge,
-            "17y-1b Dual Host v0.5.1 row format mismatch: " .. tostring(dualTxt))
+            "17y-1b Dual Host v0.5.2 row format mismatch: " .. tostring(dualTxt))
 
           assert(rowByName["Lock OnlyHost"].actBtn.text:GetText() == "Book")
           assert(not rowByName["Lock OnlyHost"].scrollBtn:IsShown(), "17y-1b Lock OnlyHost must hide scrollBtn")
           local lockTxt = rowByName["Lock OnlyHost"].text:GetText()
           assert(lockTxt:find("|cffc084fcSUM|r |cffffffff1g 50s|r", 1, true) ~= nil and lockTxt:find("Q:0", 1, true) ~= nil and lockTxt:find("[|cff38bdf8OS|r]", 1, true) ~= nil,
-            "17y-1b Lock OnlyHost v0.5.1 row text mismatch: " .. tostring(lockTxt))
+            "17y-1b Lock OnlyHost v0.5.2 row text mismatch: " .. tostring(lockTxt))
 
           -- Click 'Mage friendly' -> ON: isolates 2 Mage Scroll drivers and sets blue 'Scroll' button on both
           rp.mageFilterBtn._scripts["OnClick"](rp.mageFilterBtn)
@@ -15976,8 +16094,8 @@ const suites = [
           for i = 1, #merged do mBy[merged[i].name] = merged[i] end
           assert(mBy["Merge One"] and mBy["Merge One"].warlockOpen == false and mBy["Merge One"].mageScroll == true,
             "17y-5a FairSort.o must NOT flip warlockOpen=false back to true from [Chat] sighting")
-          assert(mBy["Merge Two"] and mBy["Merge Two"].state == "paused" and mBy["Merge Two"].mageScroll == true and mBy["Merge Two"].magePrice == 0 and mBy["Merge Two"].resting == true,
-            "17y-5a FairSort.o must preserve open native mageScroll=true onto non-native paused winner")
+          assert(mBy["Merge Two"] and mBy["Merge Two"].state == "open" and mBy["Merge Two"].adapterId == "native" and mBy["Merge Two"].mageScroll == true and mBy["Merge Two"].magePrice == 0 and mBy["Merge Two"].resting == true,
+            "17y-5a v0.5.2 Fix 4: live open native sighting must beat newer non-open third-party (wuber paused) sighting")
           assert(mBy["Merge Three"] and mBy["Merge Three"].readOnly == true and mBy["Merge Three"].mageScroll ~= true)
 
           -- P0 #1 / P2 #9: PLAYER_LOGOUT makes 0 IsResting, 0 Driver.GetShift, and 0 JoinTemporaryChannel/JoinChannelByName calls

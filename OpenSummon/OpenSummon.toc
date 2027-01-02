@@ -2,7 +2,7 @@
 ## Title: OpenSummons
 ## Notes: Clean-room, zero-VIP universal summoning addon (OPENSUM, Wuber, Wyft, Summoners Union, Public Chat).
 ## Author: OpenSummons Contributors
-## Version: 0.5.1
+## Version: 0.5.2
 ## IconTexture: Interface\AddOns\OpenSummon\Media\logo64
 ## X-License: MIT
 ## X-Website: https://github.com/JustBenji/OpenSummons

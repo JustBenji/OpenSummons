@@ -15,11 +15,11 @@ Clean-room, open, plain-text addon message protocol for *World of Warcraft: Fore
 
 | Kind | Direction | Fields (after `<kind>~1~`) | Purpose |
 |---|---|---|---|
-| `D` | Channel / Whisper (`Q` reply) | `dest~mapID~x~y~price~state~seats~queue~faction~ver~note~avgSummon~realm~quickRide~classLevel` | Driver shift beacon (15 fields). `x`/`y` are integer permille (`0..1000`); `state` is `open`/`busy`/`paused`/`offline`; `seats` blank = unknown `nil`, `0` = full; `price` in copper (`0` = `Free` on Quick Ride, else `Ask`); `avgSummon` is sent `""` and ignored on RX; `realm` is ignored on RX; `quickRide` is `"1"`/`""`; `classLevel` is `"WL:<lvl>"`/`""` |
+| `D` | Channel / Whisper (`Q` reply) | `dest~mapID~x~y~price~state~seats~queue~faction~ver~note~avgSummon~realm~quickRide~classLevel~serverClaim~slot~magePrice~mode` | Driver shift beacon (19 fields). `x`/`y` are integer permille (`0..1000`); `state` is `open`/`busy`/`paused`/`offline`; `seats` blank = unknown `nil`, `0` = full; `price` in copper (`0` = `Free` on Quick Ride, else `Ask`); `avgSummon` is sent `""` and ignored on RX; `realm` is ignored on RX; `quickRide` is `"1"`/`""`; `classLevel` is `"WL:<lvl>"`/`""`; `serverClaim` is `"<rulesetCode|@><serverId>"`/`""`; `slot` is the active `OPENSUM` channel slot (`1..400`)/`""`; `magePrice` is `"M:<copper>"`/`""` when Mage Scroll Service (`MageSS`) is open; `mode` is `"MO"` when MageSS-only (`warlockOpen == false`), else `""` |
 | `X` | Channel / Whisper | `dest` | Driver shift closed (bound strictly to `CHAT_MSG_ADDON` `sender` argument) |
 | `Q` | Channel / Whisper | `faction~ver` | Rider requests active beacons |
 | `W` | Channel / Whisper | `place~copper~faction~minsLeft` | Ride bounty broadcast (`copper` `0..500000`, `0` cancels; `minsLeft` `1..60`). Validated and counted in `stats.rx`; no driver inbox UI yet |
-| `R` | Whisper | `id~dest~price~note~ver~qrFlag` | Rider booking request (`id` = 6 ASCII letters; `qrFlag` = `"qr"` for Quick Ride, else `""`) |
+| `R` | Whisper | `id~dest~price~note~ver~qrFlag` | Rider booking request (`id` = 6 ASCII letters; `qrFlag` = `"qr"` for Quick Ride, `"ms"` for Mage Scroll Service (`MageSS`), else `""`) |
 | `A` | Whisper | `id~price~eta` | Driver accepts request (`price` copper, `eta` seconds) |
 | `N` | Whisper | `id~reason` | Driver declines (`busy`, `full`, `closed`, `shards`, `price`, `blocked`, `combat`, `no_quickride`, `timeout`, `declined`, `kicked`, or auto-pause reason: `manual`, `dead`, `instance`, `taxi`, `afk`, `encounter`, `challenge`, `pvp`, `map`, `lockdown`) |
 | `C` | Whisper | `id` | Rider cancels request (sender-verified against queued rider key) |
