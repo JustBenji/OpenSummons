@@ -11435,8 +11435,18 @@ const suites = [
           -- Defaults match OS.DEFAULTS across all 7 types
           assert(OS.DEFAULTS.driver.whisperBackText == '{dest} summon ({price}) - whisper "{kw}" for an invite!')
           assert(OS.DEFAULTS.driver.inviteText == "")
+          assert(OS.DEFAULTS.driver.partyText == "Summoning {rider} to {dest} for {price} - click the portal!")
+          assert(OS.db.driver.partyText == OS.DEFAULTS.driver.partyText)
           assert(OS.DEFAULTS.driver.tipThanksText == "Thanks for the {tip} tip, {rider}! Safe travels.")
           assert(OS.DEFAULTS.driver.tipThresholdPct == 20)
+          -- Existing customized partyText stays untouched across EnsureDB
+          OS.db.driver.partyText = "My custom callout {rider}"
+          OS.db._osDefaultsApplied = nil
+          OS.EnsureDB()
+          assert(OS.db.driver.partyText == "My custom callout {rider}", "17v-2 existing partyText must be preserved")
+          OS.db.driver.partyText = OS.DEFAULTS.driver.partyText
+          m.SelectMessageType("party")
+          assert(m.editBox:GetText() == OS.DEFAULTS.driver.partyText)
           m.SelectMessageType("whisperBack")
           assert(m.editBox:GetText() == OS.DEFAULTS.driver.whisperBackText)
           m.SelectMessageType("invite")
