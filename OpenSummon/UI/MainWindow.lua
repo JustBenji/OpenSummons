@@ -2878,7 +2878,7 @@ end)()
     { "ad", "Post Ad", "adText", 180, 1, 0, "Posted to /Services or /General on Post Ad click.", "/Services or /General", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
     { "whisperBack", "Whisper-Back", "whisperBackText", 180, 1, 0, "Opt-in reply to matching /Services demand (1x/hr).", "/Services auto-reply", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
     { "invite", "Invite Whisper", "inviteText", 180, 0, 0, "Optional whisper on manual Invite click (blank = OFF).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
-    { "party", "Party Callout", "partyText", 160, 0, 0, "Optional /p callout in summon macro (blank = OFF, <=160 B).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
+    { "party", "Party Callout", "partyText", 160, 0, 0, "Optional /p callout in summon macro (blank = OFF, <=160).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
     { "driverThanks", "Driver Thanks", "thanksText", 180, 1, 0, "Whispered on Thank click for standard fares.", "After summon / payment", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
     { "tipThanks", "Tip Thanks", "tipThanksText", 180, 1, 0, "Sent instead of Driver Thanks when tip >= threshold.", "Tip", { TOK_RIDER, TOK_PAID, TOK_TIP, TOK_PRICE, TOK_DEST, TOK_DRIVER } },
     { "riderThanks", "Rider Thanks", "thanksText", 180, 1, 1, "Whispered to your driver on Thank & Leave click.", "Rider Thank & Leave", { TOK_DRIVER, TOK_DEST, TOK_PRICE } },
@@ -3042,7 +3042,7 @@ end)()
     local activeClean = Sanitize(activeRaw, activeSpec[4])
     local byteLen = #activeRaw
     if not maxFlash then
-      modal.charCount:SetText((byteLen > activeSpec[4] and "|cfffb7185" or "|cff94a3b8") .. byteLen .. " / " .. activeSpec[4] .. " B|r")
+      modal.charCount:SetText((byteLen > activeSpec[4] and "|cfffb7185" or "|cff94a3b8") .. byteLen .. " / " .. activeSpec[4] .. "|r")
     end
 
     local ddb = getDriverDb()
@@ -3074,7 +3074,7 @@ end)()
 
     if activeClean == "" and activeSpec[5] == 0 then
       modal.previewText:SetText("|cff94a3b8(Disabled — blank text sends no message)|r")
-      modal.previewNote:SetText("0 B · Optional message is OFF")
+      modal.previewNote:SetText("0 · Optional message is OFF")
     else
       local vars = {
         rider = "TestRider",
@@ -3093,20 +3093,20 @@ end)()
 
       local renderedLen, id = #rendered, activeSpec[1]
       local trimWarn = renderedLen > (id == "party" and 150 or 156)
-        and " · |cfff59e0bMacro >255 B (trims on long names)|r" or ""
+        and " · |cfff59e0bMacro >255 (trims on long names)|r" or ""
       local blankNotice = activeClean == "" and "|cfffbbf24Blank -> restores default on Save|r" or nil
       if id == "tipThanks" then
         local triggerInfo = blankNotice
           or (basePrice == 0 and "Triggers on any tip (>0c) on Free"
             or (draftTip == 0 and ("Triggers on any tip over " .. FormatMoney(basePrice, "0c") .. " (> 0%)")
               or ("Triggers at " .. FormatMoney(samplePaid, "0c") .. " (+" .. draftTip .. "% over " .. FormatMoney(basePrice, "0c") .. ")")))
-        modal.previewNote:SetText(triggerInfo .. " · " .. renderedLen .. " B" .. trimWarn)
+        modal.previewNote:SetText(triggerInfo .. " · " .. renderedLen .. trimWarn)
       elseif id == "driverThanks" then
-        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Whisper · ") .. renderedLen .. " B" .. trimWarn)
+        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Whisper · ") .. renderedLen .. trimWarn)
       elseif id == "party" then
-        modal.previewNote:SetText("Macro /p line · " .. renderedLen .. " B" .. trimWarn)
+        modal.previewNote:SetText("Macro /p line · " .. renderedLen .. trimWarn)
       else
-        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Preview · ") .. renderedLen .. " B / 200 B")
+        modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Preview · ") .. renderedLen .. " / 200")
       end
     end
   end
@@ -3193,7 +3193,7 @@ end)()
     local text = readEditText()
     if (#text + #tok) > spec[4] then
       maxFlash = true
-      modal.charCount:SetText("|cfffb7185" .. #text .. " / " .. spec[4] .. " B (max)|r")
+      modal.charCount:SetText("|cfffb7185" .. #text .. " / " .. spec[4] .. " (max)|r")
       return
     end
     maxFlash = nil
