@@ -2872,7 +2872,7 @@ end)()
   local TYPES = {
     { "ad", "Post Ad", "adText", 180, 1, 0, "Posted to /Services or /General on Post Ad click.", "/Services or /General", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
     { "whisperBack", "Whisper-Back", "whisperBackText", 180, 1, 0, "Opt-in reply to matching /Services demand (1x/hr).", "/Services auto-reply", { TOK_DEST, TOK_PRICE, TOK_KW, TOK_DRIVER } },
-    { "invite", "Invite Whisper", "inviteText", 180, 0, 0, "Optional whisper on manual Invite click (blank = OFF).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
+    { "invite", "Invite Whisper", "inviteText", 180, 0, 0, "Optional whisper sent when you manually click Invite (never on auto-invite).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
     { "party", "Party Callout", "partyText", 160, 0, 0, "Optional /p callout in summon macro (blank = OFF, <=160).", "Optional", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
     { "driverThanks", "Driver Thanks", "thanksText", 180, 1, 0, "Whispered on Thank click for standard fares.", "After summon / payment", { TOK_RIDER, TOK_DEST, TOK_PRICE, TOK_DRIVER } },
     { "tipThanks", "Tip Thanks", "tipThanksText", 180, 1, 0, "Sent instead of Driver Thanks when tip >= threshold.", "Tip", { TOK_RIDER, TOK_PAID, TOK_TIP, TOK_PRICE, TOK_DEST, TOK_DRIVER } },
@@ -2887,7 +2887,7 @@ end)()
     [TOK_PAID] = "Total paid (e.g. 2g 40s).",
     [TOK_TIP] = "Tip above price (e.g. 40s).",
   }
-  local TIP_PRESETS = { 0, 10, 20, 50, 100 }
+  local TIP_PRESETS = { 5, 10, 20, 50, 100 }
   local PRESET_X = { 72, 130, 190, 250, 310 }
   local PRESET_W = { 52, 54, 54, 54, 62 }
   local TYPE_BY_ID = {}
@@ -2924,13 +2924,24 @@ end)()
     return OS.ClampTipPct(getDriverDb() and getDriverDb().tipThresholdPct)
   end
 
+  local function readSavedTipEnabled()
+    EnsureDB()
+    local val = getDriverDb() and getDriverDb().tipThanksEnabled
+    return not IsSecret(val) and val ~= false
+  end
+
+  local function readSavedInvEnabled()
+    EnsureDB()
+    local val = getDriverDb() and getDriverDb().inviteWhisperEnabled
+    return not IsSecret(val) and val == true
+  end
+
   local function parseTipPctInput(raw)
     if IsSecret(raw) then return nil end
     local text = Str(raw, ""):match("^%s*(.-)%s*$") or ""
-    if text:lower() == "off" then return 0 end
     local parsed = OS.OptNum(text)
     if parsed ~= nil then
-      return max(0, min(500, floor(parsed + 0.5)))
+      return max(5, min(500, floor(parsed + 0.5)))
     end
     return nil
   end
@@ -2956,9 +2967,8 @@ end)()
   local function setTipBoxValue(pct)
     if modal then
       suppressTip = true
-      modal.tipPctBox:SetText(pct == 0 and "OFF" or tostring(pct))
+      modal.tipPctBox:SetText(tostring(pct))
       suppressTip = nil
-      if modal.tipPctUnit then setShown(modal.tipPctUnit, pct > 0) end
     end
   end
 
@@ -3011,6 +3021,12 @@ end)()
     local activeSpec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
     local draftTip = modal._draftTipPct ~= nil and modal._draftTipPct or readSavedTipPct()
     local savedTip = readSavedTipPct()
+    local savedTipOn = readSavedTipEnabled()
+    local draftTipOn = savedTipOn
+    if modal._draftTipOn ~= nil then draftTipOn = modal._draftTipOn end
+    local savedInvOn = readSavedInvEnabled()
+    local draftInvOn = savedInvOn
+    if modal._draftInvOn ~= nil then draftInvOn = modal._draftInvOn end
     local draftAdChan = modal._draftAdChan or readSavedAdChan()
     local savedAdChan = readSavedAdChan()
 
@@ -3027,7 +3043,8 @@ end)()
       local normDraft = Sanitize(rawDraft, spec[4])
       if normDraft == "" and spec[5] == 1 then normDraft = getDefaultText(spec) end
       local isDirty = (normDraft ~= saved)
-        or (spec[1] == "tipThanks" and draftTip ~= savedTip)
+        or (spec[1] == "tipThanks" and (draftTip ~= savedTip or draftTipOn ~= savedTipOn))
+        or (spec[1] == "invite" and draftInvOn ~= savedInvOn)
         or (spec[1] == "ad" and draftAdChan ~= savedAdChan)
       local titleTxt = (isSel and "|cfffef08a" or "|cfff8fafc") .. idx .. ". " .. spec[2]
         .. (isDirty and " |cfffbbf24*|r" or "") .. "|r"
@@ -3036,10 +3053,14 @@ end)()
         btn.text:SetText(titleTxt)
       end
       local metaTxt
-      if spec[5] == 0 then
+      if spec[1] == "invite" then
+        metaTxt = draftInvOn
+          and (normDraft ~= "" and "|cff34d399ON|r" or "|cfffbbf24ON · empty|r")
+          or "|cff94a3b8OFF|r"
+      elseif spec[5] == 0 then
         metaTxt = normDraft ~= "" and "|cff34d399Optional · ON|r" or "|cff94a3b8Optional · Off|r"
       elseif spec[1] == "tipThanks" then
-        metaTxt = draftTip > 0 and ("|cfffbbf24Tip >= +" .. draftTip .. "%|r") or "|cff94a3b8OFF|r"
+        metaTxt = draftTipOn and ("|cfffbbf24Tip >= +" .. draftTip .. "%|r") or "|cff94a3b8OFF|r"
       elseif spec[1] == "ad" then
         metaTxt = draftAdChan == "general" and "|cfffbbf24/General|r" or "|cff94a3b8/Services|r"
       else
@@ -3051,12 +3072,21 @@ end)()
       end
     end
 
+    if modal.typeToggleBtn then
+      if activeSpec[1] == "invite" then
+        setToggleVisual(modal.typeToggleBtn, draftInvOn)
+        modal.typeToggleBtn._osTipTitle = "Invite Whisper"
+        modal.typeToggleBtn._osTipBody = "Toggle optional whisper sent on manual Invite click (save to apply)."
+      elseif activeSpec[1] == "tipThanks" then
+        modal.typeToggleBtn.text:SetText(draftTipOn and "ON" or "OFF")
+        ApplyButtonStyle(modal.typeToggleBtn, draftTipOn and "gold" or "subtle")
+        modal.typeToggleBtn._osTipTitle = "Tip Thanks"
+        modal.typeToggleBtn._osTipBody = "Enable or disable Tip Thanks (when OFF, always uses Driver Thanks)."
+      end
+    end
+
     for idx = 1, 5 do
-      local pct = TIP_PRESETS[idx]
-      local style = (pct == 0)
-        and (draftTip == 0 and "danger" or "subtle")
-        or (draftTip == pct and "gold" or "subtle")
-      ApplyButtonStyle(modal.tipPresetBtns[idx], style)
+      ApplyButtonStyle(modal.tipPresetBtns[idx], (draftTipOn and draftTip == TIP_PRESETS[idx]) and "gold" or "subtle")
     end
     if modal.adServicesBtn and modal.adGeneralBtn then
       ApplyButtonStyle(modal.adServicesBtn, draftAdChan ~= "general" and "primary" or "subtle")
@@ -3070,10 +3100,16 @@ end)()
       modal.charCount:SetText((byteLen > activeSpec[4] and "|cfffb7185" or "|cff94a3b8") .. byteLen .. " / " .. activeSpec[4] .. "|r")
     end
 
-    if activeSpec[1] == "tipThanks" and draftTip == 0 then
+    if activeSpec[1] == "tipThanks" and not draftTipOn then
       modal.previewSample:SetText("Tip Thanks is OFF")
       modal.previewText:SetText("|cff94a3b8(Disabled — Tip Thanks is OFF; uses Driver Thanks)|r")
-      modal.previewNote:SetText("Tip Thanks is OFF · Pick 10%-100% or +5% to enable")
+      modal.previewNote:SetText("Tip Thanks is OFF · Toggle ON in the top right to enable")
+      return
+    end
+    if activeSpec[1] == "invite" and not draftInvOn then
+      modal.previewSample:SetText("Invite Whisper is OFF")
+      modal.previewText:SetText("|cff94a3b8(Disabled — Invite Whisper is OFF)|r")
+      modal.previewNote:SetText("Invite Whisper is OFF · Toggle ON in the top right to enable")
       return
     end
 
@@ -3105,8 +3141,13 @@ end)()
     modal.previewSample:SetText(sampleHdr)
 
     if activeClean == "" and activeSpec[5] == 0 then
-      modal.previewText:SetText("|cff94a3b8(Disabled — blank text sends no message)|r")
-      modal.previewNote:SetText("0 · Optional message is OFF")
+      if activeSpec[1] == "invite" and draftInvOn then
+        modal.previewText:SetText("|cff94a3b8(ON — type a message to send on manual Invite)|r")
+        modal.previewNote:SetText("0 · Type text to whisper on manual Invite")
+      else
+        modal.previewText:SetText("|cff94a3b8(Disabled — blank text sends no message)|r")
+        modal.previewNote:SetText("0 · Optional message is OFF")
+      end
     else
       local vars = {
         rider = "TestRider",
@@ -3157,6 +3198,12 @@ end)()
     savedTipPct = tipPct
     focusedTipPct = tipPct
     setTipBoxValue(tipPct)
+    local tipOn = readSavedTipEnabled()
+    modal._draftTipOn = tipOn
+    modal._savedTipOn = tipOn
+    local invOn = readSavedInvEnabled()
+    modal._draftInvOn = invOn
+    modal._savedInvOn = invOn
     local adChan = readSavedAdChan()
     modal._draftAdChan = adChan
     modal._savedAdChan = adChan
@@ -3198,8 +3245,17 @@ end)()
     local isTip = (spec[1] == "tipThanks")
     local isAd = (spec[1] == "ad")
     local hasSubCard = isTip or isAd
+    local hasTopToggle = (spec[1] == "invite" or isTip)
     setShown(modal.tipCard, isTip)
     setShown(modal.adChannelCard, isAd)
+    setShown(modal.typeToggleBtn, hasTopToggle)
+    if hasTopToggle then
+      repoint(modal.charCount, "TOPLEFT", modal.editorCard, 250, -11)
+      anchor(modal.charCount, "TOPRIGHT", modal.editorCard, -72, -11)
+    else
+      repoint(modal.charCount, "TOPLEFT", modal.editorCard, 286, -11)
+      anchor(modal.charCount, "TOPRIGHT", modal.editorCard, -12, -11)
+    end
     if isTip then setTipBoxValue(modal._draftTipPct) end
     if previewIsTip ~= hasSubCard then
       previewIsTip = hasSubCard
@@ -3280,6 +3336,10 @@ end)()
     blurInputsSafely()
     modal._drafts = nil
     modal._draftTipPct = nil
+    modal._draftTipOn = nil
+    modal._savedTipOn = nil
+    modal._draftInvOn = nil
+    modal._savedInvOn = nil
     modal._draftAdChan = nil
     modal._savedAdChan = nil
     savedSnapshot = nil
@@ -3315,6 +3375,16 @@ end)()
       setTipBoxValue(savedTip)
     end
     savedTipPct = savedTip
+    local savedTipOn = readSavedTipEnabled()
+    if modal._draftTipOn == modal._savedTipOn then
+      modal._draftTipOn = savedTipOn
+    end
+    modal._savedTipOn = savedTipOn
+    local savedInvOn = readSavedInvEnabled()
+    if modal._draftInvOn == modal._savedInvOn then
+      modal._draftInvOn = savedInvOn
+    end
+    modal._savedInvOn = savedInvOn
     local savedAdChan = readSavedAdChan()
     if modal._draftAdChan == modal._savedAdChan then
       modal._draftAdChan = savedAdChan
@@ -3464,6 +3534,14 @@ end)()
     modal._draftTipPct = tipPct
     savedTipPct = tipPct
     focusedTipPct = tipPct
+    local tipOn = modal._draftTipOn ~= false
+    getDriverDb().tipThanksEnabled = tipOn
+    modal._draftTipOn = tipOn
+    modal._savedTipOn = tipOn
+    local invOn = modal._draftInvOn == true
+    getDriverDb().inviteWhisperEnabled = invOn
+    modal._draftInvOn = invOn
+    modal._savedInvOn = invOn
     local adChan = (modal._draftAdChan == "general") and "general" or "services"
     getDriverDb().adChannel = adChan
     modal._draftAdChan = adChan
@@ -3502,6 +3580,8 @@ end)()
       drafts[spec[1]] = getDefaultText(spec)
     end
     modal._draftTipPct = 20
+    modal._draftTipOn = true
+    modal._draftInvOn = false
     modal._draftAdChan = "services"
     focusedTipPct = 20
     maxFlash = nil
@@ -3563,15 +3643,13 @@ end)()
       makeBtn(tipCard, "+5%", 38, 20, onTipPlusClick, "default", "+5%", "Increase by 5%."),
       "TOPLEFT", tipCard, 288, -6
     )
-    makeClip(tipCard, "OFF-500%", "GameFontDisableSmall", 330, -10, nil, nil, -6)
+    makeClip(tipCard, "5-500%", "GameFontDisableSmall", 332, -10, nil, nil, -8)
     makeClip(tipCard, "Presets:", "GameFontDisableSmall", 10, -36, nil, nil, -326)
     modal.tipPresetBtns = {}
     for idx = 1, 5 do
       local pct = TIP_PRESETS[idx]
-      local label = pct == 0 and "OFF" or (pct .. "%")
-      local tipBody = pct == 0
-        and "Disable Tip Thanks (always use Driver Thanks)."
-        or ("Set tip threshold to " .. pct .. "%.")
+      local label = pct .. "%"
+      local tipBody = "Set tip threshold to " .. pct .. "%."
       modal.tipPresetBtns[idx] = anchor(
         makeBtn(tipCard, label, PRESET_W[idx], 20, function() setDraftTipPct(pct) end, "subtle", label, tipBody),
         "TOPLEFT", tipCard, PRESET_X[idx], -32
@@ -3659,9 +3737,22 @@ end)()
         modal.menuBtns[idx] = btn
       end
 
-      modal.editorTitle = makeClip(editorCard, "", "GameFontNormal", 12, -10, nil, nil, -138)
+      modal.editorTitle = makeClip(editorCard, "", "GameFontNormal", 12, -10, nil, nil, -172)
       modal.charCount = makeClip(editorCard, "", "GameFontDisableSmall", 286, -11, nil, nil, -12)
       modal.charCount:SetJustifyH("RIGHT")
+      modal.typeToggleBtn = anchor(
+        makeBtn(editorCard, "OFF", 54, 18, function()
+          if not modal._drafts then initDrafts() end
+          if modal._activeId == "invite" then
+            modal._draftInvOn = not (modal._draftInvOn == true)
+          elseif modal._activeId == "tipThanks" then
+            modal._draftTipOn = (modal._draftTipOn == false)
+          end
+          refreshEditorVisuals()
+        end, "subtle", "Toggle Message", "Enable or disable this message."),
+        "TOPRIGHT", editorCard, -12, -7
+      )
+      modal.typeToggleBtn:Hide()
       modal.editorWhen = makeClip(editorCard, "", "GameFontDisableSmall", 12, -26, nil, nil, -12)
 
       wireEditorBox(editorCard)

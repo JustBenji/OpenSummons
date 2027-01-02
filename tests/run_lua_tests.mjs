@@ -11344,7 +11344,8 @@ const suites = [
             "17v-1 split-modal widgets (editBox/chipBtns/tipCard/adChannelCard/previewCard/previewText/previewNote) must exist")
           assert(m.tipMinusBtn ~= nil and m.tipPctBox ~= nil and m.tipPlusBtn ~= nil and m.tipPresetBtns ~= nil,
             "17v-1 tip threshold controls must exist inside tipCard")
-          assert(m.tipPresetBtns[1].text:GetText() == "OFF", "17v-1 0% tip preset must read 'OFF'")
+          assert(m.typeToggleBtn ~= nil, "17v-1 top-right typeToggleBtn must exist")
+          assert(m.tipPresetBtns[1].text:GetText() == "5%", "17v-1 first tip preset must read '5%'")
           assert(m.adServicesBtn ~= nil and m.adGeneralBtn ~= nil, "17v-1 adChannelCard buttons must exist")
           assert(m.saveBtn:GetWidth() == 144 and m.resetMsgBtn:GetWidth() == 144 and m.resetBtn:GetWidth() == 144 and m.closeBtn:GetWidth() == 152,
             "17v-1 footer widths must be 144/144/144/152")
@@ -11391,14 +11392,17 @@ const suites = [
             local tid, expChips = allTypes[i][1], allTypes[i][2]
             m.SelectMessageType(tid)
             if tid == "tipThanks" then
-              assert(m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.previewCard:GetHeight() == 136,
-                "17v-1 tipThanks must show tipCard and shrink previewCard to 136")
+              assert(m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.typeToggleBtn:IsShown() and m.previewCard:GetHeight() == 136,
+                "17v-1 tipThanks must show tipCard, typeToggleBtn and shrink previewCard to 136")
+            elseif tid == "invite" then
+              assert(not m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.typeToggleBtn:IsShown() and m.previewCard:GetHeight() == 200,
+                "17v-1 invite must show typeToggleBtn, hide subcards and expand previewCard to 200")
             elseif tid == "ad" then
-              assert(m.adChannelCard:IsShown() and not m.tipCard:IsShown() and m.previewCard:GetHeight() == 136,
-                "17v-1 ad must show adChannelCard and shrink previewCard to 136")
+              assert(m.adChannelCard:IsShown() and not m.tipCard:IsShown() and not m.typeToggleBtn:IsShown() and m.previewCard:GetHeight() == 136,
+                "17v-1 ad must show adChannelCard, hide typeToggleBtn and shrink previewCard to 136")
             else
-              assert(not m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.previewCard:GetHeight() == 200,
-                "17v-1 " .. tid .. " must hide subcards and expand previewCard to 200")
+              assert(not m.tipCard:IsShown() and not m.adChannelCard:IsShown() and not m.typeToggleBtn:IsShown() and m.previewCard:GetHeight() == 200,
+                "17v-1 " .. tid .. " must hide subcards/typeToggleBtn and expand previewCard to 200")
             end
             local visChips = 0
             for ci = 1, #m.chipBtns do if m.chipBtns[ci]:IsShown() then visChips = visChips + 1 end end
@@ -11454,22 +11458,51 @@ const suites = [
           m.SelectMessageType("tipThanks")
           assert(m.editBox:GetText() == OS.DEFAULTS.driver.tipThanksText)
 
-          -- OFF (0%) tip preset disables Tip Thanks on both paid & free summons
+          -- Top-right ON/OFF toggle for Tip Thanks + 5..500% presets (default 20%)
+          assert(OS.ClampTipPct(0) == 5 and OS.DEFAULTS.driver.tipThanksEnabled == true and OS.DEFAULTS.driver.inviteWhisperEnabled == false)
+          assert(m.typeToggleBtn.text:GetText() == "ON" and m.tipPctBox:GetText() == "20")
           m.tipPresetBtns[1]._scripts["OnClick"](m.tipPresetBtns[1])
-          assert(m.tipPctBox:GetText() == "OFF" and m.tipPresetBtns[1]._osVariant == "danger",
-            "17v-2 OFF tip preset must show 'OFF' in box and use 'danger' variant")
+          assert(m.tipPctBox:GetText() == "5", "17v-2 first tip preset must set 5")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
+          assert(m.typeToggleBtn.text:GetText() == "OFF" and OS.db.driver.tipThanksEnabled == true,
+            "17v-2 Tip Thanks toggle must be transactional before Save")
           m.saveBtn._scripts["OnClick"](m.saveBtn)
-          assert(OS.db.driver.tipThresholdPct == 0, "17v-2 Save after OFF preset must store tipThresholdPct=0")
+          assert(OS.db.driver.tipThanksEnabled == false and OS.db.driver.tipThresholdPct == 5,
+            "17v-2 Save must persist tipThanksEnabled=false and tipThresholdPct=5")
           assert(OS.Driver.TipInfo({ price = 20000, paidAmount = 30000 }).isTip == false,
-            "17v-2 tipThresholdPct=0 (OFF) must disable Tip Thanks on paid summons")
+            "17v-2 tipThanksEnabled=false must disable Tip Thanks on paid summons")
           assert(OS.Driver.TipInfo({ price = 0, paidAmount = 5000 }).isTip == false,
-            "17v-2 tipThresholdPct=0 (OFF) must disable Tip Thanks on free summons")
-          assert(OS.Driver.TipInfo({ price = 20000, paidAmount = 30000 }, 20).isTip == true and
-            OS.Driver.TipInfo({ price = 0, paidAmount = 5000 }, 20).isTip == true,
-            "17v-2 tipThresholdPct=20 must still detect tips on paid and free summons")
+            "17v-2 tipThanksEnabled=false must disable Tip Thanks on free summons")
+          assert(OS.Driver.TipInfo({ price = 20000, paidAmount = 21000 }, 5).isTip == true,
+            "17v-2 explicit 5% threshold must trigger on +5% tip")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
           m.tipPresetBtns[3]._scripts["OnClick"](m.tipPresetBtns[3])
           m.saveBtn._scripts["OnClick"](m.saveBtn)
-          assert(OS.db.driver.tipThresholdPct == 20 and m.tipPctBox:GetText() == "20")
+          assert(OS.db.driver.tipThanksEnabled == true and OS.db.driver.tipThresholdPct == 20 and m.tipPctBox:GetText() == "20")
+
+          -- Top-right ON/OFF toggle for Invite Whisper (transactional, preserves text)
+          m.SelectMessageType("invite")
+          assert(m.typeToggleBtn.text:GetText() == "OFF")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
+          assert(m.typeToggleBtn.text:GetText() == "ON" and OS.db.driver.inviteWhisperEnabled == false,
+            "17v-2 Invite Whisper toggle must be transactional before Save")
+          m.closeBtn._scripts["OnClick"](m.closeBtn)
+          assert(OS.db.driver.inviteWhisperEnabled == false, "17v-2 Close must discard unsaved inviteWhisperEnabled")
+          UI.ToggleMessagesModal()
+          m.SelectMessageType("invite")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.inviteWhisperEnabled == true, "17v-2 Save must persist inviteWhisperEnabled=true")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
+          assert(m.typeToggleBtn.text:GetText() == "OFF" and OS.db.driver.inviteWhisperEnabled == true,
+            "17v-2 Invite Whisper toggle ON->OFF must be transactional before Save")
+          m.typeToggleBtn._scripts["OnClick"](m.typeToggleBtn)
+          assert(m.typeToggleBtn.text:GetText() == "ON")
+          m.resetBtn._scripts["OnClick"](m.resetBtn)
+          assert(OS.db.driver.inviteWhisperEnabled == true, "17v-2 Reset All must be transactional")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.inviteWhisperEnabled == false and OS.db.driver.tipThanksEnabled == true,
+            "17v-2 Save after Reset All must restore inviteWhisperEnabled=false and tipThanksEnabled=true")
 
           -- adChannel toggle in 1. Post Ad is transactional until Save and resets on Reset All
           m.SelectMessageType("ad")
@@ -11688,10 +11721,18 @@ const suites = [
           OS.db.driver.autoInvite = false
           OS.Driver.Open("Orgrimmar", 25000, 3, "InvMsg")
 
-          -- Hardware click sends optional inviteText once & sets _invWhisSent dedupe
+          -- Hardware click sends optional inviteText once & sets _invWhisSent dedupe when enabled
           OS.db.driver.inviteText = "Inviting {rider} to {dest} ({price})!"
+          OS.db.driver.inviteWhisperEnabled = false
+          OS.Emit("RIDE_REQUEST", { id = "OffId1", rider = "OffRider", rawRider = "OffRider", adapterId = "native", dest = "Orgrimmar", price = 25000 })
+          MockState.sentChat = {}
+          assert(OS.Driver.OnInviteClicked("OffId1") == true and #MockState.sentChat == 0,
+            "17v-4 inviteWhisperEnabled=false must stay silent even when inviteText is set")
+          OS.Driver.Decline("OffId1", "busy")
+          OS.db.driver.inviteWhisperEnabled = true
           OS.Emit("RIDE_REQUEST", { id = "HwId01", rider = "HwRider", rawRider = "HwRider", adapterId = "native", dest = "Orgrimmar", price = 25000 })
-          local e1 = OS.Driver.queue[1]
+          local e1 = OS.Driver.queue[#OS.Driver.queue]
+          assert(e1 and e1.id == "HwId01")
           MockState.sentChat = {}
           assert(OS.Driver.OnInviteClicked("HwId01") == true)
           assert(e1._invWhisSent == true and #MockState.sentChat == 1 and

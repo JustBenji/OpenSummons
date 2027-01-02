@@ -2059,7 +2059,9 @@ OS.DEFAULTS = {
     whisperBack = false,
     whisperBackText = "{dest} summon ({price}) - whisper \"{kw}\" for an invite!",
     inviteText = "",
+    inviteWhisperEnabled = false,
     thanksText = "Thanks for riding with OpenSummons! Safe travels.",
+    tipThanksEnabled = true,
     tipThresholdPct = 20,
     tipThanksText = "Thanks for the {tip} tip, {rider}! Safe travels.",
     autoKickAfterThanks = true,
@@ -2128,7 +2130,7 @@ end
 function OS.ClampTipPct(val)
   local n = optNum(val)
   if n == nil then return 20 end
-  return max(0, min(500, floor(n + 0.5)))
+  return max(5, min(500, floor(n + 0.5)))
 end
 
 local validateDriverSettings
@@ -2253,6 +2255,8 @@ local DRIVER_VALIDATED_KEYS = {
 
 local function isDriverConfigValid(drv, rider)
   if not (notSecret(drv.dest) and isString(drv.dest)) then return end
+  if not (notSecret(drv.inviteWhisperEnabled) and type(drv.inviteWhisperEnabled) == "boolean") then return end
+  if not (notSecret(drv.tipThanksEnabled) and type(drv.tipThanksEnabled) == "boolean") then return end
   for idx = 0, 15 do
     local val
     if idx == 0 then
@@ -2261,8 +2265,9 @@ local function isDriverConfigValid(drv, rider)
       val = drv[DRIVER_VALIDATED_KEYS[idx]]
     end
     if idx > 12 then
+      local lo = idx == 13 and 5 or 0
       local hi = idx == 13 and 500 or 2147483647
-      if not (notSecret(val) and isNum(val) and val >= 0 and val <= hi and floor(val) == val) then
+      if not (notSecret(val) and isNum(val) and val >= lo and val <= hi and floor(val) == val) then
         return
       end
     elseif idx > 8 then
@@ -3067,6 +3072,16 @@ end)()
       if drv.whisperKeyword ~= nil then
         drv.whisperKeyword = cleanTpl(drv.whisperKeyword, 20, "")
       end
+      if drv.tipThanksEnabled == nil then
+        if notSecret(drv.tipThresholdPct) and drv.tipThresholdPct == 0 then
+          drv.tipThanksEnabled = false
+          drv.tipThresholdPct = 20
+        else
+          drv.tipThanksEnabled = true
+        end
+      else
+        drv.tipThanksEnabled = not notSecret(drv.tipThanksEnabled) or drv.tipThanksEnabled ~= false
+      end
       drv.tipThresholdPct = OS.ClampTipPct(drv.tipThresholdPct)
       for idx = 1, 4 do
         local key = DRIVER_VALIDATED_KEYS[idx]
@@ -3074,6 +3089,11 @@ end)()
       end
       if drv.inviteText ~= nil then
         drv.inviteText = cleanTpl(drv.inviteText, 180, "")
+      end
+      if drv.inviteWhisperEnabled == nil then
+        drv.inviteWhisperEnabled = (drv.inviteText ~= nil and drv.inviteText ~= "")
+      else
+        drv.inviteWhisperEnabled = notSecret(drv.inviteWhisperEnabled) and drv.inviteWhisperEnabled == true
       end
       if drv.partyText ~= nil then
         drv.partyText = cleanTpl(drv.partyText, 160, "")

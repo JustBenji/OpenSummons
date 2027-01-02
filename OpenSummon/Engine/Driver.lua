@@ -144,8 +144,11 @@ function Driver.TipInfo(entry, thresholdPct)
     rec.paidAmount ~= nil and math.min(2147483647, clampFloor(rec.paidAmount, 0))
     or (isStrictTrue(rec.paid) and agreed or 0)
   ) or 0
+  local cfg = driverCfg()
+  local enabled = true
   if thresholdPct == nil then
-    thresholdPct = driverCfg().tipThresholdPct
+    enabled = not OS.IsSecret(cfg.tipThanksEnabled) and cfg.tipThanksEnabled ~= false
+    thresholdPct = cfg.tipThresholdPct
   end
   thresholdPct = OS.ClampTipPct(thresholdPct)
   local tip = math.max(0, paid - agreed)
@@ -155,7 +158,7 @@ function Driver.TipInfo(entry, thresholdPct)
     paid = paid,
     pct = thresholdPct,
     tip = tip,
-    isTip = thresholdPct > 0 and tip > 0 and (agreed == 0 or tip * 100 >= agreed * thresholdPct),
+    isTip = enabled and tip > 0 and (agreed == 0 or tip * 100 >= agreed * thresholdPct),
   }
 end
 
@@ -2278,8 +2281,10 @@ end
     sendUnionAcceptOnce(entry, target)
     sendEntryStage(entry, "invited")
     -- Optional invite whisper runs strictly on user click outside combat/restrictions.
-    if not isAuto and not OS.InCombat() and not OS.IsRestricted() and not entry._invWhisSent then
-      local tpl = driverCfg().inviteText
+    local cfg = driverCfg()
+    local invOn = not OS.IsSecret(cfg.inviteWhisperEnabled) and cfg.inviteWhisperEnabled == true
+    if not isAuto and invOn and not OS.InCombat() and not OS.IsRestricted() and not entry._invWhisSent then
+      local tpl = cfg.inviteText
       tpl = (not OS.IsSecret(tpl) and isString(tpl)) and OS.Sanitize(tpl, 180) or ""
       if tpl ~= "" then
         local msg = OS.FormatTemplate(tpl, {
