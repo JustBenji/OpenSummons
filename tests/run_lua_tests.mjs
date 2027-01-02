@@ -18976,6 +18976,485 @@ const suites = [
         `, "17y-5l SmarterFilter: export, Emi/Stonard zone+name+AND tokens, aliases stv/brm/sm, note, mapID fallback, Ride filterBox+hint & GetDrivers exactness");
       });
 
+      // 17z. Issue #34: Driver "Thanks when left" (5s early-leave HUD hold, PostClick/OnThanksClicked, countdown/expiry, Tip Thanks, Split HUD & bg-free MageSS, Drawer Thank/Dismiss & combat/restricted safety)
+      runSub("17z", () => {
+        // 17z-1 (Cases a, b, c, d, f): Live + Test Mode early-leave 5s HUD hold, PostClick, countdown 5s->1s->expire, Tip Thanks, Drawer ThankCompleted/DismissCompleted & combat/restricted guards
+        const Lz1 = createLuaState(`
+          MockState.playerName = "EarlyHost"
+          MockState.playerClass = "WARLOCK"
+          MockState.playerLevel = 60
+          MockState.faction = "Horde"
+          MockState.realm = "EU-PvE"
+          MockState.resting = true
+          MockState.shards = 10
+          MockState.visibleUnits = {}
+          function UnitIsVisible(u) return MockState.visibleUnits[u] == true end
+        `);
+        runLua(Lz1, `
+          local OS = OpenSummon
+          local UI = OS.MainWindow
+          local D = OS.Driver
+          OS.FireWowEvent("ADDON_LOADED", "OpenSummon")
+          OS.FireWowEvent("PLAYER_LOGIN")
+          UI.Create()
+          D.SetHudLayout("allinone")
+          D.SetAutoInvite(false)
+          OS.db.driver.autoKickAfterThanks = true
+          OS.db.driver.tipThanksEnabled = true
+          OS.db.driver.tipThresholdPct = 10
+          assert(D.Open("Orgrimmar", 20000, 3) == "open")
+          UI.SyncCastButton()
+
+          local castBtn = MockState.frames["OpenSummonCastButton"]
+          local qd = UI.miniHud and UI.miniHud.queueDrawer
+          assert(castBtn ~= nil and qd ~= nil, "17z castBtn and queueDrawer must exist")
+
+          local driverChangedCount = 0
+          OS.On("DRIVER_CHANGED", function() driverChangedCount = driverChangedCount + 1 end)
+
+          -- Helper to find completed drawer row for a rider
+          local function findDrawerRow(name)
+            for i = 1, #qd.rows do
+              local row = qd.rows[i]
+              if row:IsShown() and row.text and tostring(row.text:GetText() or ""):find(name, 1, true) then
+                return row
+              end
+            end
+            return nil
+          end
+
+          -- (a) Paid rider leaves group early -> big HUD stays mode="thanks", "Thank <Rider> & Finish", "(5s)", /stopmacro [combat] + /w + NO /uninvite, holds priority over queued next rider
+          MockState.sentChat = {}
+          OS.Emit("RIDE_REQUEST", { id = "Ep1", rider = "EarlyPaid", rawRider = "EarlyPaid", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Ep1", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "EarlyPaid", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("Ep1") == true and D.queue[1].stage == "paid")
+
+          -- Queued next rider waiting behind EarlyPaid
+          OS.Emit("RIDE_REQUEST", { id = "Next1", rider = "NextRider", rawRider = "NextRider", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(#D.queue == 2 and D.queue[2].id == "Next1" and D.queue[2].stage == "queued")
+
+          -- EarlyPaid leaves party before driver clicks Thank
+          local tLeaveA = MockState.time
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+
+          assert(#D.queue == 1 and D.queue[1].id == "Next1", "17z-a EarlyPaid must leave queue while NextRider remains queued")
+          assert(D.lastCompleted ~= nil and D.lastCompleted.id == "Ep1" and D.lastCompleted.thanked ~= true and D.lastCompleted.thanksUntil == tLeaveA + 5,
+            "17z-a early leave must record lastCompleted with thanksUntil = now + 5")
+          assert(D.HasPendingEarlyThanks() == true, "17z-a HasPendingEarlyThanks must be true")
+          assert(#MockState.sentChat == 0, "17z-a early leave must NEVER auto-whisper without hardware click")
+
+          local pA = D.NextButtonPlan(UI.BuildSummonMacro)
+          assert(pA.mode == "thanks" and pA.reqId == "Ep1",
+            "17z-a big HUD plan must stay mode='thanks' for Ep1 over queued NextRider, got mode=" .. tostring(pA.mode) .. " reqId=" .. tostring(pA.reqId))
+          assert(pA.title == "Thank EarlyPaid & Finish",
+            "17z-a title must stay 'Thank EarlyPaid & Finish', got " .. tostring(pA.title))
+          assert(pA.sub:find("(5s)", 1, true) ~= nil and pA.sub:find("Left group", 1, true) ~= nil,
+            "17z-a subtitle must contain 'Left group' and '(5s)', got " .. tostring(pA.sub))
+          assert(pA.macro:find("/stopmacro [combat]\\n", 1, true) == 1 and pA.macro:find("/w EarlyPaid ", 1, true) ~= nil,
+            "17z-a macro must start with /stopmacro [combat] and contain /w EarlyPaid, got " .. tostring(pA.macro))
+          assert(pA.macro:find("/uninvite", 1, true) == nil and #pA.macro <= 255,
+            "17z-a early-leave macro must NOT include /uninvite and stay <=255 B, got " .. tostring(pA.macro))
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "Ep1" and castBtn.text:GetText() == "Thank EarlyPaid & Finish",
+            "17z-a castBtn must display Ep1 Thank & Finish")
+          assert(castBtn.sub:GetText():find("(5s)", 1, true) ~= nil and castBtn:GetAttribute("macrotext") == pA.macro,
+            "17z-a castBtn subtitle and macrotext must match early-leave plan")
+
+          -- (b) Clicking big HUD button (PostClick -> OnThanksClicked) marks thanked=true, clears thanksUntil, emits DRIVER_CHANGED, advances immediately, drawer shows Thanked, 0 duplicate whisper in live mode
+          MockState.sentChat = {}
+          -- down==true must be ignored
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", true)
+          assert(D.lastCompleted.thanked ~= true and D.lastCompleted.thanksUntil == tLeaveA + 5,
+            "17z-b PostClick down==true must not consume early-leave thanks")
+
+          local changedBefore = driverChangedCount
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          assert(D.lastCompleted.thanked == true and D.lastCompleted.thanksUntil == nil,
+            "17z-b PostClick must set rec.thanked=true and clear rec.thanksUntil")
+          assert(D.HasPendingEarlyThanks() == false, "17z-b HasPendingEarlyThanks must be false after click")
+          assert(driverChangedCount > changedBefore, "17z-b OnThanksClicked must emit DRIVER_CHANGED")
+          assert(#MockState.sentChat == 0, "17z-b live-mode PostClick must send 0 duplicate whispers (secure macro already ran /w)")
+          assert(castBtn.actionMode == "invite" and castBtn.boundReqId == "Next1",
+            "17z-b clicking big HUD button must immediately advance to queued NextRider, got mode=" .. tostring(castBtn.actionMode) .. " id=" .. tostring(castBtn.boundReqId))
+
+          local rowA = findDrawerRow("EarlyPaid")
+          assert(rowA ~= nil and rowA.btn1:IsShown() and rowA.btn1.text:GetText() == "Thanked" and not rowA.btn1:IsEnabled(),
+            "17z-b drawer row must show disabled 'Thanked' after big HUD click")
+
+          -- Declining NextRider advances big HUD button cleanly to idle
+          D.Decline("Next1", "busy")
+          assert(castBtn.actionMode == "idle", "17z-b declining NextRider must advance big HUD button to idle")
+
+          -- (b2) Test Mode PostClick prints simulated thank-you whisper once and sends 0 live chat
+          OS.TestMode.SetEnabled(true)
+          assert(D.Open("Orgrimmar", 20000, 3) == "open")
+          OS.Emit("RIDE_REQUEST", { id = "TmEp1", rider = "TestEarly", rawRider = "TestEarly", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("TmEp1", true) == true)
+          -- Clear _testMode flag on entry only to trigger reconcileMissingRider via roster leave while OS.IsTestMode() stays true
+          D.queue[1]._testMode = false
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "TestEarly", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("TmEp1") == true)
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "TmEp1" and castBtn:GetAttribute("macrotext") == "",
+            "17z-b Test Mode early-leave castBtn must have empty macrotext")
+          MockState.prints, MockState.sentChat = {}, {}
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          assert(D.lastCompleted.thanked == true and D.lastCompleted.thanksUntil == nil and #MockState.sentChat == 0,
+            "17z-b Test Mode PostClick must mark thanked, clear thanksUntil, and send 0 live chat")
+          local simFound = false
+          for i = 1, #MockState.prints do
+            if tostring(MockState.prints[i]):find("[Test Mode] Simulated thank-you whisper to TestEarly:", 1, true) then
+              simFound = true
+            end
+          end
+          assert(simFound, "17z-b Test Mode PostClick must print simulated thank-you whisper")
+          -- Repeat call must not print a duplicate simulated whisper
+          local printsAfterFirst = #MockState.prints
+          assert(D.OnThanksClicked("TmEp1") == true and #MockState.prints == printsAfterFirst,
+            "17z-b repeat OnThanksClicked on already-thanked early rec must not double-print")
+          OS.TestMode.SetEnabled(false)
+
+          -- Re-open in live mode for (c), (d), (f)
+          assert(D.Open("Orgrimmar", 20000, 3) == "open")
+          D.SetAutoInvite(false)
+          UI.SyncCastButton()
+
+          -- (c) Unclicked early-leave counts down 5s -> 1s and expires at >= 5s via OS.RunTickers(), auto-advancing big button while drawer retains 30s backup Thank
+          OS.Emit("RIDE_REQUEST", { id = "Cnt1", rider = "CountRider", rawRider = "CountRider", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Cnt1", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "CountRider", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("Cnt1") == true)
+          OS.Emit("RIDE_REQUEST", { id = "Wait1", rider = "WaitRider", rawRider = "WaitRider", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(castBtn.sub:GetText():find("(5s)", 1, true) ~= nil, "17z-c initial countdown must show (5s)")
+
+          for step = 4, 1, -1 do
+            MockState.time = MockState.time + 1
+            OS.RunTickers()
+            local expect = "(" .. step .. "s)"
+            assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "Cnt1" and castBtn.sub:GetText():find(expect, 1, true) ~= nil,
+              "17z-c ticker countdown expected " .. expect .. ", got mode=" .. tostring(castBtn.actionMode) .. " sub=" .. tostring(castBtn.sub:GetText()))
+          end
+
+          -- Advance to >= 5s -> thanksUntil expires, big HUD advances to WaitRider, drawer retains backup Thank button!
+          MockState.time = MockState.time + 1
+          OS.RunTickers()
+          assert(D.lastCompleted ~= nil and D.lastCompleted.id == "Cnt1" and D.lastCompleted.thanksUntil == nil and D.lastCompleted.thanked ~= true,
+            "17z-c at >=5s thanksUntil must clear while keeping unthanked lastCompleted for 30s backup")
+          assert(D.HasPendingEarlyThanks() == false, "17z-c HasPendingEarlyThanks must be false after 5s expiry")
+          assert(castBtn.actionMode == "invite" and castBtn.boundReqId == "Wait1",
+            "17z-c after 5s expiry big HUD must auto-advance to WaitRider, got mode=" .. tostring(castBtn.actionMode) .. " id=" .. tostring(castBtn.boundReqId))
+
+          local rowC = findDrawerRow("CountRider")
+          assert(rowC ~= nil and rowC.btn1:IsShown() and rowC.btn1.text:GetText() == "Thank" and rowC.btn1:IsEnabled(),
+            "17z-c drawer row must retain enabled 30s backup Thank button after 5s HUD expiry")
+
+          -- Declining WaitRider leaves big HUD idle while drawer backup Thank stays until 30s
+          D.Decline("Wait1", "busy")
+          assert(castBtn.actionMode == "idle", "17z-c with no queued rider big HUD must advance to idle")
+          MockState.time = MockState.time + 20
+          OS.RunTickers()
+          assert(D.lastCompleted ~= nil and D.lastCompleted.id == "Cnt1", "17z-c backup lastCompleted must persist at +25s")
+          MockState.time = MockState.time + 6
+          OS.RunTickers()
+          assert(D.lastCompleted == nil, "17z-c backup lastCompleted must auto-clear after 30s")
+
+          -- (d) Tipped rider leaves early -> big button stays "Thank Tip: ..." (isTip=true, gold accent) with (5s) subtitle; clicking marks thanked cleanly
+          OS.Emit("RIDE_REQUEST", { id = "Tip1", rider = "Tipper", rawRider = "Tipper", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Tip1", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "Tipper", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          D.queue[1].paidAmount = 30000
+          assert(D.MarkPaid("Tip1") == true)
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+
+          local pTip = D.NextButtonPlan(UI.BuildSummonMacro)
+          assert(pTip.mode == "thanks" and pTip.isTip == true and pTip.reqId == "Tip1",
+            "17z-d tipped early-leave plan must be mode='thanks', isTip=true")
+          assert(pTip.title == "Thank Tip: Tipper (+1g)",
+            "17z-d tipped early-leave title must be 'Thank Tip: Tipper (+1g)', got " .. tostring(pTip.title))
+          assert(pTip.sub:find("Tip +1g", 1, true) ~= nil and pTip.sub:find("Left group", 1, true) ~= nil and pTip.sub:find("(5s)", 1, true) ~= nil,
+            "17z-d tipped early-leave subtitle must include Tip +1g, Left group and (5s), got " .. tostring(pTip.sub))
+          assert(pTip.macro:find("/stopmacro [combat]\\n", 1, true) == 1 and pTip.macro:find("/w Tipper ", 1, true) ~= nil and pTip.macro:find("/uninvite", 1, true) == nil,
+            "17z-d tipped early-leave macro must have /stopmacro [combat] + /w and NO /uninvite")
+          assert(castBtn._osAccent == "gold" and castBtn.text:GetText() == "Thank Tip: Tipper (+1g)",
+            "17z-d castBtn must use gold accent and Thank Tip title, got accent=" .. tostring(castBtn._osAccent))
+
+          MockState.sentChat = {}
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          assert(D.lastCompleted.thanked == true and D.lastCompleted.thanksUntil == nil and #MockState.sentChat == 0 and castBtn.actionMode == "idle",
+            "17z-d clicking Tipped early-leave big HUD button must mark thanked cleanly and advance to idle")
+          local rowTip = findDrawerRow("Tipper")
+          assert(rowTip ~= nil and rowTip.btn1.text:GetText() == "Thanked", "17z-d drawer row must show Thanked for Tipper")
+          D.DismissCompleted()
+
+          -- (f) Clicking drawer ThankCompleted or DismissCompleted during 5s window releases big button immediately; combat & restricted block click safely
+          -- f1: Drawer ThankCompleted during 5s window
+          OS.Emit("RIDE_REQUEST", { id = "Drw1", rider = "DrawerThank", rawRider = "DrawerThank", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Drw1", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "DrawerThank", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("Drw1") == true)
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "Drw1")
+
+          local rowF1 = findDrawerRow("DrawerThank")
+          assert(rowF1 ~= nil and rowF1.btn1.text:GetText() == "Thank" and rowF1.btn1:IsEnabled())
+          MockState.sentChat = {}
+          rowF1.btn1._scripts["OnClick"](rowF1.btn1)
+          assert(#MockState.sentChat == 1 and MockState.sentChat[1].chatType == "WHISPER",
+            "17z-f1 drawer ThankCompleted must send whisper")
+          assert(D.lastCompleted.thanked == true and D.lastCompleted.thanksUntil == nil and D.HasPendingEarlyThanks() == false,
+            "17z-f1 drawer ThankCompleted must mark thanked and clear thanksUntil")
+          assert(castBtn.actionMode == "idle",
+            "17z-f1 drawer ThankCompleted must immediately release big HUD button to idle, got " .. tostring(castBtn.actionMode))
+
+          -- f2: Drawer DismissCompleted during 5s window
+          OS.Emit("RIDE_REQUEST", { id = "Drw2", rider = "DrawerDism", rawRider = "DrawerDism", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Drw2", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "DrawerDism", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("Drw2") == true)
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "Drw2")
+
+          local rowF2 = findDrawerRow("DrawerDism")
+          assert(rowF2 ~= nil and rowF2.btn2.text:GetText() == "Dismiss")
+          rowF2.btn2._scripts["OnClick"](rowF2.btn2)
+          assert(D.lastCompleted == nil and D.HasPendingEarlyThanks() == false and castBtn.actionMode == "idle",
+            "17z-f2 drawer DismissCompleted must immediately clear slot and release big HUD button")
+
+          -- f3: Combat and restricted mode block click safely
+          OS.Emit("RIDE_REQUEST", { id = "Cbt1", rider = "CombatSafe", rawRider = "CombatSafe", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+          assert(D.AcceptById("Cbt1", true) == true)
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "CombatSafe", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          assert(D.MarkPaid("Cbt1") == true)
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "Cbt1" and D.lastCompleted.thanksUntil ~= nil)
+
+          MockState.combat = true
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          local okCbt, errCbt = D.OnThanksClicked("Cbt1")
+          assert(okCbt == false and errCbt == "restricted" and D.lastCompleted.thanked ~= true and D.lastCompleted.thanksUntil ~= nil,
+            "17z-f3 combat must block both PostClick and OnThanksClicked safely")
+          -- Ticker during combat must not crash
+          OS.RunTickers()
+
+          MockState.combat = false
+          MockState.restricted[1] = true
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          local okRes, errRes = D.OnThanksClicked("Cbt1")
+          assert(okRes == false and errRes == "restricted" and D.lastCompleted.thanked ~= true and D.lastCompleted.thanksUntil ~= nil,
+            "17z-f3 restricted mode must block both PostClick and OnThanksClicked safely")
+
+          MockState.restricted = {}
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          assert(D.lastCompleted.thanked == true and D.lastCompleted.thanksUntil == nil and castBtn.actionMode == "idle",
+            "17z-f3 exiting combat/restricted must allow PostClick to complete cleanly")
+          D.Close()
+        `, "17z-1 Issue #34 cases a, b, c, d, f (early-leave 5s HUD hold, PostClick live+test, countdown/expiry, Tip Thanks, Drawer Thank/Dismiss & combat/restricted safety)");
+
+        // 17z-2 (Case e): Split HUD independent sum/mss early-leave 5s holds & lane button visibility retention + silent bg-free MageSS in All-in-One
+        const Lz2 = createLuaState(`
+          MockState.playerName = "SplitEarly"
+          MockState.playerClass = "WARLOCK"
+          MockState.playerLevel = 60
+          MockState.faction = "Horde"
+          MockState.realm = "EU-PvE"
+          MockState.resting = true
+          MockState.shards = 15
+          MockState.visibleUnits = {}
+          function UnitIsVisible(u) return MockState.visibleUnits[u] == true end
+        `);
+        runLua(Lz2, `
+          local OS = OpenSummon
+          local UI = OS.MainWindow
+          local D = OS.Driver
+          OS.FireWowEvent("ADDON_LOADED", "OpenSummon")
+          OS.FireWowEvent("PLAYER_LOGIN")
+          UI.Create()
+          D.SetHudLayout("split")
+          D.SetWarlockEnabled(true)
+          D.SetMageScrollEnabled(true)
+          D.SetMageScrollPrice(10000)
+          D.SetAutoInvite(false)
+          assert(D.Open("Orgrimmar", 20000, 3) == "open")
+          UI.SyncCastButton()
+
+          local castBtn = MockState.frames["OpenSummonCastButton"]
+          local mageCastBtn = MockState.frames["OpenSummonMageCastButton"]
+          assert(castBtn ~= nil and mageCastBtn ~= nil and castBtn:IsShown() and mageCastBtn:IsShown(),
+            "17z-e Split HUD must create and show both castBtn and mageCastBtn")
+
+          -- Put 1 paid SUM rider and 1 paid MSS rider in party
+          MockState.inGroup = true
+          MockState.groupMembers = {
+            { unit = "party1", name = "SumEarly", connected = true },
+            { unit = "party2", name = "MssEarly", connected = true },
+          }
+          D.queue = {
+            { id = "SpSum1", rider = "SumEarly", rawRider = "SumEarly", key = OS.Key("SumEarly"), adapterId = "native", dest = "Orgrimmar", price = 20000, status = "accepted", stage = "paid", paid = true, _wasInGroup = true },
+            { id = "SpMss1", rider = "MssEarly", rawRider = "MssEarly", key = OS.Key("MssEarly"), adapterId = "native", dest = "Orgrimmar", price = 10000, isMageScroll = true, status = "accepted", stage = "paid", paid = true, _wasInGroup = true },
+          }
+          D.ScanRoster()
+          UI.SyncCastButton()
+
+          -- SumEarly leaves at t0; MssEarly remains in party
+          local t0 = MockState.time
+          MockState.groupMembers = { { unit = "party2", name = "MssEarly", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+
+          local pSum0 = D.NextButtonPlan(UI.BuildSummonMacro, nil, "sum")
+          local pMss0 = D.NextButtonPlan(UI.BuildSummonMacro, nil, "mss")
+          assert(pSum0.mode == "thanks" and pSum0.reqId == "SpSum1" and pSum0.sub:find("(5s)", 1, true) ~= nil,
+            "17z-e sum lane must hold SpSum1 early-leave (5s)")
+          assert(pMss0.mode == "thanks" and pMss0.reqId == "SpMss1" and pMss0.sub:find("Left group", 1, true) == nil,
+            "17z-e mss lane must stay on in-party paid MssEarly independently")
+
+          -- Advance +2s, then MssEarly leaves at t0+2 (independent 5s timers!)
+          MockState.time = t0 + 2
+          OS.RunTickers()
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+
+          local pSum2 = D.NextButtonPlan(UI.BuildSummonMacro, nil, "sum")
+          local pMss2 = D.NextButtonPlan(UI.BuildSummonMacro, nil, "mss")
+          assert(pSum2.mode == "thanks" and pSum2.reqId == "SpSum1" and pSum2.sub:find("(3s)", 1, true) ~= nil,
+            "17z-e sum lane must count down independently to (3s), got " .. tostring(pSum2.sub))
+          assert(pMss2.mode == "thanks" and pMss2.reqId == "SpMss1" and pMss2.sub:find("(5s)", 1, true) ~= nil,
+            "17z-e mss lane must start its own (5s) hold independently, got " .. tostring(pMss2.sub))
+
+          -- Lane visibility retention: disabling mageScrollEnabled while mss early-leave hold is active keeps mageCastBtn shown!
+          OS.db.driver.mageScrollEnabled = false
+          UI.SyncCastButton()
+          assert(mageCastBtn:IsShown() == true and mageCastBtn.boundReqId == "SpMss1",
+            "17z-e Split HUD must keep OpenSummonMageCastButton shown during active mss early-leave 5s hold")
+
+          -- Clicking sum castBtn releases ONLY sum lane; mss lane remains active and shown
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          assert(D.lastCompletedSum.thanked == true and D.lastCompletedSum.thanksUntil == nil,
+            "17z-e clicking sum castBtn must clear sum hold only")
+          assert(castBtn.actionMode == "idle" and mageCastBtn:IsShown() == true and mageCastBtn.actionMode == "thanks" and mageCastBtn.boundReqId == "SpMss1",
+            "17z-e mss lane must remain shown & active after sum lane is clicked")
+
+          -- Expiring mss early-leave hold (>= t0+7) hides mageCastBtn when msOn==false & #queue==0
+          MockState.time = t0 + 7.1
+          OS.RunTickers()
+          UI.SyncCastButton()
+          assert(D.lastCompletedMss ~= nil and D.lastCompletedMss.thanksUntil == nil and not mageCastBtn:IsShown(),
+            "17z-e expiring mss hold with msOn=false must hide mageCastBtn while keeping 30s lastCompletedMss")
+
+          -- Reverse visibility retention: disabling warlockEnabled (with msOn=true) keeps castBtn shown during active sum hold
+          OS.db.driver.mageScrollEnabled = true
+          OS.db.driver.warlockEnabled = true
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "SumHold2", connected = true } }
+          D.queue = {
+            { id = "SpSum2", rider = "SumHold2", rawRider = "SumHold2", key = OS.Key("SumHold2"), adapterId = "native", dest = "Orgrimmar", price = 20000, status = "accepted", stage = "paid", paid = true, _wasInGroup = true },
+          }
+          D.ScanRoster()
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          OS.db.driver.warlockEnabled = false
+          UI.SyncCastButton()
+          assert(castBtn:IsShown() == true and castBtn.actionMode == "thanks" and castBtn.boundReqId == "SpSum2",
+            "17z-e Split HUD must keep OpenSummonCastButton shown during active sum early-leave 5s hold even with wlOn=false")
+          castBtn._scripts["PostClick"](castBtn, "LeftButton", false)
+          UI.SyncCastButton()
+          assert(not castBtn:IsShown(), "17z-e after sum hold is clicked with wlOn=false and msOn=true, castBtn must hide")
+          D.DismissCompleted("sum")
+          D.DismissCompleted("mss")
+
+          -- (e2) Silent bg-free MageSS in All-in-One does NOT set thanksUntil or hijack big button (alone OR while another hold is active)
+          OS.db.driver.warlockEnabled = true
+          OS.db.driver.mageScrollEnabled = true
+          D.SetMageScrollPrice(0)
+          D.SetHudLayout("allinone")
+          UI.SyncCastButton()
+
+          -- Case 1: silent bg-free MageSS leaves early alone -> thanksUntil == nil, big button stays idle
+          MockState.inGroup = true
+          MockState.groupMembers = { { unit = "party1", name = "BgFree1", connected = true } }
+          D.queue = {
+            { id = "BgF1", rider = "BgFree1", rawRider = "BgFree1", key = OS.Key("BgFree1"), adapterId = "native", dest = "Orgrimmar", price = 0, isMageScroll = true, status = "accepted", stage = "summon_accepted", _wasInGroup = true },
+          }
+          D.ScanRoster()
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(#D.queue == 0 and D.lastCompletedMss ~= nil and D.lastCompletedMss.id == "BgF1",
+            "17z-e2 bg-free MageSS early leave must record lastCompletedMss")
+          assert(D.lastCompletedMss.thanksUntil == nil and (not D.lastCompleted or D.lastCompleted.thanksUntil == nil) and D.HasPendingEarlyThanks() == false,
+            "17z-e2 silent bg-free MageSS in All-in-One must NOT set thanksUntil")
+          assert(castBtn.actionMode == "idle",
+            "17z-e2 silent bg-free MageSS must NOT hijack big HUD button, got mode=" .. tostring(castBtn.actionMode))
+
+          -- Case 2: active paid Warlock early-leave hold is NOT overwritten when a bg-free MageSS leaves early right after
+          MockState.inGroup = true
+          MockState.groupMembers = {
+            { unit = "party1", name = "PaidLock", connected = true },
+            { unit = "party2", name = "BgFree2", connected = true },
+          }
+          D.queue = {
+            { id = "WlHold1", rider = "PaidLock", rawRider = "PaidLock", key = OS.Key("PaidLock"), adapterId = "native", dest = "Orgrimmar", price = 20000, status = "accepted", stage = "paid", paid = true, _wasInGroup = true },
+            { id = "BgF2", rider = "BgFree2", rawRider = "BgFree2", key = OS.Key("BgFree2"), adapterId = "native", dest = "Orgrimmar", price = 0, isMageScroll = true, status = "accepted", stage = "summon_accepted", _wasInGroup = true },
+          }
+          D.ScanRoster()
+          -- PaidLock leaves first -> active 5s hold in lastCompleted
+          MockState.groupMembers = { { unit = "party2", name = "BgFree2", connected = true } }
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(D.lastCompleted ~= nil and D.lastCompleted.id == "WlHold1" and D.lastCompleted.thanksUntil ~= nil)
+          -- BgFree2 leaves right after -> must NOT overwrite lastCompleted or hijack big HUD button
+          MockState.inGroup = false
+          MockState.groupMembers = {}
+          OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+          UI.SyncCastButton()
+          assert(D.lastCompleted ~= nil and D.lastCompleted.id == "WlHold1" and D.lastCompleted.thanksUntil ~= nil,
+            "17z-e2 silent bg-free MageSS early leave must NOT overwrite active unthanked lastCompleted hold")
+          assert(castBtn.actionMode == "thanks" and castBtn.boundReqId == "WlHold1",
+            "17z-e2 big HUD button must stay on WlHold1 after bg-free MageSS leaves")
+          D.Close()
+        `, "17z-2 Issue #34 case e (Split HUD independent sum/mss early-leave holds & visibility retention + silent bg-free MageSS All-in-One isolation)");
+      });
+
       if (subErrs.length > 0) {
         throw new Error(`Suite 17 failed (${subErrs.length} sub-block(s)):\n  - ` + subErrs.join("\n  - "));
       }

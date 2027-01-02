@@ -1311,11 +1311,12 @@ do
         self._clickReqId = nil
         self._clickMode = nil
       end
-      if down == true or InCombat() or IsRestricted() or not reqId or not findQueueEntry(reqId) then
+      if down == true or InCombat() or IsRestricted() or not Driver or IsSecret(reqId) or not reqId
+        or (mode ~= "thanks" and not findQueueEntry(reqId)) then
         return
       end
       if mode == "thanks" then
-        Driver.OnThanksClicked(reqId)
+        if isFunc(Driver.OnThanksClicked) then Driver.OnThanksClicked(reqId) end
       elseif mode == "invite" then
         Driver.OnInviteClicked(reqId)
       elseif not isMage and mode == "summon" then
@@ -1449,6 +1450,19 @@ do
       if isTable(queue) then
         for i = 1, #queue do
           if queue[i].isMageScroll then hasMss = true else hasSum = true end
+        end
+      end
+      if Driver then
+        local now = OS.Now()
+        local r = Driver.lastCompletedSum
+        if not hasSum and isTable(r) then
+          local t, u = r.thanked, r.thanksUntil
+          if not IsSecret(t) and t ~= true and not IsSecret(u) and type(u) == "number" and now < u then hasSum = true end
+        end
+        r = Driver.lastCompletedMss
+        if not hasMss and isTable(r) then
+          local t, u = r.thanked, r.thanksUntil
+          if not IsSecret(t) and t ~= true and not IsSecret(u) and type(u) == "number" and now < u then hasMss = true end
         end
       end
       showMain = (wlOn or hasSum or (not wlOn and not msOn))
@@ -6653,7 +6667,9 @@ OS.Every(1, function()
   if mageHudShown and Driver and Driver.lastCompletedMss ~= nil then
     refreshQueueDrawer(false, true)
   end
-  if Driver and Driver.HasPendingQuickRide and Driver.HasPendingQuickRide() and not InCombat() and not IsRestricted() then
+  if Driver and not InCombat() and not IsRestricted()
+    and ((isFunc(Driver.HasPendingQuickRide) and Driver.HasPendingQuickRide())
+      or (isFunc(Driver.HasPendingEarlyThanks) and Driver.HasPendingEarlyThanks())) then
     UI.SyncCastButton(true)
   end
 

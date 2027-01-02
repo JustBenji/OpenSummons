@@ -289,11 +289,12 @@ local function emitChanged()
   OS.Emit("DRIVER_CHANGED")
 end
 
-local function recordCompleted(entry, completedAt)
+local function recordCompleted(entry, completedAt, leftEarly)
   if not entry then
     return nil
   end
   local ts = completedAt or OS.Now()
+  local isBgFree = Driver._IsBgFree(entry)
   local rec = {
     id = entry.id,
     rider = entry.rider,
@@ -306,7 +307,7 @@ local function recordCompleted(entry, completedAt)
     paidAmount = entry.paidAmount,
     isQuickRide = entry.isQuickRide == true,
     isMageScroll = entry.isMageScroll == true,
-    thanked = entry.thanked == true,
+    thanked = isStrictTrue(entry.thanked),
     _statRec = entry._statRec == true,
     _recCopper = entry._recCopper,
     _testMode = entry._testMode == true,
@@ -314,10 +315,18 @@ local function recordCompleted(entry, completedAt)
     stage = "completed",
     status = "completed",
   }
+  if leftEarly == true and not OS.IsSecret(entry.thanked) and entry.thanked ~= true and not isBgFree then
+    rec.thanksUntil = ts + 5
+  end
   local laneField = rec.isMageScroll and "lastCompletedMss" or "lastCompletedSum"
   -- Preserve an active unthanked completion within its 30s window over an already-thanked one.
   local function keepExistingUnthanked(existing)
-    return rec.thanked and existing and existing.thanked ~= true and ts < (existing.completedAt or 0) + 30
+    if OS.IsSecret(existing) or not isTable(existing) or OS.IsSecret(existing.thanked) or existing.thanked == true then
+      return false
+    end
+    local untilAt = existing.thanksUntil
+    return (rec.thanked and ts < (existing.completedAt or 0) + 30)
+      or (isBgFree and not OS.IsSecret(untilAt) and type(untilAt) == "number" and ts < untilAt)
   end
   if not keepExistingUnthanked(Driver[laneField]) then
     Driver[laneField] = rec
@@ -640,7 +649,7 @@ end
       end
       cleanupEntry(entry, 1, 1)
       table.remove(Driver.queue, idx)
-      recordCompleted(entry, now)
+      recordCompleted(entry, now, true)
       return true
     elseif stage == "joined" then
       entry.stage = "accepted"
@@ -2557,20 +2566,47 @@ end
     OS.Print("[Test Mode] Simulated thank-you whisper to " .. OS.CleanName(target) .. ": " .. text)
   end
 
+  local function pickRaw(r)
+    local v = r.rawRider
+    return (OS.IsSecret(v) or v == nil) and r.rider or v
+  end
+
+  local function findCompletedById(reqId)
+    local isSec = OS.IsSecret
+    local function match(r)
+      return not isSec(r) and type(r) == "table" and not isSec(r.id) and r.id == reqId
+    end
+    local r = Driver.lastCompletedSum
+    if match(r) then return r end
+    r = Driver.lastCompletedMss
+    if match(r) then return r end
+    r = Driver.lastCompleted
+    if match(r) then return r end
+  end
+
   function Driver.OnThanksClicked(reqId)
     if not OS.IsTestMode() and (OS.InCombat() or OS.IsRestricted()) then
       return false, "restricted"
     end
+    if OS.IsSecret(reqId) then
+      return false, "invalid"
+    end
     local entry = resolveTargetOrFirst(reqId)
     if not entry then
-      return false, "no_entry"
+      local rec = reqId ~= nil and findCompletedById(reqId) or nil
+      if not rec then
+        return false, "no_entry"
+      end
+      if not OS.IsSecret(rec.thanked) and rec.thanked ~= true and OS.IsTestMode() then
+        printTestThanks(pickRaw(rec), Driver.BuildThanksText(rec, 200))
+      end
+      rec.thanked = true
+      rec.thanksUntil = nil
+      emitChanged()
+      return true
     end
     if OS.IsTestMode() then
-      local raw = entry.rawRider
-      if raw == nil then
-        raw = entry.rider
-      end
-      printTestThanks(raw, Driver.BuildThanksText(entry, 200))
+      printTestThanks(pickRaw(entry), Driver.BuildThanksText(entry, 200))
     end
     entry.thanked = true
     return Driver.MarkDone(entry.id)
@@ -2589,24 +2625,18 @@ end
     local lane = (kind == "sum" or kind == "mss") and kind or nil
     local rec
     if reqId ~= nil then
-      rec = (lastSum and lastSum.id == reqId and lastSum)
-        or (lastMss and lastMss.id == reqId and lastMss)
-        or (lastAny and lastAny.id == reqId and lastAny)
-        or nil
+      rec = findCompletedById(reqId)
     else
       rec = lane == "sum" and lastSum
         or (lane == "mss" and lastMss or (lastAny or lastSum or lastMss))
     end
-    if not rec then
+    if OS.IsSecret(rec) or type(rec) ~= "table" then
       return false, "no_entry"
     end
-    if rec.thanked == true then
+    if OS.IsSecret(rec.thanked) or rec.thanked == true then
       return false, "already_thanked"
     end
-    local raw = rec.rawRider
-    if raw == nil then
-      raw = rec.rider
-    end
+    local raw = pickRaw(rec)
     local target = (not OS.IsSecret(raw) and isString(raw)) and OS.CompactTarget(raw) or ""
     if target == "" then
       return false, "invalid"
@@ -2618,6 +2648,7 @@ end
     if OS.IsTestMode() then
       printTestThanks(raw, text)
       rec.thanked = true
+      rec.thanksUntil = nil
       emitChanged()
       return true, "test_mode"
     end
@@ -2628,6 +2659,7 @@ end
     local ok, err = chat.SendWhisperSafe(target, text)
     if ok == true then
       rec.thanked = true
+      rec.thanksUntil = nil
       emitChanged()
       return true
     end
@@ -2792,12 +2824,12 @@ end
   end
 
   -- Builds a <= 255-byte secure button macro body for hardware-click thanks and optional kick.
-  local function buildThanksMacro(entry, cfg, isTest)
+  local function buildThanksMacro(entry, cfg, isTest, earlyLeft)
     if isTest then
       return ""
     end
     local raw = entry.rawRider
-    if raw == nil then
+    if OS.IsSecret(raw) or raw == nil then
       raw = entry.rider
     end
     local target = (not OS.IsSecret(raw) and type(raw) == "string") and OS.CompactTarget(raw, true) or ""
@@ -2806,7 +2838,8 @@ end
     end
     local prefix = "/stopmacro [combat]\n"
     local kickLine = ""
-    if cfg.autoKickAfterThanks ~= false
+    if not earlyLeft
+      and cfg.autoKickAfterThanks ~= false
       and (isInGroup() or isInRaid())
       and canInviteGroup(true)
       and Driver.FindUnitToken(raw)
@@ -2828,15 +2861,34 @@ end
     return kickLine ~= "" and (prefix .. kickLine) or ""
   end
 
-  local function makeThanksPlan(entry, title, sub, isMssFlag, cfg, isTest)
+  local function earlyRemaining(r, now)
+    local isSec = OS.IsSecret
+    if isSec(r) or type(r) ~= "table" or isSec(r.thanked) or r.thanked == true then
+      return nil
+    end
+    local u = r.thanksUntil
+    if not isSec(u) and type(u) == "number" and now < u then
+      return math.max(1, math.ceil(u - now))
+    end
+  end
+
+  local function getEarlyLeaveThanks(lane, now)
+    local r = Driver[lane == "sum" and "lastCompletedSum" or (lane == "mss" and "lastCompletedMss" or "lastCompleted")]
+    local left = earlyRemaining(r, now)
+    if left then
+      return r, left
+    end
+  end
+
+  local function makeThanksPlan(entry, title, sub, isMssFlag, cfg, isTest, earlyLeft)
     local info = Driver.TipInfo(entry)
     if info.isTip then
       local tipText = OS.FormatMoney(info.tip, "0c")
       return makePlan(
         "thanks",
         "Thank Tip: " .. OS.TruncUtf8(entry.rider, 14) .. " (+" .. tipText .. ")",
-        "Tip +" .. tipText .. " · Click: whispers tip thanks & finishes",
-        buildThanksMacro(entry, cfg, isTest),
+        "Tip +" .. tipText .. " · " .. (earlyLeft and ("Left group · Click: whispers tip thanks (" .. earlyLeft .. "s)") or "Click: whispers tip thanks & finishes"),
+        buildThanksMacro(entry, cfg, isTest, earlyLeft),
         entry.id,
         nil,
         entry.isMageScroll == true,
@@ -2844,7 +2896,7 @@ end
         info.tip
       )
     end
-    return makePlan("thanks", title, sub, buildThanksMacro(entry, cfg, isTest), entry.id, nil, isMssFlag, false, info.tip)
+    return makePlan("thanks", title, sub, buildThanksMacro(entry, cfg, isTest, earlyLeft), entry.id, nil, isMssFlag, false, info.tip)
   end
 
   local function makeQuickRidePlan(entry)
@@ -3052,6 +3104,18 @@ end
         )
       end
     end
+    local earlyRec, earlyLeft = getEarlyLeaveThanks(lane, OS.Now())
+    if earlyRec then
+      return makeThanksPlan(
+        earlyRec,
+        "Thank " .. OS.TruncUtf8(earlyRec.rider, 20) .. " & Finish",
+        "Left group · Click: whispers thanks (" .. earlyLeft .. "s)",
+        earlyRec.isMageScroll == true,
+        cfg,
+        isTest,
+        earlyLeft
+      )
+    end
     if summoningEntry then
       return makePlan("wait", "Summoning " .. OS.TruncUtf8(summoningEntry.rider, 22), "Your crew clicks the portal", "", summoningEntry.id)
     end
@@ -3165,6 +3229,13 @@ end
       )
     end
     return planIdleState(cfg, lane)
+  end
+
+  function Driver.HasPendingEarlyThanks()
+    local now = OS.Now()
+    return earlyRemaining(Driver.lastCompleted, now) ~= nil
+      or earlyRemaining(Driver.lastCompletedSum, now) ~= nil
+      or earlyRemaining(Driver.lastCompletedMss, now) ~= nil
   end
 end)()
 
@@ -3901,6 +3972,17 @@ end
     end
   end)
 
+  local function expireEarlyThanks(r, now)
+    local isSec = OS.IsSecret
+    if r and not isSec(r) and type(r) == "table" then
+      local u = r.thanksUntil
+      if u ~= nil and (isSec(u) or type(u) ~= "number" or now >= u) then
+        r.thanksUntil = nil
+        return true
+      end
+    end
+  end
+
   OS.Every(1, function()
     if Driver._bgKick and next(Driver._bgKick) then
       Driver._FlushBgKick()
@@ -3918,14 +4000,20 @@ end
     if lastAny and now >= (lastAny.completedAt or 0) + 30 then
       dirty = true
       Driver.lastCompleted = nil
+    elseif expireEarlyThanks(lastAny, now) then
+      dirty = true
     end
     if lastSum and now >= (lastSum.completedAt or 0) + 30 then
       dirty = true
       Driver.lastCompletedSum = nil
+    elseif expireEarlyThanks(lastSum, now) then
+      dirty = true
     end
     if lastMss and now >= (lastMss.completedAt or 0) + 30 then
       dirty = true
       Driver.lastCompletedMss = nil
+    elseif expireEarlyThanks(lastMss, now) then
+      dirty = true
     end
     if not Driver.lastCompleted then
       Driver.lastCompleted = Driver.lastCompletedSum or Driver.lastCompletedMss
