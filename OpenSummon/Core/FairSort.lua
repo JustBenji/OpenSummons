@@ -1,1 +1,591 @@
-local _,a=...local B="^%s*(.-)%s*$"local g,i,l,N,T,F,E="table","open","string","native",true,false local j={}a.FairSort=j local c,h,r,s,m,y,d,o,z=math.floor,math.max,math.min,math.huge,table.sort,string.byte,type,pairs,tostring local k,t,e,f,u,v=a.IsSecret,a.OptNum,a.Num,a.Str,a.Key,a.AltRealmlessKey local w,q,D=2147483647,{},{}local p,n,x={},0 local function b(a)if d(a)=="number"and not k(a)and a==a and a~=s and a~=-s then return a end return e(a,0)end local function M(a)return h(0,c(b(a)))end local function O(a)local s=f(a.state,i)return s==i or s:lower()==i end local function H(e,g,a)a=c(b(a))if a~=x then x,p,n=a,{},0 end local b,d=f(e,""),f(g,"")if b:find"[A-Z]"then b=b:lower()end if d:find"[A-Z]"then d=d:lower()end local e=p[d]local g=e and e[b]if g~=E then return g end local g,a=z(a).."|"..b.."|"..d,5381 for b=1,#g do a=(a*33+y(g,b))%w end for _=1,2 do local b,c=a%65536,c(a/65536)a=(b*48271+c*65537+b*c)%w end if n>=1024 then p,n,e={},0 end if not e then e={}p[d]=e end e[b],n=a,n+1 return a end j.TieHash=H local function K(a,g,e)a=f(a,"")if a~=i and a~="busy"and a~="paused"then a=a:lower()end if a==i then if e~=E then local a=t(e)if a~=E and c(a)<=0 then return 3 end end return c(b(g))<=0 and 1 or 2 elseif a=="busy"then return 4 elseif a=="paused"then return 5 end return 6 end j.StateRank=K local function p(a)local a=t(a)return a~=E and h(0,c(a))or E end local function w(b)local a={}for b,c in o(b)do a[b]=c end return a end local function n(b)local c=f(b.destKey,""):lower():match(B)or""if c~=""then return c end local b=f(b.dest,""):lower():match(B)or""if b~=""and a.Places and d(a.Places.Normalize)=="function"then local _,a=a.Places.Normalize(b)return a end return b end local function s(a,b)local C,i,h,S=not a.readOnly and a.adapterId~=N,O(a),O(b)local q=(b.adapterId==N and h)or b._msNat==T if C and b.mageScroll==T and q then if n(a)~=n(b)then return end S=T a.mageScroll,a.magePrice,a.resting,a._msNat=T,M(b.magePrice),b.resting==T,T end local g=p(b.seats)local j=a.seats==E and g~=E local d=(a.note==E or k(a.note)or a.note=="")and b.note~=E and not k(b.note)and d(b.note)==l and b.note~=""local k=not a.quickRide and C and b.quickRide==T and e(b.driverLevel,0)>=20 and e(a.queue,0)==0 and e(b.queue,0)==0 and(a.seats==E or e(a.seats,0)>0)and(g==E or g>0)and i and h and(M(a.price)==0)==(M(b.price)==0)local l,m=e(b.x,0),e(b.y,0)local o=e(a.mapID,0)<=0 and e(b.mapID,0)>0 and not(l==0 and m==0)local r=C and(b.adapterId==N or b._woNat)and b.warlockOpen==F local f=not a.mageScroll and C and b.mageScroll==T and i and h if not(j or d or k or o or f or r)or(not S and n(a)~=n(b))then return end if j then a.seats=g end if d then a.note=b.note end if k then a.quickRide,a.driverLevel=T,c(e(b.driverLevel,0))end if o then a.mapID,a.x,a.y=c(e(b.mapID,0)),l,m end if f then a.mageScroll,a.magePrice,a.resting=T,M(b.magePrice),b.resting==T end if r then a.warlockOpen,a._woNat=F,T end end local t={[N]=4,wuber=3,wyft=2,sumunion=1}local function n(a)return t[a]or 0 end local function t(a,b)local c,d=n(a),n(b)if c~=d then return c>d end return f(a,"")<f(b,"")end local function L(a,b)return(not a.readOnly and a.adapterId==N and b)or a._openNat==T end local function x(a,b)local c,d=not not a.readOnly,not not b.readOnly if c~=d then return c end local g,h,k,l=a.adapterId==N,b.adapterId==N,O(a),O(b)if L(a,k)and not h and not l then return F end if L(b,l)and not g and not k then return T end local c,d=e(a.ts,0),e(b.ts,0)if d~=c then return d>c end local c,d=n(a.adapterId),n(b.adapterId)if d~=c then return d>c end return f(b.adapterId,"")<f(a.adapterId,"")end j.ShouldReplace=x local function n(a,b)return a==T or(d(a)=="number"and(b-a)<=86400)end j.IsLetDownActive=n function j.QuickRidePrice(a,b)local a=c(e(a,0))if a<=0 then return E end local f=(a<=2 and 20000)or(a<=5 and 15000)or(a<=9 and 10000)or h(1000,5000-c((a-10)/2)*1000)if d(b)==g and#b>0 then local a={}for d=1,#b do local b=c(e(b[d],0))if b>0 then a[#a+1]=b end end local b=#a if b>0 then m(a)local a=(b%2==1)and a[(b+1)/2]or c((a[b/2]+a[b/2+1])/2)return r(f,h(1000,r(20000,c(a/1000)*1000)))end end return f end local function r(a,e)local g,i=not not a.allPenalized,not not e.allPenalized if g~=i then return not g end if a.availTier~=e.availTier then return a.availTier<e.availTier end local c,g=M(a.displayPrice),M(e.displayPrice)if(a.availTier or 2)>1 and(c>0)~=(g>0)then return c>0 end if c~=g then return c<g end local c,g=b(a.freeCount),b(e.freeCount)if c~=g then return c>g end local c,g=b(a.openBookableCount),b(e.openBookableCount)if c~=g then return c>g end local b,c=b(a.minQueue),b(e.minQueue)if b~=c then return b<c end return f(a.key,"")<f(e.key,"")end function j.SortLocations(b)local a={}if d(b)~=g then return a end for c=1,#b do a[c]=b[c]end m(a,r)return a end local function r(d,f,g,i)local b=w(d)b.key,b.name,b.price,b._hadPrice=f,a.CleanName(d.name or f),M(d.price),g b.queue,b.seats,b.sources=M(d.queue),p(d.seats),i return b end local function p(h,b)if d(b)~=g then return end local d=u(b.key or b.name)if d==""or f(b.state,i):lower()=="offline"then return end local f,g,a=b.price~=E and not k(b.price),d,h[d]if not a then local b=v(d)if b and h[b]then g,a=b,h[b]end end if not a then h[d]=r(b,d,f,b.adapterId and{b.adapterId}or{})return end local i=b.adapterId if i then local b=F for c=1,#a.sources do if a.sources[c]==i then b=T break end end if not b then a.sources[#a.sources+1]=i end end if x(a,b)then local b=r(b,d,f,a.sources)if not f and a._hadPrice and a.price>0 then b.price,b._hadPrice=a.price,T end if L(a,O(a))and O(b)then b._openNat=T end s(b,a)if g~=d then h[g]=E end h[d]=b else if not a._hadPrice and f and e(b.price,0)>0 then a.price,a._hadPrice=c(e(b.price,0)),T end if L(b,O(b))and O(a)then a._openNat=T end s(a,b)end end function j.Merge(b,a)if d(b)~=g then return{}end local c=(d(a)==l and a~="")and a or E local e,a={},{}for b in o(b)do a[#a+1]=b end if#a>1 then m(a,t)end for f=1,#a do local a=b[a[f]]if d(a)==g then for _,a in o(a)do if not c or(d(a)==g and a.faction==c)then p(e,a)end end end end local b={}for _,a in o(e)do a._hadPrice,a._msNat,a._woNat,a._openNat=E if#a.sources>1 then m(a.sources,t)end b[#b+1]=a end return b end local function s(a,b)if a[1]~=b[1]then return not a[1]end if a[2]~=b[2]then return a[2]end if a[3]~=b[3]then return a[3]<b[3]end if a[4]~=b[4]then return a[4]end if a[5]~=b[5]then return a[5]<b[5]end if a[6]~=b[6]then return a[6]<b[6]end if a[7]~=b[7]then return not a[7]end if a[8]~=b[8]then return a[8]<b[8]end return a[9]<b[9]end function j.Sort(w,e)local i={}if d(w)~=g then return i end local l=#w if l<=1 then if l==1 then i[1]=w[1]end return i end e=d(e)==g and not k(e)and e or q local p=d(e.favs)==g and not k(e.favs)and e.favs or q local q=d(e.letDown)==g and not k(e.letDown)and e.letDown or q local z=not k(e.priceField)and e.priceField=="magePrice"local P=z and"magePrice"or"price"local g,e,r=e.hour,e.epoch,f(e.dest,"")if g==E then g=a.CurrentHour()end if e==E then e=a.Epoch()end local o={}for x=1,l do local a=w[x]local d=u(a.key or a.name)local b,c,h=v(d),M(a[P]),M(a.queue)local t=D[x]if not t then t={}D[x]=t end t[1],t[2],t[3],t[4],t[5],t[6],t[7],t[8],t[9],t[10]=n(q[d],e)or(b~=E and n(q[b],e)),not not(p[d]or(b~=E and p[b])),K(a.state,h,a.seats),z or c>0,c,h,not not a.readOnly,H(d,r~=""and r or f(a.dest,""),g),d,a o[x]=t end m(o,s)for a=1,l do local t=o[a]i[a],t[10]=t[10],E end return i end
+local _, OS = ...
+
+-- ==== Module Setup & Hot-Path Locals ====
+
+local FairSort = {}
+OS.FairSort = FairSort
+
+local TRIM_PATTERN = "^%s*(.-)%s*$"
+local EMPTY_TABLE = {}
+
+-- Cached stdlib and Core/Init helpers for inner-loop merge and sort paths.
+local floor = math.floor
+local max = math.max
+local min = math.min
+local huge = math.huge
+local tsort = table.sort
+local byte = string.byte
+local tType = type
+local pairs = pairs
+local tostring = tostring
+
+local IsSecret = OS.IsSecret
+local OptNum = OS.OptNum
+local Num = OS.Num
+local Str = OS.Str
+local Key = OS.Key
+local AltRealmlessKey = OS.AltRealmlessKey
+
+local function FiniteNum(val)
+  if tType(val) == "number" and not IsSecret(val) and val == val and val ~= huge and val ~= -huge then
+    return val
+  end
+  return Num(val, 0)
+end
+
+local function NonNegInt(val)
+  return max(0, floor(FiniteNum(val)))
+end
+
+local function IsOpenState(sighting)
+  local state = Str(sighting.state, "open")
+  return state == "open" or state:lower() == "open"
+end
+
+-- ==== Tie-Break Hash & State Ranking ====
+
+-- Deterministic pure-Lua 5.1 hourly hash so equal drivers rotate fairly each hour.
+-- Memoized per (hour, dest, key) and bounded at 1024 entries to keep sort hot paths fast.
+local TieHash
+do
+  local INT32_MAX = 2147483647
+  local tieCache = {}
+  local tieCount = 0
+  local tieHour = nil
+
+  function TieHash(driverKey, dest, hour)
+    hour = floor(FiniteNum(hour))
+    if hour ~= tieHour then
+      tieHour = hour
+      tieCache = {}
+      tieCount = 0
+    end
+
+    local normKey = Str(driverKey, "")
+    local normDest = Str(dest, "")
+    if normKey:find("[A-Z]") then
+      normKey = normKey:lower()
+    end
+    if normDest:find("[A-Z]") then
+      normDest = normDest:lower()
+    end
+
+    local destBucket = tieCache[normDest]
+    local cached = destBucket and destBucket[normKey]
+    if cached ~= nil then
+      return cached
+    end
+
+    local seed = tostring(hour) .. "|" .. normKey .. "|" .. normDest
+    local hash = 5381
+    for idx = 1, #seed do
+      hash = (hash * 33 + byte(seed, idx)) % INT32_MAX
+    end
+    for _ = 1, 2 do
+      local lo = hash % 65536
+      local hi = floor(hash / 65536)
+      hash = (lo * 48271 + hi * 65537 + lo * hi) % INT32_MAX
+    end
+
+    if tieCount >= 1024 then
+      tieCache = {}
+      tieCount = 0
+      destBucket = nil
+    end
+    if not destBucket then
+      destBucket = {}
+      tieCache[normDest] = destBucket
+    end
+    destBucket[normKey] = hash
+    tieCount = tieCount + 1
+    return hash
+  end
+
+  FairSort.TieHash = TieHash
+end
+
+-- Six-tier availability rank:
+-- 1 = open, empty queue; 2 = open, queued; 3 = open, explicitly 0 seats (nil seats = unknown);
+-- 4 = busy; 5 = paused; 6 = offline or unknown fallback.
+local function StateRank(state, queue, seats)
+  state = Str(state, "")
+  if state ~= "open" and state ~= "busy" and state ~= "paused" then
+    state = state:lower()
+  end
+  if state == "open" then
+    if seats ~= nil then
+      local parsedSeats = OptNum(seats)
+      if parsedSeats ~= nil and floor(parsedSeats) <= 0 then
+        return 3
+      end
+    end
+    return floor(FiniteNum(queue)) <= 0 and 1 or 2
+  elseif state == "busy" then
+    return 4
+  elseif state == "paused" then
+    return 5
+  end
+  return 6
+end
+FairSort.StateRank = StateRank
+
+-- ==== Merge Precedence & Sparse Enrichment ====
+
+local function OptNonNegInt(val)
+  local parsed = OptNum(val)
+  if parsed ~= nil then
+    return max(0, floor(parsed))
+  end
+  return nil
+end
+
+local function ShallowCopy(src)
+  local copy = {}
+  for k, v in pairs(src) do
+    copy[k] = v
+  end
+  return copy
+end
+
+local function NormalizedDestKey(sighting)
+  local destKey = Str(sighting.destKey, ""):lower():match(TRIM_PATTERN) or ""
+  if destKey ~= "" then
+    return destKey
+  end
+  local dest = Str(sighting.dest, ""):lower():match(TRIM_PATTERN) or ""
+  if dest ~= "" and OS.Places and tType(OS.Places.Normalize) == "function" then
+    local _, normalizedKey = OS.Places.Normalize(dest)
+    return normalizedKey
+  end
+  return dest
+end
+
+-- Enriches a winning sighting with missing or native-authoritative fields from a losing sighting.
+-- All enrichment requires matching normalized destinations so cross-hub stale fields never leak.
+local function PreserveSparse(dst, src)
+  local dstIsThirdPartyStructured = not dst.readOnly and dst.adapterId ~= "native"
+  local dstOpen = IsOpenState(dst)
+  local srcOpen = IsOpenState(src)
+  local sameDestVerified = nil
+
+  -- Live native MageSS metadata overrides third-party structured sightings for the same destination.
+  local srcHasNativeMage = (src.adapterId == "native" and srcOpen) or src._msNat == true
+  if dstIsThirdPartyStructured and src.mageScroll == true and srcHasNativeMage then
+    if NormalizedDestKey(dst) ~= NormalizedDestKey(src) then
+      return
+    end
+    sameDestVerified = true
+    dst.mageScroll = true
+    dst.magePrice = NonNegInt(src.magePrice)
+    dst.resting = src.resting == true
+    dst._msNat = true
+  end
+
+  local srcSeats = OptNonNegInt(src.seats)
+  local wantSeats = dst.seats == nil and srcSeats ~= nil
+  local wantNote = (dst.note == nil or IsSecret(dst.note) or dst.note == "")
+    and src.note ~= nil
+    and not IsSecret(src.note)
+    and tType(src.note) == "string"
+    and src.note ~= ""
+  local wantQuickRide = not dst.quickRide
+    and dstIsThirdPartyStructured
+    and src.quickRide == true
+    and Num(src.driverLevel, 0) >= 20
+    and Num(dst.queue, 0) == 0
+    and Num(src.queue, 0) == 0
+    and (dst.seats == nil or Num(dst.seats, 0) > 0)
+    and (srcSeats == nil or srcSeats > 0)
+    and dstOpen
+    and srcOpen
+    and (NonNegInt(dst.price) == 0) == (NonNegInt(src.price) == 0)
+  local srcX, srcY = Num(src.x, 0), Num(src.y, 0)
+  local wantCoords = Num(dst.mapID, 0) <= 0
+    and Num(src.mapID, 0) > 0
+    and not (srcX == 0 and srcY == 0)
+  local wantWarlockClosed = dstIsThirdPartyStructured
+    and (src.adapterId == "native" or src._woNat)
+    and src.warlockOpen == false
+  local wantMageScroll = not dst.mageScroll
+    and dstIsThirdPartyStructured
+    and src.mageScroll == true
+    and dstOpen
+    and srcOpen
+
+  if not (wantSeats or wantNote or wantQuickRide or wantCoords or wantMageScroll or wantWarlockClosed)
+    or (not sameDestVerified and NormalizedDestKey(dst) ~= NormalizedDestKey(src))
+  then
+    return
+  end
+
+  if wantSeats then
+    dst.seats = srcSeats
+  end
+  if wantNote then
+    dst.note = src.note
+  end
+  if wantQuickRide then
+    dst.quickRide = true
+    dst.driverLevel = floor(Num(src.driverLevel, 0))
+  end
+  if wantCoords then
+    dst.mapID = floor(Num(src.mapID, 0))
+    dst.x = srcX
+    dst.y = srcY
+  end
+  if wantMageScroll then
+    dst.mageScroll = true
+    dst.magePrice = NonNegInt(src.magePrice)
+    dst.resting = src.resting == true
+  end
+  if wantWarlockClosed then
+    dst.warlockOpen = false
+    dst._woNat = true
+  end
+end
+
+local AdapterRank
+do
+  local ADAPTER_RANK = {
+    native = 4,
+    wuber = 3,
+    wyft = 2,
+    sumunion = 1,
+  }
+
+  function AdapterRank(adapterId)
+    return ADAPTER_RANK[adapterId] or 0
+  end
+end
+
+local function CompareAdapters(a, b)
+  local rankA, rankB = AdapterRank(a), AdapterRank(b)
+  if rankA ~= rankB then
+    return rankA > rankB
+  end
+  return Str(a, "") < Str(b, "")
+end
+
+-- Tracks live native "open" sightings (including transitive _openNat inherited across merges).
+local function HasOpenNativePrecedence(sighting, isOpen)
+  return (not sighting.readOnly and sighting.adapterId == "native" and isOpen)
+    or sighting._openNat == true
+end
+
+-- Returns true if candidate sighting should replace incumbent during multi-adapter merge:
+-- structured beats read-only chat; live open native beats non-open third-party; then newer ts,
+-- higher adapter rank (native > wuber > wyft > sumunion), and lexical adapterId tie-break.
+local function ShouldReplace(cur, cand)
+  local curReadOnly = not not cur.readOnly
+  local candReadOnly = not not cand.readOnly
+  if curReadOnly ~= candReadOnly then
+    return curReadOnly
+  end
+
+  local curIsNative = cur.adapterId == "native"
+  local candIsNative = cand.adapterId == "native"
+  local curOpen = IsOpenState(cur)
+  local candOpen = IsOpenState(cand)
+  if HasOpenNativePrecedence(cur, curOpen) and not candIsNative and not candOpen then
+    return false
+  end
+  if HasOpenNativePrecedence(cand, candOpen) and not curIsNative and not curOpen then
+    return true
+  end
+
+  local curTs, candTs = Num(cur.ts, 0), Num(cand.ts, 0)
+  if candTs ~= curTs then
+    return candTs > curTs
+  end
+
+  local curRank, candRank = AdapterRank(cur.adapterId), AdapterRank(cand.adapterId)
+  if candRank ~= curRank then
+    return candRank > curRank
+  end
+  return Str(cand.adapterId, "") < Str(cur.adapterId, "")
+end
+FairSort.ShouldReplace = ShouldReplace
+
+-- ==== Let-Down, Quick Ride & Location Sorting ====
+
+local function IsLetDownActive(tsOrFlag, nowEpoch)
+  return tsOrFlag == true or (tType(tsOrFlag) == "number" and (nowEpoch - tsOrFlag) <= 86400)
+end
+FairSort.IsLetDownActive = IsLetDownActive
+
+-- Dynamic Quick Ride ceiling: min(supplyCurve, roundedMedian) clamped to [1000, 20000] copper.
+function FairSort.QuickRidePrice(driverCount, recentPrices)
+  local count = floor(Num(driverCount, 0))
+  if count <= 0 then
+    return nil
+  end
+  local supplyPrice = (count <= 2 and 20000)
+    or (count <= 5 and 15000)
+    or (count <= 9 and 10000)
+    or max(1000, 5000 - floor((count - 10) / 2) * 1000)
+
+  if tType(recentPrices) == "table" and #recentPrices > 0 then
+    local positivePrices = {}
+    for idx = 1, #recentPrices do
+      local price = floor(Num(recentPrices[idx], 0))
+      if price > 0 then
+        positivePrices[#positivePrices + 1] = price
+      end
+    end
+    local nPrices = #positivePrices
+    if nPrices > 0 then
+      tsort(positivePrices)
+      local median = (nPrices % 2 == 1)
+        and positivePrices[(nPrices + 1) / 2]
+        or floor((positivePrices[nPrices / 2] + positivePrices[nPrices / 2 + 1]) / 2)
+      return min(supplyPrice, max(1000, min(20000, floor(median / 1000) * 1000)))
+    end
+  end
+  return supplyPrice
+end
+
+do
+  local function CompareLocation(a, b)
+    local aPenalized, bPenalized = not not a.allPenalized, not not b.allPenalized
+    if aPenalized ~= bPenalized then
+      return not aPenalized
+    end
+    if a.availTier ~= b.availTier then
+      return a.availTier < b.availTier
+    end
+    local aPrice, bPrice = NonNegInt(a.displayPrice), NonNegInt(b.displayPrice)
+    if (a.availTier or 2) > 1 and (aPrice > 0) ~= (bPrice > 0) then
+      return aPrice > 0
+    end
+    if aPrice ~= bPrice then
+      return aPrice < bPrice
+    end
+    local aFree, bFree = FiniteNum(a.freeCount), FiniteNum(b.freeCount)
+    if aFree ~= bFree then
+      return aFree > bFree
+    end
+    local aOpen, bOpen = FiniteNum(a.openBookableCount), FiniteNum(b.openBookableCount)
+    if aOpen ~= bOpen then
+      return aOpen > bOpen
+    end
+    local aQueue, bQueue = FiniteNum(a.minQueue), FiniteNum(b.minQueue)
+    if aQueue ~= bQueue then
+      return aQueue < bQueue
+    end
+    return Str(a.key, "") < Str(b.key, "")
+  end
+
+  function FairSort.SortLocations(locations)
+    local sorted = {}
+    if tType(locations) ~= "table" then
+      return sorted
+    end
+    for idx = 1, #locations do
+      sorted[idx] = locations[idx]
+    end
+    tsort(sorted, CompareLocation)
+    return sorted
+  end
+end
+
+-- ==== Multi-Adapter Merge ====
+
+do
+  local function CloneDriverSighting(raw, key, hadPrice, sources)
+    local copy = ShallowCopy(raw)
+    copy.key = key
+    copy.name = OS.CleanName(raw.name or key)
+    copy.price = NonNegInt(raw.price)
+    copy._hadPrice = hadPrice
+    copy.queue = NonNegInt(raw.queue)
+    copy.seats = OptNonNegInt(raw.seats)
+    copy.sources = sources
+    return copy
+  end
+
+  local function MergeSighting(byKey, raw)
+    if tType(raw) ~= "table" then
+      return
+    end
+    local key = Key(raw.key or raw.name)
+    if key == "" or Str(raw.state, "open"):lower() == "offline" then
+      return
+    end
+
+    local hadPrice = raw.price ~= nil and not IsSecret(raw.price)
+    local slotKey = key
+    local existing = byKey[key]
+    if not existing then
+      local altKey = AltRealmlessKey(key)
+      if altKey and byKey[altKey] then
+        slotKey = altKey
+        existing = byKey[altKey]
+      end
+    end
+    if not existing then
+      byKey[key] = CloneDriverSighting(raw, key, hadPrice, raw.adapterId and { raw.adapterId } or {})
+      return
+    end
+
+    local adapterId = raw.adapterId
+    if adapterId then
+      local seen = false
+      for idx = 1, #existing.sources do
+        if existing.sources[idx] == adapterId then
+          seen = true
+          break
+        end
+      end
+      if not seen then
+        existing.sources[#existing.sources + 1] = adapterId
+      end
+    end
+
+    if ShouldReplace(existing, raw) then
+      local replacement = CloneDriverSighting(raw, key, hadPrice, existing.sources)
+      if not hadPrice and existing._hadPrice and existing.price > 0 then
+        replacement.price = existing.price
+        replacement._hadPrice = true
+      end
+      if HasOpenNativePrecedence(existing, IsOpenState(existing)) and IsOpenState(replacement) then
+        replacement._openNat = true
+      end
+      PreserveSparse(replacement, existing)
+      if slotKey ~= key then
+        byKey[slotKey] = nil
+      end
+      byKey[key] = replacement
+    else
+      if not existing._hadPrice and hadPrice and Num(raw.price, 0) > 0 then
+        existing.price = floor(Num(raw.price, 0))
+        existing._hadPrice = true
+      end
+      if HasOpenNativePrecedence(raw, IsOpenState(raw)) and IsOpenState(existing) then
+        existing._openNat = true
+      end
+      PreserveSparse(existing, raw)
+    end
+  end
+
+  function FairSort.Merge(byAdapter, factionFilter)
+    if tType(byAdapter) ~= "table" then
+      return {}
+    end
+    local filter = (tType(factionFilter) == "string" and factionFilter ~= "") and factionFilter or nil
+    local byKey = {}
+    local adapterIds = {}
+    for adapterId in pairs(byAdapter) do
+      adapterIds[#adapterIds + 1] = adapterId
+    end
+    if #adapterIds > 1 then
+      tsort(adapterIds, CompareAdapters)
+    end
+
+    for idx = 1, #adapterIds do
+      local entries = byAdapter[adapterIds[idx]]
+      if tType(entries) == "table" then
+        for _, entry in pairs(entries) do
+          if not filter or (tType(entry) == "table" and entry.faction == filter) then
+            MergeSighting(byKey, entry)
+          end
+        end
+      end
+    end
+
+    -- Strip transient merge flags before returning merged driver rows.
+    local merged = {}
+    for _, entry in pairs(byKey) do
+      entry._hadPrice, entry._msNat, entry._woNat, entry._openNat = nil, nil, nil, nil
+      if #entry.sources > 1 then
+        tsort(entry.sources, CompareAdapters)
+      end
+      merged[#merged + 1] = entry
+    end
+    return merged
+  end
+end
+
+-- ==== Fair 9-Field Driver Sort ====
+
+do
+  -- Reusable positional decorator rows [1..10] avoid per-sort table allocation in hot paths.
+  local DECOR_POOL = {}
+
+  -- Fixed 9-field total order:
+  -- (1) letDown asc -> (2) fav desc -> (3) StateRank asc -> (4) pricePriority desc ->
+  -- (5) price asc -> (6) queue asc -> (7) readOnly asc -> (8) TieHash asc -> (9) key asc.
+  local function CompareDecorated(a, b)
+    if a[1] ~= b[1] then return not a[1] end
+    if a[2] ~= b[2] then return a[2] end
+    if a[3] ~= b[3] then return a[3] < b[3] end
+    if a[4] ~= b[4] then return a[4] end
+    if a[5] ~= b[5] then return a[5] < b[5] end
+    if a[6] ~= b[6] then return a[6] < b[6] end
+    if a[7] ~= b[7] then return not a[7] end
+    if a[8] ~= b[8] then return a[8] < b[8] end
+    return a[9] < b[9]
+  end
+
+  function FairSort.Sort(drivers, opts)
+    local sorted = {}
+    if tType(drivers) ~= "table" then
+      return sorted
+    end
+    local count = #drivers
+    if count <= 1 then
+      if count == 1 then
+        sorted[1] = drivers[1]
+      end
+      return sorted
+    end
+
+    local optsTable = tType(opts) == "table" and not IsSecret(opts) and opts or EMPTY_TABLE
+    local favs = tType(optsTable.favs) == "table" and not IsSecret(optsTable.favs) and optsTable.favs or EMPTY_TABLE
+    local letDown = tType(optsTable.letDown) == "table" and not IsSecret(optsTable.letDown) and optsTable.letDown or EMPTY_TABLE
+    local useMagePrice = not IsSecret(optsTable.priceField) and optsTable.priceField == "magePrice"
+    local priceKey = useMagePrice and "magePrice" or "price"
+    local hour = optsTable.hour
+    local epoch = optsTable.epoch
+    local dest = Str(optsTable.dest, "")
+    if hour == nil then
+      hour = OS.CurrentHour()
+    end
+    if epoch == nil then
+      epoch = OS.Epoch()
+    end
+
+    local decorated = {}
+    for idx = 1, count do
+      local driver = drivers[idx]
+      local key = Key(driver.key or driver.name)
+      local altKey = AltRealmlessKey(key)
+      local price = NonNegInt(driver[priceKey])
+      local queue = NonNegInt(driver.queue)
+      local row = DECOR_POOL[idx]
+      if not row then
+        row = {}
+        DECOR_POOL[idx] = row
+      end
+      row[1] = IsLetDownActive(letDown[key], epoch) or (altKey ~= nil and IsLetDownActive(letDown[altKey], epoch))
+      row[2] = not not (favs[key] or (altKey ~= nil and favs[altKey]))
+      row[3] = StateRank(driver.state, queue, driver.seats)
+      -- MageSS ranks 0c free hosts ahead of paid hosts; Warlocks rank priced hosts ahead of 0c Ask.
+      row[4] = useMagePrice or price > 0
+      row[5] = price
+      row[6] = queue
+      row[7] = not not driver.readOnly
+      row[8] = TieHash(key, dest ~= "" and dest or Str(driver.dest, ""), hour)
+      row[9] = key
+      row[10] = driver
+      decorated[idx] = row
+    end
+
+    tsort(decorated, CompareDecorated)
+    for idx = 1, count do
+      local row = decorated[idx]
+      sorted[idx] = row[10]
+      row[10] = nil
+    end
+    return sorted
+  end
+end

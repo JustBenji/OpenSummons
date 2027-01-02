@@ -33,7 +33,7 @@ function readTocFiles(addonDir) {
 
 let activeStates = [];
 
-function createLuaState(initOverridesLua = "", addonDir) {
+function createLuaState(initOverridesLua = "", addonDir, afterInitLua = "") {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
 
@@ -998,7 +998,8 @@ function createLuaState(initOverridesLua = "", addonDir) {
   lua.lua_setglobal(L, to_luastring("__OS_NS"));
 
   const files = readTocFiles(addonDir);
-  for (const file of files) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
     const code = fs.readFileSync(file, "utf8");
     const loadRc = lauxlib.luaL_loadbuffer(L, to_luastring(code), null, to_luastring("@" + path.basename(file)));
     if (loadRc !== lua.LUA_OK) {
@@ -1009,6 +1010,12 @@ function createLuaState(initOverridesLua = "", addonDir) {
     const callRc = lua.lua_pcall(L, 2, 0, 0);
     if (callRc !== lua.LUA_OK) {
       throw new Error(`Runtime error in ${path.basename(file)}: ${to_jsstring(lua.lua_tostring(L, -1))}`);
+    }
+    if (i === 0 && typeof afterInitLua === "string" && afterInitLua.length > 0) {
+      const afterRc = lauxlib.luaL_dostring(L, to_luastring(afterInitLua));
+      if (afterRc !== lua.LUA_OK) {
+        throw new Error(`afterInitLua failed: ${to_jsstring(lua.lua_tostring(L, -1))}`);
+      }
     }
   }
 
@@ -18882,11 +18889,19 @@ const suites = [
 
 export { createLuaState, readTocFiles, runLua, runLimitsOnly };
 
+const resolveRealpath = (p) => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+};
+
 const isMain = Boolean(
   process.argv[1] &&
     (process.platform === "win32"
-      ? path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
-      : path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+      ? resolveRealpath(process.argv[1]).toLowerCase() === resolveRealpath(fileURLToPath(import.meta.url)).toLowerCase()
+      : resolveRealpath(process.argv[1]) === resolveRealpath(fileURLToPath(import.meta.url)))
 );
 
 if (isMain) {

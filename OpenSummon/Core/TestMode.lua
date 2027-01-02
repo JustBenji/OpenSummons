@@ -1,1 +1,794 @@
-local _,a=...local H,I,j,n,D,U,a1,k,K,V,aa,b,N,T,W,A,Z,u=math.floor,math.max,{},type,pcall,pairs,table.remove,a.Key,a.Str,a.Sanitize,a.AltRealmlessKey,a.Emit,a.Print,a.IsTestMode,a.Num,true,false a.TestMode=j local R,S,l,G,e,h,p,i,a0,m,s,B,t,a2,v,w,J,x,y,r,C,X="DRIVERS_CHANGED","Testlock ","Gadgetzan","sumunion","RIDER_CHANGED","DRIVER_CHANGED","summon_accepted","arrived","Arrived at ","native","Test Rider"," (simulated).","Test Mage","[Test Mode] ","Orgrimmar","summoning","NETWORKS_CHANGED","ingroup","invited","joined","portal","Scroll of Liminal Passage"local P,Q="Cast "..X..B," via MageSS"..B local function f(a)return n(a)=="function"end local function g(a)return n(a)=="table"end local function d(a)N(a2..a)end local q={{m,S.."Alpha","Valley of Strength",v,15000,3,1454,.452,.638,A},{m,S.."Beta","The Drag",v,15000,2,1454,.458,.642,A},{m,S.."Gamma","Orgrimmar Gates",v,15000,4,1454,.446,.632,A,A},{"wuber","Testwub Frost","Wuber Everlook","Everlook",20000,3,1452,.61,.38},{m,S.."Spire","BRM Balcony","Blackrock Spire",10000,2,1428,.29,.38},{m,S.."Sands","Tanaris Inn",l,15000,3,1446,.515,.28},{m,S.."River","Riverglades Hub","Riverglades",20000,3,947,.565,.335},{G,"Testunion Ember","Summoners Union",l,15000}}local E,O,F,o,M,z,L={},{{},{}},{},{},Z,Z for a=1,#q do E[q[a][2]:lower()]=A end local function _(b)local a=O[b]for b=1,#a do local a=a[b]if a and f(a.Cancel)then D(a.Cancel)end end O[b]={}if b==2 then F,o={},{}end end local function l(e,d,c)local b=O[e]if#b>=32 then local a={}for c=1,#b do local b=b[c]if b and not b.fired and not b.cancelled then a[#a+1]=b end end b=a O[e]=a end local a=a.After(d,c)if a then b[#b+1]=a end end local function c(b,c)local a=a.Rider and a.Rider.STAGE_RANK return g(a)and(a[K(b,""):lower()]or 0)<(a[c]or 0)end local function Y()local b,c=a.ChannelOutbox,a.AdapterHost if b and f(b.Clear)then b.Clear()end c=c and f(c.Get)and c.Get(G)if c and f(c.ClearPending)then D(c.ClearPending,c)end end local function N(a,b)a[b]=u b=aa(b)if b then a[b]=u end end local function G(a)if not g(a)then return end for b in U(E)do N(a,b)end N(a,k(s))N(a,k(t))end local function N()return{open=Z,offered=0,closedAt=0,printed=Z}end local function aa()_(2)_(1)Y()L=u local i,d,a,c=a.AdapterHost,a.Rider,a.Driver,a.db if i then if f(i.ClearCombatDeferred)then i.ClearCombatDeferred()end if f(i.RemoveDriver)then for a=1,#q do i.RemoveDriver(q[a][1],q[a][2])end end end local l=c and g(c.rider)and c.rider if c then if l then G(l.favs)G(l.letDown)G(l.freeCooldown)end G(c.blocklist)end if d then local a=d.active if a and(a._testMode or E[k(a.driverKey or a.driver)])then if f(d.ResetTestState)then d.ResetTestState()else d.pendingSummon,d.active,d.pendingInviteFrom,d.pendingSummonFrom=Z end end if l and g(l.activeByChar)then for b,a in U(l.activeByChar)do if g(a)and(a._testMode or E[k(a.driverKey or a.driver)])then l.activeByChar[b]=u end end end end if l and g(l.bounty)and l.bounty._testMode then l.bounty=u b"DEMAND_CHANGED"end if a then if g(a.queue)then local i,d,e=a.queue,k(s),k(t)for c=#i,1,-1 do local b=i[c]if b and(b._testMode or b.key==d or b.key==e)then if a.pendingSummonReqId==b.id then a.pendingSummonAt,a.pendingSummonReqId=0 end if a.castingReqId==b.id then a.castingReqId=u end if g(a.tradeState)and a.tradeState.reqId==b.id then a.tradeState=N()end a.pendingInvites[b.key]=u a1(i,c)end end end a.lastRiderAskAt,a.lastCompleted,a.lastCompletedSum,a.lastCompletedMss,a._pendTrade,a._atAsked=0 if M then M=Z a.state,a.manualPause,a.pauseReason,a.manualPauseReason,a.autoPausedReason,a._openSince="closed",Z a.tradeState,a.pendingSummonAt,a.pendingSummonReqId,a.castingReqId=N(),0 end end b(R)b(e)b(h)b(J)end local function E()local c=a.AdapterHost if not T()or not c or not f(c.ReportDriver)then return 0 end local d,e=a.PlayerFaction(),0 for g=1,#q do local b=q[g]local h,i=b[10],b[11]if c.ReportDriver(b[1],{name=b[2],dest=b[4],mapID=b[7],x=b[8],y=b[9],price=b[5],seats=b[6],faction=d,note=a2..b[3],quickRide=h,driverClass=h and"WARLOCK",driverLevel=h and 60,mageScroll=i,magePrice=i and 10000,resting=i})then e=e+1 end end return e end local function q()if T()or a.IsRestricted()then return Z end z=Z local c=a.AdapterHost if not(c and f(c.List))then return Z end local a,d=c.List(),Z for b=1,#a do local a=a[b]if a and not a.readOnly and c.IsEnabled(a.id)and f(a.SetEnabled)and f(a.ReachFacts)then local b=a.ReachFacts()if g(b)and b.joined==Z and not b.needsManualJoin then D(a.SetEnabled,a,A)d=A end end end if d then b(J)end return d end function j.HasPendingRejoin()return z end function j.FlushPendingRejoin()return z and q()or Z end function j.SetEnabled(c)a.EnsureDB()if not g(a.db.ui)then a.db.ui={}end c=not not c local i=a.Driver if i and f(i.FlushStatsTime)then i.FlushStatsTime()end if c then z,a.db.ui.testMode=Z,A _(2)Y()d("Sandbox enabled ("..E().." synthetic drivers seeded; zero live traffic).")b(J)b(R)b(e)b(h)else aa()a.db.ui.testMode=Z if a.IsRestricted()then z=A else q()end d"Sandbox disabled (synthetic drivers and state cleared)."end b"TESTMODE_CHANGED"return c end local function G(f,h,g,j,k)l(1,f,function()local f=T()and a.Rider and a.Rider.active if f and f.id==h and c(f.stage,i)then if k then a.Rider.pendingSummon,a.Rider.pendingSummonFrom=Z end f.stage,f.arrivalSent=i,A d(a0..(g or K(f.dest,"destination"))..j)b(e)end end)end local function D(f,g)if c(f.stage,p)then f.stage=p end local h=f.id b(e)G(1,h,u,g)end function j.OnRiderBook(f,o,n)local k=T()and a.Rider and a.Rider.active if not k then return Z end local h=g(f)local g=a.FullName(h and(f.rawName or f.name)or f)if g==""then g=S.."Alpha"end local m,j=a.CleanName(g),(h and f.adapterId)or k.adapterId or m o=V(o or(h and f.dest)or k.dest or v,40)n=I(0,H(W(n~=u and n or(h and f.price or 15000),15000)))k._testMode=A local h=k.id if L==h then return A end _(1)L=h local function f()local a=T()and a.Rider and a.Rider.active return a and a.id==h and a end local function s(b,c)a.AdapterHost.OnRideEvent(j,{kind="S",id=h,from=g,stage=b,payee=c})end l(1,.5,function()if f()then a.AdapterHost.OnRideEvent(j,{kind="A",id=h,from=g,price=n,eta=30})end end)l(1,1.5,function()if not f()then return end s(y,m)local h=f()if h and c(h.stage,x)then a.Rider.pendingInviteFrom=m d("Party invite received from "..m..B)b(e)end end)l(1,4,function()local d=f()if d and c(d.stage,x)then a.Rider.pendingInviteFrom=u s(x)end end)if k.isMageScroll then l(1,5.5,function()local f=f()if f and c(f.stage,p)then s(p)d(P)b(e)end end)G(7.5,h,o,Q)else l(1,5.5,function()local f=f()if f and c(f.stage,w)then s(w)end end)l(1,7,function()local g=f()if g and c(g.stage,C)then s(C)if f()then a.Rider.pendingSummon,a.Rider.pendingSummonFrom=A,m d("Summon portal ready from "..m..B)b(e)end end end)G(10,h,o,B,A)end return A end function j.OnDriverOpen()local c=a.Driver local q=c and c.queue if not T()or not g(q)then return Z end M=A local e,o,i=a.db and a.db.driver or{},c.GetShift and c.GetShift()or{},a.Now()local j,n=V(o.dest or e.dest or v,40),Z local function l(h,g,d,f)local b=k(h)for a=1,#q do if q[a].key==b then return end end local e=a.NewId()q[#q+1]={id=e,rider=h,rawRider=h,key=b,adapterId=m,dest=j,price=g,isQuickRide=d,isMageScroll=f,status="pending",stage="queued",ts=i,_testMode=A}n=A return e end if o.warlockOpen==A or o.warlockOpen==u and e.warlockEnabled~=Z and a.IsQuickRideEligible()then local b=e.acceptQuickRides==A and e.autoInvite~=Z local e=I(0,H(W(o.price~=u and o.price or e.price,15000)))if b and e>20000 then e=20000 end if l(s,e,b,Z)then d("Added synthetic rider: "..s.." ("..(b and"Quick Ride"or"Normal").." · "..a.FormatMoney(e,b and"Free"or u)..").")end end if e.mageScrollEnabled==A then local b=I(0,H(W(o.magePrice~=u and o.magePrice or e.mageScrollPrice,0)))local g=l(t,b,Z,A)if g then d("Added synthetic MageSS rider: "..t.." (MageSS · "..a.FormatMoney(b,"Free")..").")if b==0 and e.hudLayout~="split"and c.state=="open"and(not a.PlayerIsResting or a.PlayerIsResting())and(not c.CanInvite or c.CanInvite())and f(c.OnInviteClicked)then c.OnInviteClicked(g,A)end end end if n then c.lastRiderAskAt=i b(h)return A end return Z end function j.SimulateAccept()d("Accepted group invite"..B)local d=a.Rider if d and d.active then d.pendingInviteFrom=u if c(d.active.stage,x)then d.active.stage=x end b(e)end return A end function j.SimulateSummon()d("Accepted summon portal"..B)local c=a.Rider if c then c.pendingSummon,c.pendingSummonFrom=Z if c.active then D(c.active,B)else b(e)end end return A end function j.SimulateMageScroll()d(P)local c=a.Rider and a.Rider.active if c and c.isMageScroll then D(c,Q)end return A end function j.SimulateTrade(f)local l,o,p,i=f~=u and k(f),a.Rider and a.Rider.active,"paid"if o and(f==u or l==o.driverKey)and c(o.stage,p)then o.paid,o.stage=A,p b(e)end o=a.Driver and a.Driver.queue if f~=u and g(o)then for c=1,#o do local c=o[c]if c.id==f or c.key==l then c.paid,c.stage=A,p i=a.FormatMoney(c.price,"Free")b(h)break end end end d("Simulated trade completed"..(i and(" ("..i..")")or"")..".")return A end function j.SimulateLeave()d("Left group"..B)local a=a.Rider if a then a.pendingSummon,a.pendingInviteFrom,a.pendingSummonFrom=Z b(e)end return A end local function N(c)local b=T()and a.Driver if b and g(b.queue)then for a=1,#b.queue do local a=b.queue[a]if a.id==c then return a,b end end end return u,b end a.On(h,function()local f=a.Driver local e=f and f.queue if not T()or not g(e)then return end for c=1,#e do local e=e[c]if e and e._testMode then local c=e.id if e.stage==y and not F[c]then F[c]=A l(2,1.2,function()F[c]=u local a=N(c)if a and a.stage==y then a.stage=r d(a.rider.." joined group"..B)b(h)end end)end if not o[c]then if e.isMageScroll then if e.stage==r then o[c]=A l(2,1.2,function()local a=N(c)if a and a.stage==r then a.stage=p d(a.rider.." used "..X..B)b(h)else o[c]=u end end)l(2,2.4,function()o[c]=u local e,f=N(c)if e and(e.stage==r or e.stage==p)then if f._IsBgFree and f._IsBgFree(e)then f.MarkDone(e.id)d(e.rider.." arrived via free MageSS (auto-finished in background).")else e.stage=i e._arrivedAt=a.Now()if a.PlayAlert then a.PlayAlert(i)end d(e.rider.." arrived"..Q)b(h)end end end)end elseif f.pendingSummonReqId==c then o[c]=A l(2,.3,function()local a=N(c)if a and(a.stage==r or a.stage==y)then a.stage=w b(h)end end)l(2,.7,function()local a=N(c)if a and a.stage==w then a.stage=C b(h)end end)l(2,1.2,function()o[c]=u local a,e=N(c)if not e then return end if e.pendingSummonReqId==c then e.pendingSummonAt,e.pendingSummonReqId=0 end if a and(a.stage==r or a.stage==y or a.stage==w or a.stage==C)then a.stage=i d(a.rider.." arrived via simulated summon.")b(h)end end)end end end end end)a.On("DB_READY",E)a.RegisterEvent("PLAYER_LOGIN",function()a.EnsureDB()E()end)a.Every(60,E)
+local _, OS = ...
+
+-- ==== Module Setup & Constants ====
+
+local Key = OS.Key
+local Str = OS.Str
+local Sanitize = OS.Sanitize
+local AltRealmlessKey = OS.AltRealmlessKey
+local Emit = OS.Emit
+local Print = OS.Print
+local IsTestMode = OS.IsTestMode
+local Num = OS.Num
+
+local TestMode = {}
+OS.TestMode = TestMode
+
+local SYNTH_RIDER_NAME = "Test Rider"
+local SYNTH_MAGE_NAME = "Test Mage"
+
+-- Positional layout per synthetic driver row (keeps packaged bytes compact):
+-- [1] adapterId, [2] name, [3] noteSuffix, [4] dest, [5] price,
+-- [6] seats, [7] mapID, [8] x, [9] y, [10] quickRide, [11] mageScroll
+local SYNTH_DRIVERS = {
+  { "native", "Testlock Alpha", "Valley of Strength", "Orgrimmar", 15000, 3, 1454, 0.452, 0.638, true },
+  { "native", "Testlock Beta", "The Drag", "Orgrimmar", 15000, 2, 1454, 0.458, 0.642, true },
+  { "native", "Testlock Gamma", "Orgrimmar Gates", "Orgrimmar", 15000, 4, 1454, 0.446, 0.632, true, true },
+  { "wuber", "Testwub Frost", "Wuber Everlook", "Everlook", 20000, 3, 1452, 0.61, 0.38 },
+  { "native", "Testlock Spire", "BRM Balcony", "Blackrock Spire", 10000, 2, 1428, 0.29, 0.38 },
+  { "native", "Testlock Sands", "Tanaris Inn", "Gadgetzan", 15000, 3, 1446, 0.515, 0.28 },
+  { "native", "Testlock River", "Riverglades Hub", "Riverglades", 20000, 3, 947, 0.565, 0.335 },
+  { "sumunion", "Testunion Ember", "Summoners Union", "Gadgetzan", 15000 },
+}
+
+local SYNTH_KEY_SET = {}
+do
+  for idx = 1, #SYNTH_DRIVERS do
+    SYNTH_KEY_SET[SYNTH_DRIVERS[idx][2]:lower()] = true
+  end
+end
+
+local inFlightJoinTimers = {}
+local inFlightActionTimers = {}
+local openedSynthShift = false
+local pendingRejoin = false
+local activeRiderBookId = nil
+
+local function IsFunc(val)
+  return type(val) == "function"
+end
+
+local function IsTable(val)
+  return type(val) == "table"
+end
+
+local function PrintNotice(msg)
+  Print("[Test Mode] " .. msg)
+end
+
+-- ==== Timer Pools & Stage Helpers ====
+
+-- Slot 1 tracks rider-side simulation timers; slot 2 tracks driver-side timers.
+local CancelTimerPool
+local ScheduleTimer
+do
+  local timerPools = { {}, {} }
+
+  function CancelTimerPool(slot)
+    local pool = timerPools[slot]
+    for idx = 1, #pool do
+      local handle = pool[idx]
+      if handle and IsFunc(handle.Cancel) then
+        pcall(handle.Cancel)
+      end
+    end
+    timerPools[slot] = {}
+    if slot == 2 then
+      inFlightJoinTimers = {}
+      inFlightActionTimers = {}
+    end
+  end
+
+  function ScheduleTimer(slot, delay, callback)
+    local pool = timerPools[slot]
+    if #pool >= 32 then
+      local live = {}
+      for idx = 1, #pool do
+        local handle = pool[idx]
+        if handle and not handle.fired and not handle.cancelled then
+          live[#live + 1] = handle
+        end
+      end
+      pool = live
+      timerPools[slot] = live
+    end
+    local handle = OS.After(delay, callback)
+    if handle then
+      pool[#pool + 1] = handle
+    end
+  end
+end
+
+local function StageLessThan(curStage, targetStage)
+  local ranks = OS.Rider and OS.Rider.STAGE_RANK
+  return IsTable(ranks) and (ranks[Str(curStage, ""):lower()] or 0) < (ranks[targetStage] or 0)
+end
+
+local function ClearOutboxAndPending()
+  local outbox = OS.ChannelOutbox
+  if outbox and IsFunc(outbox.Clear) then
+    outbox.Clear()
+  end
+  local host = OS.AdapterHost
+  local sumunion = host and IsFunc(host.Get) and host.Get("sumunion")
+  if sumunion and IsFunc(sumunion.ClearPending) then
+    pcall(sumunion.ClearPending, sumunion)
+  end
+end
+
+local PurgeSyntheticKeys
+do
+  local function DeleteKeyAndAlt(tbl, key)
+    tbl[key] = nil
+    local altKey = AltRealmlessKey(key)
+    if altKey then
+      tbl[altKey] = nil
+    end
+  end
+
+  function PurgeSyntheticKeys(tbl)
+    if not IsTable(tbl) then
+      return
+    end
+    for key in pairs(SYNTH_KEY_SET) do
+      DeleteKeyAndAlt(tbl, key)
+    end
+    DeleteKeyAndAlt(tbl, Key(SYNTH_RIDER_NAME))
+    DeleteKeyAndAlt(tbl, Key(SYNTH_MAGE_NAME))
+  end
+end
+
+local function FreshTradeState()
+  return { open = false, offered = 0, closedAt = 0, printed = false }
+end
+
+-- ==== Teardown, Seeding & Live Rejoin ====
+
+-- Must run while IsTestMode() is still true so downstream resets recognize sandbox state.
+local function ClearSyntheticState()
+  CancelTimerPool(2)
+  CancelTimerPool(1)
+  ClearOutboxAndPending()
+  activeRiderBookId = nil
+
+  local host = OS.AdapterHost
+  local rider = OS.Rider
+  local driver = OS.Driver
+  local db = OS.db
+
+  if host then
+    if IsFunc(host.ClearCombatDeferred) then
+      host.ClearCombatDeferred()
+    end
+    if IsFunc(host.RemoveDriver) then
+      for idx = 1, #SYNTH_DRIVERS do
+        host.RemoveDriver(SYNTH_DRIVERS[idx][1], SYNTH_DRIVERS[idx][2])
+      end
+    end
+  end
+
+  local riderDb = db and IsTable(db.rider) and db.rider
+  if db then
+    if riderDb then
+      PurgeSyntheticKeys(riderDb.favs)
+      PurgeSyntheticKeys(riderDb.letDown)
+      PurgeSyntheticKeys(riderDb.freeCooldown)
+    end
+    PurgeSyntheticKeys(db.blocklist)
+  end
+
+  if rider then
+    local active = rider.active
+    if active and (active._testMode or SYNTH_KEY_SET[Key(active.driverKey or active.driver)]) then
+      if IsFunc(rider.ResetTestState) then
+        rider.ResetTestState()
+      else
+        rider.pendingSummon = false
+        rider.active = nil
+        rider.pendingInviteFrom = nil
+        rider.pendingSummonFrom = nil
+      end
+    end
+    if riderDb and IsTable(riderDb.activeByChar) then
+      for charKey, saved in pairs(riderDb.activeByChar) do
+        if IsTable(saved) and (saved._testMode or SYNTH_KEY_SET[Key(saved.driverKey or saved.driver)]) then
+          riderDb.activeByChar[charKey] = nil
+        end
+      end
+    end
+  end
+
+  if riderDb and IsTable(riderDb.bounty) and riderDb.bounty._testMode then
+    riderDb.bounty = nil
+    Emit("DEMAND_CHANGED")
+  end
+
+  if driver then
+    if IsTable(driver.queue) then
+      local queue = driver.queue
+      local riderKey = Key(SYNTH_RIDER_NAME)
+      local mageKey = Key(SYNTH_MAGE_NAME)
+      for idx = #queue, 1, -1 do
+        local entry = queue[idx]
+        if entry and (entry._testMode or entry.key == riderKey or entry.key == mageKey) then
+          if driver.pendingSummonReqId == entry.id then
+            driver.pendingSummonAt = 0
+            driver.pendingSummonReqId = nil
+          end
+          if driver.castingReqId == entry.id then
+            driver.castingReqId = nil
+          end
+          if IsTable(driver.tradeState) and driver.tradeState.reqId == entry.id then
+            driver.tradeState = FreshTradeState()
+          end
+          driver.pendingInvites[entry.key] = nil
+          table.remove(queue, idx)
+        end
+      end
+    end
+
+    -- Reset transient driver bookkeeping and recent-completion/trade hooks.
+    driver.lastRiderAskAt = 0
+    driver.lastCompleted = nil
+    driver.lastCompletedSum = nil
+    driver.lastCompletedMss = nil
+    driver._pendTrade = nil
+    driver._atAsked = nil
+
+    if openedSynthShift then
+      openedSynthShift = false
+      driver.state = "closed"
+      driver.manualPause = false
+      driver.pauseReason = nil
+      driver.manualPauseReason = nil
+      driver.autoPausedReason = nil
+      driver._openSince = nil
+      driver.tradeState = FreshTradeState()
+      driver.pendingSummonAt = 0
+      driver.pendingSummonReqId = nil
+      driver.castingReqId = nil
+    end
+  end
+
+  Emit("DRIVERS_CHANGED")
+  Emit("RIDER_CHANGED")
+  Emit("DRIVER_CHANGED")
+  Emit("NETWORKS_CHANGED")
+end
+
+local function SeedDrivers()
+  local host = OS.AdapterHost
+  if not IsTestMode() or not host or not IsFunc(host.ReportDriver) then
+    return 0
+  end
+  local faction = OS.PlayerFaction()
+  local seeded = 0
+  for idx = 1, #SYNTH_DRIVERS do
+    local row = SYNTH_DRIVERS[idx]
+    local isQuickRide = row[10]
+    local hasMageScroll = row[11]
+    if host.ReportDriver(row[1], {
+      name = row[2],
+      dest = row[4],
+      mapID = row[7],
+      x = row[8],
+      y = row[9],
+      price = row[5],
+      seats = row[6],
+      faction = faction,
+      note = "[Test Mode] " .. row[3],
+      quickRide = isQuickRide,
+      driverClass = isQuickRide and "WARLOCK",
+      driverLevel = isQuickRide and 60,
+      mageScroll = hasMageScroll,
+      magePrice = hasMageScroll and 10000,
+      resting = hasMageScroll,
+    }) then
+      seeded = seeded + 1
+    end
+  end
+  return seeded
+end
+
+local function RejoinLiveAdapters()
+  if IsTestMode() or OS.IsRestricted() then
+    return false
+  end
+  pendingRejoin = false
+  local host = OS.AdapterHost
+  if not (host and IsFunc(host.List)) then
+    return false
+  end
+  local adapters = host.List()
+  local rejoinedAny = false
+  for idx = 1, #adapters do
+    local adapter = adapters[idx]
+    if adapter
+      and not adapter.readOnly
+      and host.IsEnabled(adapter.id)
+      and IsFunc(adapter.SetEnabled)
+      and IsFunc(adapter.ReachFacts)
+    then
+      local facts = adapter.ReachFacts()
+      if IsTable(facts) and facts.joined == false and not facts.needsManualJoin then
+        pcall(adapter.SetEnabled, adapter, true)
+        rejoinedAny = true
+      end
+    end
+  end
+  if rejoinedAny then
+    Emit("NETWORKS_CHANGED")
+  end
+  return rejoinedAny
+end
+
+function TestMode.HasPendingRejoin()
+  return pendingRejoin
+end
+
+function TestMode.FlushPendingRejoin()
+  return pendingRejoin and RejoinLiveAdapters() or false
+end
+
+function TestMode.SetEnabled(enabled)
+  OS.EnsureDB()
+  if not IsTable(OS.db.ui) then
+    OS.db.ui = {}
+  end
+  enabled = not not enabled
+  local driver = OS.Driver
+  if driver and IsFunc(driver.FlushStatsTime) then
+    driver.FlushStatsTime()
+  end
+  if enabled then
+    pendingRejoin = false
+    OS.db.ui.testMode = true
+    CancelTimerPool(2)
+    ClearOutboxAndPending()
+    PrintNotice("Sandbox enabled (" .. SeedDrivers() .. " synthetic drivers seeded; zero live traffic).")
+    Emit("NETWORKS_CHANGED")
+    Emit("DRIVERS_CHANGED")
+    Emit("RIDER_CHANGED")
+    Emit("DRIVER_CHANGED")
+  else
+    ClearSyntheticState()
+    OS.db.ui.testMode = false
+    if OS.IsRestricted() then
+      pendingRejoin = true
+    else
+      RejoinLiveAdapters()
+    end
+    PrintNotice("Sandbox disabled (synthetic drivers and state cleared).")
+  end
+  Emit("TESTMODE_CHANGED")
+  return enabled
+end
+
+-- ==== Rider Sandbox Progression & Simulations ====
+
+local function ScheduleRiderArrival(delay, reqId, dest, suffix, clearSummon)
+  ScheduleTimer(1, delay, function()
+    local active = IsTestMode() and OS.Rider and OS.Rider.active
+    if active and active.id == reqId and StageLessThan(active.stage, "arrived") then
+      if clearSummon then
+        OS.Rider.pendingSummon = false
+        OS.Rider.pendingSummonFrom = nil
+      end
+      active.stage = "arrived"
+      active.arrivalSent = true
+      PrintNotice("Arrived at " .. (dest or Str(active.dest, "destination")) .. suffix)
+      Emit("RIDER_CHANGED")
+    end
+  end)
+end
+
+local function AdvanceRiderToAccepted(active, suffix)
+  if StageLessThan(active.stage, "summon_accepted") then
+    active.stage = "summon_accepted"
+  end
+  local reqId = active.id
+  Emit("RIDER_CHANGED")
+  ScheduleRiderArrival(1, reqId, nil, suffix)
+end
+
+function TestMode.OnRiderBook(driver, dest, price)
+  local active = IsTestMode() and OS.Rider and OS.Rider.active
+  if not active then
+    return false
+  end
+
+  local driverIsTable = IsTable(driver)
+  local driverFull = OS.FullName(driverIsTable and (driver.rawName or driver.name) or driver)
+  if driverFull == "" then
+    driverFull = "Testlock Alpha"
+  end
+  local driverName = OS.CleanName(driverFull)
+  local adapterId = (driverIsTable and driver.adapterId) or active.adapterId or "native"
+  dest = Sanitize(dest or (driverIsTable and driver.dest) or active.dest or "Orgrimmar", 40)
+  price = math.max(0, math.floor(Num(price ~= nil and price or (driverIsTable and driver.price or 15000), 15000)))
+
+  active._testMode = true
+  local reqId = active.id
+  if activeRiderBookId == reqId then
+    return true
+  end
+
+  CancelTimerPool(1)
+  activeRiderBookId = reqId
+
+  local function GetActiveRide()
+    local cur = IsTestMode() and OS.Rider and OS.Rider.active
+    return cur and cur.id == reqId and cur
+  end
+
+  local function SendStageEvent(stage, payee)
+    OS.AdapterHost.OnRideEvent(adapterId, {
+      kind = "S",
+      id = reqId,
+      from = driverFull,
+      stage = stage,
+      payee = payee,
+    })
+  end
+
+  ScheduleTimer(1, 0.5, function()
+    if GetActiveRide() then
+      OS.AdapterHost.OnRideEvent(adapterId, {
+        kind = "A",
+        id = reqId,
+        from = driverFull,
+        price = price,
+        eta = 30,
+      })
+    end
+  end)
+
+  ScheduleTimer(1, 1.5, function()
+    if not GetActiveRide() then
+      return
+    end
+    SendStageEvent("invited", driverName)
+    -- Re-check active ride in case OnRideEvent cancelled or replaced it synchronously.
+    local cur = GetActiveRide()
+    if cur and StageLessThan(cur.stage, "ingroup") then
+      OS.Rider.pendingInviteFrom = driverName
+      PrintNotice("Party invite received from " .. driverName .. " (simulated).")
+      Emit("RIDER_CHANGED")
+    end
+  end)
+
+  ScheduleTimer(1, 4, function()
+    local cur = GetActiveRide()
+    if cur and StageLessThan(cur.stage, "ingroup") then
+      OS.Rider.pendingInviteFrom = nil
+      SendStageEvent("ingroup")
+    end
+  end)
+
+  if active.isMageScroll then
+    ScheduleTimer(1, 5.5, function()
+      local cur = GetActiveRide()
+      if cur and StageLessThan(cur.stage, "summon_accepted") then
+        SendStageEvent("summon_accepted")
+        PrintNotice("Cast Scroll of Liminal Passage (simulated).")
+        Emit("RIDER_CHANGED")
+      end
+    end)
+    ScheduleRiderArrival(7.5, reqId, dest, " via MageSS (simulated).")
+  else
+    ScheduleTimer(1, 5.5, function()
+      local cur = GetActiveRide()
+      if cur and StageLessThan(cur.stage, "summoning") then
+        SendStageEvent("summoning")
+      end
+    end)
+
+    ScheduleTimer(1, 7, function()
+      local cur = GetActiveRide()
+      if cur and StageLessThan(cur.stage, "portal") then
+        SendStageEvent("portal")
+        if GetActiveRide() then
+          OS.Rider.pendingSummon = true
+          OS.Rider.pendingSummonFrom = driverName
+          PrintNotice("Summon portal ready from " .. driverName .. " (simulated).")
+          Emit("RIDER_CHANGED")
+        end
+      end
+    end)
+    ScheduleRiderArrival(10, reqId, dest, " (simulated).", true)
+  end
+
+  return true
+end
+
+function TestMode.OnDriverOpen()
+  local driver = OS.Driver
+  local queue = driver and driver.queue
+  if not IsTestMode() or not IsTable(queue) then
+    return false
+  end
+
+  openedSynthShift = true
+  local driverCfg = OS.db and OS.db.driver or {}
+  local shift = driver.GetShift and driver.GetShift() or {}
+  local now = OS.Now()
+  local dest = Sanitize(shift.dest or driverCfg.dest or "Orgrimmar", 40)
+  local added = false
+
+  local function EnqueueSynthetic(riderName, price, isQuickRide, isMageScroll)
+    local riderKey = Key(riderName)
+    for idx = 1, #queue do
+      if queue[idx].key == riderKey then
+        return
+      end
+    end
+    local reqId = OS.NewId()
+    queue[#queue + 1] = {
+      id = reqId,
+      rider = riderName,
+      rawRider = riderName,
+      key = riderKey,
+      adapterId = "native",
+      dest = dest,
+      price = price,
+      isQuickRide = isQuickRide,
+      isMageScroll = isMageScroll,
+      status = "pending",
+      stage = "queued",
+      ts = now,
+      _testMode = true,
+    }
+    added = true
+    return reqId
+  end
+
+  if shift.warlockOpen == true
+    or (shift.warlockOpen == nil and driverCfg.warlockEnabled ~= false and OS.IsQuickRideEligible())
+  then
+    local isQuickRide = driverCfg.acceptQuickRides == true and driverCfg.autoInvite ~= false
+    local price = math.max(0, math.floor(Num(shift.price ~= nil and shift.price or driverCfg.price, 15000)))
+    if isQuickRide and price > 20000 then
+      price = 20000
+    end
+    if EnqueueSynthetic(SYNTH_RIDER_NAME, price, isQuickRide, false) then
+      PrintNotice(
+        "Added synthetic rider: "
+          .. SYNTH_RIDER_NAME
+          .. " ("
+          .. (isQuickRide and "Quick Ride" or "Normal")
+          .. " · "
+          .. OS.FormatMoney(price, isQuickRide and "Free" or nil)
+          .. ")."
+      )
+    end
+  end
+
+  if driverCfg.mageScrollEnabled == true then
+    local magePrice = math.max(0, math.floor(Num(shift.magePrice ~= nil and shift.magePrice or driverCfg.mageScrollPrice, 0)))
+    local reqId = EnqueueSynthetic(SYNTH_MAGE_NAME, magePrice, false, true)
+    if reqId then
+      PrintNotice(
+        "Added synthetic MageSS rider: "
+          .. SYNTH_MAGE_NAME
+          .. " (MageSS · "
+          .. OS.FormatMoney(magePrice, "Free")
+          .. ")."
+      )
+      -- Auto-invite free MageSS riders only when not in split HUD, resting, and group invite permission holds.
+      if magePrice == 0
+        and driverCfg.hudLayout ~= "split"
+        and driver.state == "open"
+        and (not OS.PlayerIsResting or OS.PlayerIsResting())
+        and (not driver.CanInvite or driver.CanInvite())
+        and IsFunc(driver.OnInviteClicked)
+      then
+        driver.OnInviteClicked(reqId, true)
+      end
+    end
+  end
+
+  if added then
+    driver.lastRiderAskAt = now
+    Emit("DRIVER_CHANGED")
+    return true
+  end
+  return false
+end
+
+function TestMode.SimulateAccept()
+  PrintNotice("Accepted group invite (simulated).")
+  local rider = OS.Rider
+  if rider and rider.active then
+    rider.pendingInviteFrom = nil
+    if StageLessThan(rider.active.stage, "ingroup") then
+      rider.active.stage = "ingroup"
+    end
+    Emit("RIDER_CHANGED")
+  end
+  return true
+end
+
+function TestMode.SimulateSummon()
+  PrintNotice("Accepted summon portal (simulated).")
+  local rider = OS.Rider
+  if rider then
+    rider.pendingSummon = false
+    rider.pendingSummonFrom = nil
+    if rider.active then
+      AdvanceRiderToAccepted(rider.active, " (simulated).")
+    else
+      Emit("RIDER_CHANGED")
+    end
+  end
+  return true
+end
+
+function TestMode.SimulateMageScroll()
+  PrintNotice("Cast Scroll of Liminal Passage (simulated).")
+  local active = OS.Rider and OS.Rider.active
+  if active and active.isMageScroll then
+    AdvanceRiderToAccepted(active, " via MageSS (simulated).")
+  end
+  return true
+end
+
+function TestMode.SimulateTrade(idOrName)
+  local targetKey = idOrName ~= nil and Key(idOrName)
+  local active = OS.Rider and OS.Rider.active
+  local amountText = nil
+
+  if active and (idOrName == nil or targetKey == active.driverKey) and StageLessThan(active.stage, "paid") then
+    active.paid = true
+    active.stage = "paid"
+    Emit("RIDER_CHANGED")
+  end
+
+  local queue = OS.Driver and OS.Driver.queue
+  if idOrName ~= nil and IsTable(queue) then
+    for idx = 1, #queue do
+      local entry = queue[idx]
+      if entry.id == idOrName or entry.key == targetKey then
+        entry.paid = true
+        entry.stage = "paid"
+        amountText = OS.FormatMoney(entry.price, "Free")
+        Emit("DRIVER_CHANGED")
+        break
+      end
+    end
+  end
+
+  PrintNotice("Simulated trade completed" .. (amountText and (" (" .. amountText .. ")") or "") .. ".")
+  return true
+end
+
+function TestMode.SimulateLeave()
+  PrintNotice("Left group (simulated).")
+  local rider = OS.Rider
+  if rider then
+    rider.pendingSummon = false
+    rider.pendingInviteFrom = nil
+    rider.pendingSummonFrom = nil
+    Emit("RIDER_CHANGED")
+  end
+  return true
+end
+
+-- ==== Synthetic Driver Queue Progression & Boot Hooks ====
+
+do
+  local function FindDriverQueueEntry(reqId)
+    local driver = IsTestMode() and OS.Driver
+    if driver and IsTable(driver.queue) then
+      for idx = 1, #driver.queue do
+        local entry = driver.queue[idx]
+        if entry.id == reqId then
+          return entry, driver
+        end
+      end
+    end
+    return nil, driver
+  end
+
+  OS.On("DRIVER_CHANGED", function()
+    local driver = OS.Driver
+    local queue = driver and driver.queue
+    if not IsTestMode() or not IsTable(queue) then
+      return
+    end
+
+    for idx = 1, #queue do
+      local entry = queue[idx]
+      if entry and entry._testMode then
+        local reqId = entry.id
+
+        if entry.stage == "invited" and not inFlightJoinTimers[reqId] then
+          inFlightJoinTimers[reqId] = true
+          ScheduleTimer(2, 1.2, function()
+            inFlightJoinTimers[reqId] = nil
+            local cur = FindDriverQueueEntry(reqId)
+            if cur and cur.stage == "invited" then
+              cur.stage = "joined"
+              PrintNotice(cur.rider .. " joined group (simulated).")
+              Emit("DRIVER_CHANGED")
+            end
+          end)
+        end
+
+        if not inFlightActionTimers[reqId] then
+          if entry.isMageScroll then
+            if entry.stage == "joined" then
+              inFlightActionTimers[reqId] = true
+              ScheduleTimer(2, 1.2, function()
+                local cur = FindDriverQueueEntry(reqId)
+                if cur and cur.stage == "joined" then
+                  cur.stage = "summon_accepted"
+                  PrintNotice(cur.rider .. " used Scroll of Liminal Passage (simulated).")
+                  Emit("DRIVER_CHANGED")
+                else
+                  inFlightActionTimers[reqId] = nil
+                end
+              end)
+              ScheduleTimer(2, 2.4, function()
+                inFlightActionTimers[reqId] = nil
+                local cur, drv = FindDriverQueueEntry(reqId)
+                if cur and (cur.stage == "joined" or cur.stage == "summon_accepted") then
+                  if drv._IsBgFree and drv._IsBgFree(cur) then
+                    drv.MarkDone(cur.id)
+                    PrintNotice(cur.rider .. " arrived via free MageSS (auto-finished in background).")
+                  else
+                    cur.stage = "arrived"
+                    cur._arrivedAt = OS.Now()
+                    if OS.PlayAlert then
+                      OS.PlayAlert("arrived")
+                    end
+                    PrintNotice(cur.rider .. " arrived via MageSS (simulated).")
+                    Emit("DRIVER_CHANGED")
+                  end
+                end
+              end)
+            end
+          elseif driver.pendingSummonReqId == reqId then
+            inFlightActionTimers[reqId] = true
+            ScheduleTimer(2, 0.3, function()
+              local cur = FindDriverQueueEntry(reqId)
+              if cur and (cur.stage == "joined" or cur.stage == "invited") then
+                cur.stage = "summoning"
+                Emit("DRIVER_CHANGED")
+              end
+            end)
+            ScheduleTimer(2, 0.7, function()
+              local cur = FindDriverQueueEntry(reqId)
+              if cur and cur.stage == "summoning" then
+                cur.stage = "portal"
+                Emit("DRIVER_CHANGED")
+              end
+            end)
+            ScheduleTimer(2, 1.2, function()
+              inFlightActionTimers[reqId] = nil
+              local cur, drv = FindDriverQueueEntry(reqId)
+              if not drv then
+                return
+              end
+              if drv.pendingSummonReqId == reqId then
+                drv.pendingSummonAt = 0
+                drv.pendingSummonReqId = nil
+              end
+              if cur and (cur.stage == "joined" or cur.stage == "invited" or cur.stage == "summoning" or cur.stage == "portal") then
+                cur.stage = "arrived"
+                PrintNotice(cur.rider .. " arrived via simulated summon.")
+                Emit("DRIVER_CHANGED")
+              end
+            end)
+          end
+        end
+      end
+    end
+  end)
+end
+
+OS.On("DB_READY", SeedDrivers)
+OS.RegisterEvent("PLAYER_LOGIN", function()
+  OS.EnsureDB()
+  SeedDrivers()
+end)
+OS.Every(60, SeedDrivers)

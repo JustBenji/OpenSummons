@@ -1,1 +1,796 @@
-local _,a=...local U,V=true,false local P,Q,R,S,a5="lastServicesPostAt","lastGeneralPostAt","CHAT_MSG_CHANNEL","cooldown","CHANNEL"local n,a7,u,y,v,z,a2,A,j="general","send_unavailable","test_mode","send_failed","driver","services","summon","combat"," "local e={rx=0,tx=0,dropped=0}local b={id="chat",label="Public Chat (/Services)",enabledDefault=U,readOnly=U,stats=e}local k,o,a0,s,i,F,E=math.floor,math.max,math.min,type,pcall,pairs,ipairs local g,c,m,p,B,f,G,M,N,O,T,w,D,x,Y,K,X=a.Str,a.Num,a.Sanitize,a.CleanName,a.Key,a.IsSecret,a.IsTestMode,a.EnsureDB,a.IsRestricted,a.GetChannelIdBySubstr,a.Epoch,a.CompactTarget,a.PlayerName,a.InCombat,a.FormatTemplate,a.Print,a.CleanTpl local q,h,l={},{}local C=3600 local t,H,a6={general=U,algemeen=U,allgemein=U,["général"]=U,geral=U,generale=U,["общий"]=U,["综合"]=U,["綜合"]=U,["공개"]=U},600,60 local W=_G.GENERAL if s(W)=="string"and not f(W)and W~=""then t[a.LowerUtf8(W)]=U end b.GENERAL_BASES,b.GENERAL_MIN_COOLDOWN,b.CROSS_CHANNEL_GAP=t,H,a6 local function d(a)return s(a)=="function"end function b:Init(a)l=a end local Z,r function b.ActiveChannelName()local c=a.Now()if Z and c>=r and c-r<2 then return Z end local _,b=O(z)Z=(s(b)=="string"and b~="")and b or"Services"r=c return Z end function b:Stats()return{rx=e.rx,tx=e.tx,dropped=e.dropped,seen=l and l.GetSightingCount(b.id)or 0,channel=b.ActiveChannelName()}end local r={"([^%w])%d+%.?%d*%s*sec[a-z]*([^%a])"}for _,a in E{"in","within","under","after","every","takes"}do r[#r+1]="([^%w])"..a.."%s+%d+%.?%d*%s*s([^%a])"end for _,a in E{"cd","cast","eta","wait"}do r[#r+1]="([^%w])%d+%.?%d*%s*s%s+"..a.."([^%a])"end local function I(a)local a=g(a,"")if not a:find"%d"then return 0 end a=j..a..j if a:find"%d%.?%s*s"then for b=1,#r do a=a:gsub(r[b],"%1 %2")end end if a:find(",",1,U)then local b repeat b=a a=a:gsub("(%d),(%d%d%d)(%D)","%1%2%3")until a==b a=a:gsub("(%d),(%d)","%1.%2")end local b,d=a:match"[^%w](%d+)%s*g%s*(%d+)%s*s[^%a]"if not b then b,d=a:match"[^%w](%d+)%s*gold%s*(%d+)%s*s[^%a]"end if b and d then local a,b=c(b,0),c(d,0)if a>=0 and a<=10000 and b>=0 and b<=9999 then local a=k(a*10000+b*100+.5)if a>0 then return a end end end local b=a:match"[^%w](%d+%.?%d*)%s*g[^%a]"or a:match"[^%w](%d+%.?%d*)%s*gold[^%a]"if b then local a=c(b,0)if a>0 and a<=10000 then return k(a*10000+.5)end end local a=a:match"[^%w](%d+%.?%d*)%s*s[^%a]"or a:match"[^%w](%d+%.?%d*)%s*silver[^%a]"if a then local a=c(a,0)if a>0 and a<=99999 then return k(a*100+.5)end end return 0 end local function r(b,a)for c=1,#a do if b:find(a[c],1,U)then return U end end return V end local L={" summon "," summons "," summoning "," sum "," sums "," summ "," wuber "}local a1={" tank "," healer "," heal "," dps "," lfg "," boost "," carry "," layer "," have summon "," got summon "}local a3={" wts "," selling "," offering "," clickers "}local a4={" 123 "," inv "}local E={" need "," wtb "," lf "," looking "," buying "}local function J(c,e)local b=g(c,""):lower()if b:find("[wuber eats]",1,U)or not(b:find("sum",1,U)or b:find("wuber",1,U))then return end local d=m(c,220)if d==""then return end local c=d==c and b or d:lower()local b=j..c:gsub("[%c%p]",j):gsub("%s+",j)..j if not r(b,L)or r(b,a1)or b:find" lf%d+m "then return end local e=p(e)if e==""then return end local a=a.Places.Match(d)if not a then return end local g,f=r(b,E),r(b,a3)if g and not f then return"demand",e,a.name,a.key end local g=I(c)if f or r(b,a4)or g>0 or(not c:find("?",1,U)and(c:find("summon to",1,U)or c:find("sum to",1,U)))then return v,e,a.name,a.key,g,d end end function b.ParseLine(c,e)local b,d,f,g,h,i=J(c,e)if not b then return nil end return b==v and{kind=b,sender=d,dest=f,destKey=g,price=h,note=i}or{kind=b,sender=d,dest=f,destKey=g}end local function E(b,c,e,g)local a=s(C_ChatInfo)=="table"and d(C_ChatInfo.SendChatMessage)and C_ChatInfo.SendChatMessage or nil if a then local b,a=i(a,b,c,nil,e)if b and not f(a)and a~=V then return U end if not g then return V,y end end if d(_G.SendChatMessage)then local b,a=i(_G.SendChatMessage,b,c,nil,e)if b and not f(a)and a~=V then return U end return V,y end return V,a and y or a7 end local function y(b,c,d)local b,c=p(b),m(c,d or 220)if b==""or c==""then return V,"invalid"end if b:find("-",1,U)then local a=w(b)if a~=""then b=a end end if G()then K("[Test Mode] Blocked whisper to "..b..": "..a.TruncUtf8(c,80))return U,u end local a,b=E(c,"WHISPER",b,V)if a then e.tx=e.tx+1 return U end return V,b end function b.SendWhisperSafe(b,c)if x()or N()then return V,A end return y(b,c,200)end local function r(c,b)local d=b or a.SERVICES_BASES if s(d)~="table"then return V end local b=g(c,""):gsub("^%d+%.%s*","")b=(b:match"^(.-)%s*%-%s*"or b):match"^%s*(.-)%s*$"or""return d[b]==U or d[a.LowerUtf8(b)]==U end function b.TryWhisperBack(c,e)if G()then K("[Test Mode] Blocked auto-whisper back to "..p(c)..".")return V,u end M()local b=a.db.driver or{}if f(b.whisperBack)or b.whisperBack~=U then return V,"disabled"end if f(b.warlockEnabled)or b.warlockEnabled==V or(d(a.IsQuickRideEligible)and not a.IsQuickRideEligible())then return V,"warlock_disabled"end if not a.Driver or a.Driver.state~="open"then return V,"not_open"end if a.Driver.ComputeSeats and a.Driver.ComputeSeats()<=0 then return V,"full"end if x()or N()then return V,A end if a.PlayerIsDead and a.PlayerIsDead()then return V,"dead"end if a.PlayerInInstance and a.PlayerInInstance()then return V,"instance"end if d(IsInRaid)then local b,a=i(IsInRaid)if b and not f(a)and a then return V,"raid"end end local n,c=p(c),B(c)if n==""or c==""or c==B(D())then return V,"self"end if a.Driver.rosterKeys and a.Driver.rosterKeys[c]then return V,"in_group"end local j,d=a.Places.Normalize(g(b.dest,""))if d==""or e~=d then return V,"dest_mismatch"end if l and l.HasStructuredDriver(c)then return V,v end local d=T()for a,b in F(q)do if(d-b)>=C then q[a]=nil end end if q[c]and(d-q[c])<C then return V,"player_cd"end local e=0 for a=1,#h do local b=h[a]h[a]=nil if(d-b)<C then e=e+1 h[e]=b end end if e>=30 then return V,"hourly_cap"end if e>0 and(d-h[e])<8 then return V,"gap"end local g=a.DEFAULTS.driver.whisperBackText local e={dest=j,price=a.FormatMoney(b.price,(not f(b.acceptQuickRides)and b.acceptQuickRides==U)and"Free"or nil),kw=X(b.whisperKeyword,20,a2),driver=D()}local b=Y(X(b.whisperBackText,180,g),e,200)if b==""then b=Y(g,e,200)end local a,e=y(n,b)if not a then return V,e end q[c],h[#h+1]=d,d return U,b end function b.ResetWhisperBackLimits()q,h={},{}end local L={state="open",queue=0,readOnly=U}function b.HandleChatEvent(j,C,d,_,K,_,_,_,_,h)if G()or not l or not l.IsEnabled(b.id)then return end j=g(j,"")if j=="CHAT_MSG_WHISPER"then return end if f(C)or f(d)then e.dropped=e.dropped+1 return end local u,n,x,p,q,s=J(C,d)if not u then return end local i=u=="demand"if a.Block and a.Block.IsBlocked(d,i and"rider"or v)then return end e.rx=e.rx+1 M()local z=a.db.stats z.chatAdsSeen=o(0,k(c(z.chatAdsSeen,0)))+1 if j==R then local e=(not f(h)and g(h,"")~="")and h or K if not f(e)and r(e)then if a.NoteChanAct and not a.IsSelf(d)then a.NoteChanAct(b.id,b.ActiveChannelName(),i and"r"or"d",B(d))end if i then b.TryWhisperBack(d,p)end end end if u==v then L.name,L.rawName,L.dest,L.price,L.faction,L.note=n,a.FullName(d),x,q,a.PlayerFaction(),s l.ReportDriver(b.id,L)end end function b.OpenWhisper(b,f)local e=p(b)if e==""then return V end local c=w(b)or e if c==""then c=e end local b=w(b,U)or""if b==""then b=c end local e=m(f,40)local b="/w "..b..j..(e~=""and("Hi, summon to "..e.."?")or"Hi, summon available?")if G()then K("[Test Mode] Blocked OpenWhisper: "..b)return U,b end if d(ChatFrame_SendTell)and i(ChatFrame_SendTell,c)then return U,b end if d(ChatFrame_OpenChat)then i(ChatFrame_OpenChat,b)end return U,b end local function h(e,d,a,b,f)local c=k(c(e[d],0))if c<=0 then return 0 end if c>b then if not f and c>b+a then e[d]=b end return a end local b=b-c return b<a and(a-b)or 0 end local function l(p,h)local b,u=a.db.driver or{},a.DEFAULTS.driver.adText local x=p~=nil and X(p,h or 200)or X(b.adText,180,u)if x==""then return""end local n=(a.Driver and d(a.Driver.GetShift))and a.Driver.GetShift()or{}local e=not f(n.warlockOpen)and n.warlockOpen==V local r if e then r=n.magePrice if r==nil then r=b.mageScrollPrice end else r=n.price if r==nil then r=b.price end end r=o(0,k(c(r,0)))local v={dest=X(n.dest,40,X(b.dest,40,"Orgrimmar")),price=(r==0 and(e or(not f(b.acceptQuickRides)and b.acceptQuickRides==U)))and"Free"or r,driver=D(),kw=X(b.whisperKeyword,20,a2)}local q=Y(x,v,h)if q==""and p==nil then q=Y(u,v,h)end return q end function b.GetAdChannel()return(a.db and a.db.driver and g(a.db.driver.adChannel,""):lower()==n)and n or z end W=function(f,b,e)M()local g,d=a.db.stats,T()local a=o(f,a0(1800,k(c(a.db.driver and a.db.driver.adCooldown,900))))return o(h(g,b,a,d),h(g,e,a6,d,U))end function b.ServicesCooldownRemaining()return W(300,P,Q)end function b.GeneralCooldownRemaining()return W(H,Q,P)end function b.AdCooldownRemaining()if b.GetAdChannel()==n then return b.GeneralCooldownRemaining()end return b.ServicesCooldownRemaining()end local function X(b)if d(GetChannelName)then local d,a,b=i(GetChannelName,b)if d and not f(a)and not f(b)then a=c(a,0)if a>0 then return a,g(b,"")end end end return 0,""end local function Y(b,h,l,m)if E(b,a5,h,U)then e.tx=e.tx+1 local b=a.db.stats b[l]=o(0,k(c(b[l],0)))+1 b[m]=T()return U,h end if d(ChatFrame_OpenChat)and i(ChatFrame_OpenChat,a.TruncUtf8("/"..tostring(h)..j..b,255))then return U,h,"chatbox"end return V,a7 end local function c(b)return d(a.IsChannelDisabled)and a.IsChannelDisabled(b)end function b.PostServicesAd(m,n)if G()then K"[Test Mode] Blocked /Services ad post (no chat traffic sent)."return V,u end M()local p,h=N()if p then return V,h or"restricted"end local m=l(m,200)if m==""then return V,"empty"end local h,l if n~=nil then h,l=X(n)else h,l=O(z)end if h<=0 or not r(l)or c(l)then return V,"services_only"end local b=b.ServicesCooldownRemaining()if b>0 then return V,S,b end return Y(m,h,"servicesPosts",P)end function b.PostGeneralAd(p,m)if G()then K"[Test Mode] Blocked /General ad post (no chat traffic sent)."return V,u end M()if x()or N()then return V,A end local b=b.GeneralCooldownRemaining()if b>0 then return V,S,b end local b,h if m~=nil then b,h=X(m)else b,h=O(n)if b<=0 then for d in F(t)do if d~=n then local a,d=O(d)if a>0 then b,h=a,d break end end end end if b<=0 and d(GetChannelName)then for e=1,20 do local i,e=X(e)if i>0 and r(e,t)and not c(e)then b,h=i,e break end end end end if b<=0 or not r(h,t)or c(h)then return V,"general_only"end local f=l(p,255)if f==""then return V,"empty"end return Y(f,b,"generalPosts",Q)end function b.PostAd(a,c)if b.GetAdChannel()==n then return b.PostGeneralAd(a,c)end return b.PostServicesAd(a,c)end b.ExtractPrice=I local function K()Z=nil end do local c=a.RegisterEvent for _,d in F{R,"CHAT_MSG_SAY","CHAT_MSG_YELL"}do c(d,b.HandleChatEvent)end c("CHANNEL_UI_UPDATE",K)c("CHAT_MSG_CHANNEL_NOTICE",K)end a.AdapterHost.Register(b)
+-- Public Chat adapter: passive parser for /Services, /say, and /yell ads,
+-- opt-in /Services demand whisper-back, and manual /Services or /General ad posting.
+-- Never listens to CHAT_MSG_WHISPER (owned exclusively by Engine/Driver.lua).
+local _, OS = ...
+
+-- ==== Adapter Metadata & Constants ====
+
+local stats = { rx = 0, tx = 0, dropped = 0 }
+
+local adapter = {
+  id = "chat",
+  label = "Public Chat (/Services)",
+  enabledDefault = true,
+  readOnly = true,
+  stats = stats,
+}
+
+local host
+local cachedChannelName
+local cachedChannelAt
+
+local SERVICES_MIN_COOLDOWN = 300
+local GENERAL_MIN_COOLDOWN = 600
+local CROSS_CHANNEL_GAP = 60
+local MAX_AD_COOLDOWN = 1800
+local DEFAULT_AD_COOLDOWN = 900
+
+-- Localized base names for the server /General channel so EU/CN/KR/RU clients
+-- resolve /General safely without falling back to unrelated custom channels.
+local GENERAL_BASES = {
+  general = true,
+  algemeen = true,
+  allgemein = true,
+  ["général"] = true,
+  geral = true,
+  generale = true,
+  ["общий"] = true,
+  ["综合"] = true,
+  ["綜合"] = true,
+  ["공개"] = true,
+}
+
+do
+  local globalGeneral = _G.GENERAL
+  if type(globalGeneral) == "string" and not OS.IsSecret(globalGeneral) and globalGeneral ~= "" then
+    GENERAL_BASES[OS.LowerUtf8(globalGeneral)] = true
+  end
+end
+
+adapter.GENERAL_BASES = GENERAL_BASES
+adapter.GENERAL_MIN_COOLDOWN = GENERAL_MIN_COOLDOWN
+adapter.CROSS_CHANNEL_GAP = CROSS_CHANNEL_GAP
+
+local function isFn(fn)
+  return type(fn) == "function"
+end
+
+function adapter:Init(hostRef)
+  host = hostRef
+end
+
+function adapter.ActiveChannelName()
+  local now = OS.Now()
+  if cachedChannelName and now >= cachedChannelAt and (now - cachedChannelAt) < 2 then
+    return cachedChannelName
+  end
+  local _, channelName = OS.GetChannelIdBySubstr("services")
+  cachedChannelName = (type(channelName) == "string" and channelName ~= "") and channelName or "Services"
+  cachedChannelAt = now
+  return cachedChannelName
+end
+
+function adapter:Stats()
+  return {
+    rx = stats.rx,
+    tx = stats.tx,
+    dropped = stats.dropped,
+    seen = host and host.GetSightingCount(adapter.id) or 0,
+    channel = adapter.ActiveChannelName(),
+  }
+end
+
+-- ==== Price Extraction & Message Parsing ====
+
+-- Scrub duration phrases ("in 30s", "10s cd", "5 sec") before silver parsing so
+-- timer suffixes are not mistaken for silver prices.
+local DURATION_PATTERNS = {
+  "([^%w])%d+%.?%d*%s*sec[a-z]*([^%a])",
+  "([^%w])in%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])within%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])under%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])after%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])every%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])takes%s+%d+%.?%d*%s*s([^%a])",
+  "([^%w])%d+%.?%d*%s*s%s+cd([^%a])",
+  "([^%w])%d+%.?%d*%s*s%s+cast([^%a])",
+  "([^%w])%d+%.?%d*%s*s%s+eta([^%a])",
+  "([^%w])%d+%.?%d*%s*s%s+wait([^%a])",
+}
+
+local function extractPrice(text)
+  local s = OS.Str(text, "")
+  if not s:find("%d") then
+    return 0
+  end
+  s = " " .. s .. " "
+
+  if s:find("%d%.?%s*s") then
+    for i = 1, #DURATION_PATTERNS do
+      s = s:gsub(DURATION_PATTERNS[i], "%1 %2")
+    end
+  end
+
+  -- Strip grouped thousands commas (1,000g) before converting decimal commas (1,5g).
+  if s:find(",", 1, true) then
+    local prev
+    repeat
+      prev = s
+      s = s:gsub("(%d),(%d%d%d)(%D)", "%1%2%3")
+    until s == prev
+    s = s:gsub("(%d),(%d)", "%1.%2")
+  end
+
+  local goldStr, silverStr = s:match("[^%w](%d+)%s*g%s*(%d+)%s*s[^%a]")
+  if not goldStr then
+    goldStr, silverStr = s:match("[^%w](%d+)%s*gold%s*(%d+)%s*s[^%a]")
+  end
+  if goldStr and silverStr then
+    local gold, silver = OS.Num(goldStr, 0), OS.Num(silverStr, 0)
+    if gold >= 0 and gold <= 10000 and silver >= 0 and silver <= 9999 then
+      local copper = math.floor(gold * 10000 + silver * 100 + 0.5)
+      if copper > 0 then
+        return copper
+      end
+    end
+  end
+
+  local goldOnly = s:match("[^%w](%d+%.?%d*)%s*g[^%a]")
+    or s:match("[^%w](%d+%.?%d*)%s*gold[^%a]")
+  if goldOnly then
+    local gold = OS.Num(goldOnly, 0)
+    if gold > 0 and gold <= 10000 then
+      return math.floor(gold * 10000 + 0.5)
+    end
+  end
+
+  local silverOnly = s:match("[^%w](%d+%.?%d*)%s*s[^%a]")
+    or s:match("[^%w](%d+%.?%d*)%s*silver[^%a]")
+  if silverOnly then
+    local silver = OS.Num(silverOnly, 0)
+    if silver > 0 and silver <= 99999 then
+      return math.floor(silver * 100 + 0.5)
+    end
+  end
+
+  return 0
+end
+
+adapter.ExtractPrice = extractPrice
+
+local function containsAnyWord(paddedText, words)
+  for i = 1, #words do
+    if paddedText:find(words[i], 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
+-- Padded lowercase word lists matched against space-normalized message text.
+local SUMMON_WORDS = {
+  " summon ",
+  " summons ",
+  " summoning ",
+  " sum ",
+  " sums ",
+  " summ ",
+  " wuber ",
+}
+
+local EXCLUDE_WORDS = {
+  " tank ",
+  " healer ",
+  " heal ",
+  " dps ",
+  " lfg ",
+  " boost ",
+  " carry ",
+  " layer ",
+  " have summon ",
+  " got summon ",
+}
+
+local SELL_WORDS = {
+  " wts ",
+  " selling ",
+  " offering ",
+  " clickers ",
+}
+
+local INVITE_WORDS = {
+  " 123 ",
+  " inv ",
+}
+
+local BUY_WORDS = {
+  " need ",
+  " wtb ",
+  " lf ",
+  " looking ",
+  " buying ",
+}
+
+local function parseRaw(msg, sender)
+  local lowerRaw = OS.Str(msg, ""):lower()
+  if lowerRaw:find("[wuber eats]", 1, true)
+    or not (lowerRaw:find("sum", 1, true) or lowerRaw:find("wuber", 1, true))
+  then
+    return
+  end
+
+  local cleanMsg = OS.Sanitize(msg, 220)
+  if cleanMsg == "" then
+    return
+  end
+
+  local lowerClean = (cleanMsg == msg) and lowerRaw or cleanMsg:lower()
+  local padded = " " .. lowerClean:gsub("[%c%p]", " "):gsub("%s+", " ") .. " "
+  if not containsAnyWord(padded, SUMMON_WORDS)
+    or containsAnyWord(padded, EXCLUDE_WORDS)
+    or padded:find(" lf%d+m ")
+  then
+    return
+  end
+
+  local cleanSender = OS.CleanName(sender)
+  if cleanSender == "" then
+    return
+  end
+
+  local place = OS.Places.Match(cleanMsg)
+  if not place then
+    return
+  end
+
+  local isBuy = containsAnyWord(padded, BUY_WORDS)
+  local isSell = containsAnyWord(padded, SELL_WORDS)
+  if isBuy and not isSell then
+    return "demand", cleanSender, place.name, place.key
+  end
+
+  local price = extractPrice(lowerClean)
+  if isSell
+    or containsAnyWord(padded, INVITE_WORDS)
+    or price > 0
+    or (not lowerClean:find("?", 1, true)
+      and (lowerClean:find("summon to", 1, true) or lowerClean:find("sum to", 1, true)))
+  then
+    return "driver", cleanSender, place.name, place.key, price, cleanMsg
+  end
+end
+
+function adapter.ParseLine(msg, sender)
+  local kind, cleanSender, dest, destKey, price, note = parseRaw(msg, sender)
+  if not kind then
+    return nil
+  end
+  if kind == "driver" then
+    return {
+      kind = kind,
+      sender = cleanSender,
+      dest = dest,
+      destKey = destKey,
+      price = price,
+      note = note,
+    }
+  end
+  return {
+    kind = kind,
+    sender = cleanSender,
+    dest = dest,
+    destKey = destKey,
+  }
+end
+
+-- ==== Outbound Chat & Whisper Helpers ====
+
+-- Sole SendChatMessage call site across the entire addon (enforced by fairness_audit.py).
+-- Whispers disable legacy fallback when C_ChatInfo.SendChatMessage is present so a
+-- rejected modern call never double-sends through the legacy global.
+local function sendChatRaw(msg, chatType, targetOrChanId, tryLegacyFallback)
+  local modernSend = (type(C_ChatInfo) == "table" and isFn(C_ChatInfo.SendChatMessage))
+    and C_ChatInfo.SendChatMessage
+    or nil
+  if modernSend then
+    local ok, ret = pcall(modernSend, msg, chatType, nil, targetOrChanId)
+    if ok and not OS.IsSecret(ret) and ret ~= false then
+      return true
+    end
+    if not tryLegacyFallback then
+      return false, "send_failed"
+    end
+  end
+  if isFn(_G.SendChatMessage) then
+    local ok, ret = pcall(_G.SendChatMessage, msg, chatType, nil, targetOrChanId)
+    if ok and not OS.IsSecret(ret) and ret ~= false then
+      return true
+    end
+    return false, "send_failed"
+  end
+  return false, modernSend and "send_failed" or "send_unavailable"
+end
+
+local function sendWhisperInternal(target, msg, maxBytes)
+  local cleanTarget = OS.CleanName(target)
+  local cleanMsg = OS.Sanitize(msg, maxBytes or 220)
+  if cleanTarget == "" or cleanMsg == "" then
+    return false, "invalid"
+  end
+  if cleanTarget:find("-", 1, true) then
+    local compact = OS.CompactTarget(cleanTarget)
+    if compact ~= "" then
+      cleanTarget = compact
+    end
+  end
+  if OS.IsTestMode() then
+    OS.Print("[Test Mode] Blocked whisper to " .. cleanTarget .. ": " .. OS.TruncUtf8(cleanMsg, 80))
+    return true, "test_mode"
+  end
+  local ok, err = sendChatRaw(cleanMsg, "WHISPER", cleanTarget, false)
+  if ok then
+    stats.tx = stats.tx + 1
+    return true
+  end
+  return false, err
+end
+
+function adapter.SendWhisperSafe(target, msg)
+  if OS.InCombat() or OS.IsRestricted() then
+    return false, "combat"
+  end
+  return sendWhisperInternal(target, msg, 200)
+end
+
+function adapter.OpenWhisper(target, dest)
+  local cleanTarget = OS.CleanName(target)
+  if cleanTarget == "" then
+    return false
+  end
+  local tellTarget = OS.CompactTarget(target) or cleanTarget
+  if tellTarget == "" then
+    tellTarget = cleanTarget
+  end
+  local slashTarget = OS.CompactTarget(target, true) or ""
+  if slashTarget == "" then
+    slashTarget = tellTarget
+  end
+  local cleanDest = OS.Sanitize(dest, 40)
+  local cmd = "/w "
+    .. slashTarget
+    .. " "
+    .. (cleanDest ~= "" and ("Hi, summon to " .. cleanDest .. "?") or "Hi, summon available?")
+  if OS.IsTestMode() then
+    OS.Print("[Test Mode] Blocked OpenWhisper: " .. cmd)
+    return true, cmd
+  end
+  if isFn(ChatFrame_SendTell) and pcall(ChatFrame_SendTell, tellTarget) then
+    return true, cmd
+  end
+  if isFn(ChatFrame_OpenChat) then
+    pcall(ChatFrame_OpenChat, cmd)
+  end
+  return true, cmd
+end
+
+-- ==== Channel Matching & Whisper-Back ====
+
+local function matchesChannelBase(chanName, bases)
+  local baseSet = bases or OS.SERVICES_BASES
+  if type(baseSet) ~= "table" then
+    return false
+  end
+  -- Strip leading channel slot ("4. ") and zone suffix (" - Orgrimmar") before lookup.
+  local cleaned = OS.Str(chanName, ""):gsub("^%d+%.%s*", "")
+  cleaned = (cleaned:match("^(.-)%s*%-%s*") or cleaned):match("^%s*(.-)%s*$") or ""
+  return baseSet[cleaned] == true or baseSet[OS.LowerUtf8(cleaned)] == true
+end
+
+local WHISPER_BACK_WINDOW = 3600
+local WHISPER_BACK_HOURLY_CAP = 30
+local WHISPER_BACK_GAP = 8
+local whisperBackByPlayer = {}
+local whisperBackHistory = {}
+
+-- Opt-in auto-whisper to /Services demand posts, guarded by 19 ordered safety,
+-- eligibility, destination, per-player (1/hr), hourly (30/hr), and gap (8s) checks.
+function adapter.TryWhisperBack(sender, destKey)
+  if OS.IsTestMode() then
+    OS.Print("[Test Mode] Blocked auto-whisper back to " .. OS.CleanName(sender) .. ".")
+    return false, "test_mode"
+  end
+
+  OS.EnsureDB()
+  local drv = OS.db.driver or {}
+  if OS.IsSecret(drv.whisperBack) or drv.whisperBack ~= true then
+    return false, "disabled"
+  end
+  if OS.IsSecret(drv.warlockEnabled)
+    or drv.warlockEnabled == false
+    or (isFn(OS.IsQuickRideEligible) and not OS.IsQuickRideEligible())
+  then
+    return false, "warlock_disabled"
+  end
+  if not OS.Driver or OS.Driver.state ~= "open" then
+    return false, "not_open"
+  end
+  if OS.Driver.ComputeSeats and OS.Driver.ComputeSeats() <= 0 then
+    return false, "full"
+  end
+  if OS.InCombat() or OS.IsRestricted() then
+    return false, "combat"
+  end
+  if OS.PlayerIsDead and OS.PlayerIsDead() then
+    return false, "dead"
+  end
+  if OS.PlayerInInstance and OS.PlayerInInstance() then
+    return false, "instance"
+  end
+  if isFn(IsInRaid) then
+    local ok, inRaid = pcall(IsInRaid)
+    if ok and not OS.IsSecret(inRaid) and inRaid then
+      return false, "raid"
+    end
+  end
+
+  local cleanSender, senderKey = OS.CleanName(sender), OS.Key(sender)
+  if cleanSender == "" or senderKey == "" or senderKey == OS.Key(OS.PlayerName()) then
+    return false, "self"
+  end
+  if OS.Driver.rosterKeys and OS.Driver.rosterKeys[senderKey] then
+    return false, "in_group"
+  end
+
+  local normDest, normDestKey = OS.Places.Normalize(OS.Str(drv.dest, ""))
+  if normDestKey == "" or destKey ~= normDestKey then
+    return false, "dest_mismatch"
+  end
+  if host and host.HasStructuredDriver(senderKey) then
+    return false, "driver"
+  end
+
+  local now = OS.Epoch()
+  for playerKey, sentAt in pairs(whisperBackByPlayer) do
+    if (now - sentAt) >= WHISPER_BACK_WINDOW then
+      whisperBackByPlayer[playerKey] = nil
+    end
+  end
+  if whisperBackByPlayer[senderKey] and (now - whisperBackByPlayer[senderKey]) < WHISPER_BACK_WINDOW then
+    return false, "player_cd"
+  end
+
+  local kept = 0
+  for i = 1, #whisperBackHistory do
+    local sentAt = whisperBackHistory[i]
+    whisperBackHistory[i] = nil
+    if (now - sentAt) < WHISPER_BACK_WINDOW then
+      kept = kept + 1
+      whisperBackHistory[kept] = sentAt
+    end
+  end
+  if kept >= WHISPER_BACK_HOURLY_CAP then
+    return false, "hourly_cap"
+  end
+  if kept > 0 and (now - whisperBackHistory[kept]) < WHISPER_BACK_GAP then
+    return false, "gap"
+  end
+
+  local defaultTpl = OS.DEFAULTS.driver.whisperBackText
+  local vars = {
+    dest = normDest,
+    price = OS.FormatMoney(
+      drv.price,
+      (not OS.IsSecret(drv.acceptQuickRides) and drv.acceptQuickRides == true) and "Free" or nil
+    ),
+    kw = OS.CleanTpl(drv.whisperKeyword, 20, "summon"),
+    driver = OS.PlayerName(),
+  }
+  local msg = OS.FormatTemplate(OS.CleanTpl(drv.whisperBackText, 180, defaultTpl), vars, 200)
+  if msg == "" then
+    msg = OS.FormatTemplate(defaultTpl, vars, 200)
+  end
+
+  local sentOk, sentErr = sendWhisperInternal(cleanSender, msg)
+  if not sentOk then
+    return false, sentErr
+  end
+
+  whisperBackByPlayer[senderKey] = now
+  whisperBackHistory[#whisperBackHistory + 1] = now
+  return true, msg
+end
+
+function adapter.ResetWhisperBackLimits()
+  whisperBackByPlayer = {}
+  whisperBackHistory = {}
+end
+
+-- ==== Inbound Chat Event Handler ====
+
+-- Reusable scratch table; AdapterHost.ReportDriver copies fields synchronously.
+local reusableSighting = { state = "open", queue = 0, readOnly = true }
+
+function adapter.HandleChatEvent(event, msg, sender, _, chanName, _, _, _, _, chanBaseName)
+  if OS.IsTestMode() or not host or not host.IsEnabled(adapter.id) then
+    return
+  end
+
+  event = OS.Str(event, "")
+  if event == "CHAT_MSG_WHISPER" then
+    return
+  end
+  if OS.IsSecret(msg) or OS.IsSecret(sender) then
+    stats.dropped = stats.dropped + 1
+    return
+  end
+
+  local kind, cleanSender, dest, destKey, price, note = parseRaw(msg, sender)
+  if not kind then
+    return
+  end
+
+  local isDemand = (kind == "demand")
+  if OS.Block and OS.Block.IsBlocked(sender, isDemand and "rider" or "driver") then
+    return
+  end
+
+  stats.rx = stats.rx + 1
+  OS.EnsureDB()
+  local dbStats = OS.db.stats
+  dbStats.chatAdsSeen = math.max(0, math.floor(OS.Num(dbStats.chatAdsSeen, 0))) + 1
+
+  if event == "CHAT_MSG_CHANNEL" then
+    local baseName = (not OS.IsSecret(chanBaseName) and OS.Str(chanBaseName, "") ~= "")
+      and chanBaseName
+      or chanName
+    if not OS.IsSecret(baseName) and matchesChannelBase(baseName) then
+      if OS.NoteChanAct and not OS.IsSelf(sender) then
+        OS.NoteChanAct(adapter.id, adapter.ActiveChannelName(), isDemand and "r" or "d", OS.Key(sender))
+      end
+      if isDemand then
+        adapter.TryWhisperBack(sender, destKey)
+      end
+    end
+  end
+
+  if kind == "driver" then
+    reusableSighting.name = cleanSender
+    reusableSighting.rawName = OS.FullName(sender)
+    reusableSighting.dest = dest
+    reusableSighting.price = price
+    reusableSighting.faction = OS.PlayerFaction()
+    reusableSighting.note = note
+    host.ReportDriver(adapter.id, reusableSighting)
+  end
+end
+
+-- ==== Ad Formatting, Cooldowns & Posting ====
+
+-- Clamps corrupt far-future timestamps on the primary channel key while keeping
+-- cross-channel checks read-only so one channel never mutates the other's timer.
+local function computeRemainingCooldown(dbStats, tsKey, cooldownSecs, now, readOnly)
+  local lastAt = math.floor(OS.Num(dbStats[tsKey], 0))
+  if lastAt <= 0 then
+    return 0
+  end
+  if lastAt > now then
+    if not readOnly and lastAt > now + cooldownSecs then
+      dbStats[tsKey] = now
+    end
+    return cooldownSecs
+  end
+  local elapsed = now - lastAt
+  return elapsed < cooldownSecs and (cooldownSecs - elapsed) or 0
+end
+
+local function buildAdText(customTpl, maxOutBytes)
+  local drv = OS.db.driver or {}
+  local defaultAdTpl = OS.DEFAULTS.driver.adText
+  local tpl = customTpl ~= nil
+    and OS.CleanTpl(customTpl, maxOutBytes or 200)
+    or OS.CleanTpl(drv.adText, 180, defaultAdTpl)
+  if tpl == "" then
+    return ""
+  end
+
+  local shift = (OS.Driver and isFn(OS.Driver.GetShift)) and OS.Driver.GetShift() or {}
+  local isMageOnly = not OS.IsSecret(shift.warlockOpen) and shift.warlockOpen == false
+  local rawPrice
+  if isMageOnly then
+    rawPrice = shift.magePrice
+    if rawPrice == nil then
+      rawPrice = drv.mageScrollPrice
+    end
+  else
+    rawPrice = shift.price
+    if rawPrice == nil then
+      rawPrice = drv.price
+    end
+  end
+  rawPrice = math.max(0, math.floor(OS.Num(rawPrice, 0)))
+
+  local vars = {
+    dest = OS.CleanTpl(shift.dest, 40, OS.CleanTpl(drv.dest, 40, "Orgrimmar")),
+    price = (rawPrice == 0 and (isMageOnly or (not OS.IsSecret(drv.acceptQuickRides) and drv.acceptQuickRides == true)))
+      and "Free"
+      or rawPrice,
+    driver = OS.PlayerName(),
+    kw = OS.CleanTpl(drv.whisperKeyword, 20, "summon"),
+  }
+
+  local formatted = OS.FormatTemplate(tpl, vars, maxOutBytes)
+  if formatted == "" and customTpl == nil then
+    formatted = OS.FormatTemplate(defaultAdTpl, vars, maxOutBytes)
+  end
+  return formatted
+end
+
+function adapter.GetAdChannel()
+  return (OS.db and OS.db.driver and OS.Str(OS.db.driver.adChannel, ""):lower() == "general")
+    and "general"
+    or "services"
+end
+
+local function computeChannelCooldown(minFloor, ownKey, otherKey)
+  OS.EnsureDB()
+  local dbStats, now = OS.db.stats, OS.Epoch()
+  local configured = math.max(
+    minFloor,
+    math.min(MAX_AD_COOLDOWN, math.floor(OS.Num(OS.db.driver and OS.db.driver.adCooldown, DEFAULT_AD_COOLDOWN)))
+  )
+  return math.max(
+    computeRemainingCooldown(dbStats, ownKey, configured, now),
+    computeRemainingCooldown(dbStats, otherKey, CROSS_CHANNEL_GAP, now, true)
+  )
+end
+
+function adapter.ServicesCooldownRemaining()
+  return computeChannelCooldown(SERVICES_MIN_COOLDOWN, "lastServicesPostAt", "lastGeneralPostAt")
+end
+
+function adapter.GeneralCooldownRemaining()
+  return computeChannelCooldown(GENERAL_MIN_COOLDOWN, "lastGeneralPostAt", "lastServicesPostAt")
+end
+
+function adapter.AdCooldownRemaining()
+  if adapter.GetAdChannel() == "general" then
+    return adapter.GeneralCooldownRemaining()
+  end
+  return adapter.ServicesCooldownRemaining()
+end
+
+local function resolveChannelById(chanRef)
+  if isFn(GetChannelName) then
+    local ok, id, name = pcall(GetChannelName, chanRef)
+    if ok and not OS.IsSecret(id) and not OS.IsSecret(name) then
+      id = OS.Num(id, 0)
+      if id > 0 then
+        return id, OS.Str(name, "")
+      end
+    end
+  end
+  return 0, ""
+end
+
+local function sendChannelAd(text, chanId, countKey, tsKey)
+  if sendChatRaw(text, "CHANNEL", chanId, true) then
+    stats.tx = stats.tx + 1
+    local dbStats = OS.db.stats
+    dbStats[countKey] = math.max(0, math.floor(OS.Num(dbStats[countKey], 0))) + 1
+    dbStats[tsKey] = OS.Epoch()
+    return true, chanId
+  end
+  if isFn(ChatFrame_OpenChat)
+    and pcall(ChatFrame_OpenChat, OS.TruncUtf8("/" .. tostring(chanId) .. " " .. text, 255))
+  then
+    return true, chanId, "chatbox"
+  end
+  return false, "send_unavailable"
+end
+
+local function isChannelDisabled(chanName)
+  return isFn(OS.IsChannelDisabled) and OS.IsChannelDisabled(chanName)
+end
+
+function adapter.PostServicesAd(customTpl, explicitChanId)
+  if OS.IsTestMode() then
+    OS.Print("[Test Mode] Blocked /Services ad post (no chat traffic sent).")
+    return false, "test_mode"
+  end
+  OS.EnsureDB()
+  local restricted, reason = OS.IsRestricted()
+  if restricted then
+    return false, reason or "restricted"
+  end
+  local text = buildAdText(customTpl, 200)
+  if text == "" then
+    return false, "empty"
+  end
+  local chanId, chanName
+  if explicitChanId ~= nil then
+    chanId, chanName = resolveChannelById(explicitChanId)
+  else
+    chanId, chanName = OS.GetChannelIdBySubstr("services")
+  end
+  if chanId <= 0 or not matchesChannelBase(chanName) or isChannelDisabled(chanName) then
+    return false, "services_only"
+  end
+  local remaining = adapter.ServicesCooldownRemaining()
+  if remaining > 0 then
+    return false, "cooldown", remaining
+  end
+  return sendChannelAd(text, chanId, "servicesPosts", "lastServicesPostAt")
+end
+
+function adapter.PostGeneralAd(customTpl, explicitChanId)
+  if OS.IsTestMode() then
+    OS.Print("[Test Mode] Blocked /General ad post (no chat traffic sent).")
+    return false, "test_mode"
+  end
+  OS.EnsureDB()
+  if OS.InCombat() or OS.IsRestricted() then
+    return false, "combat"
+  end
+  local remaining = adapter.GeneralCooldownRemaining()
+  if remaining > 0 then
+    return false, "cooldown", remaining
+  end
+  local chanId, chanName
+  if explicitChanId ~= nil then
+    chanId, chanName = resolveChannelById(explicitChanId)
+  else
+    chanId, chanName = OS.GetChannelIdBySubstr("general")
+    if chanId <= 0 then
+      for baseName in pairs(GENERAL_BASES) do
+        if baseName ~= "general" then
+          local foundId, foundName = OS.GetChannelIdBySubstr(baseName)
+          if foundId > 0 then
+            chanId, chanName = foundId, foundName
+            break
+          end
+        end
+      end
+    end
+    if chanId <= 0 and isFn(GetChannelName) then
+      for slot = 1, 20 do
+        local foundId, foundName = resolveChannelById(slot)
+        if foundId > 0 and matchesChannelBase(foundName, GENERAL_BASES) and not isChannelDisabled(foundName) then
+          chanId, chanName = foundId, foundName
+          break
+        end
+      end
+    end
+  end
+  if chanId <= 0 or not matchesChannelBase(chanName, GENERAL_BASES) or isChannelDisabled(chanName) then
+    return false, "general_only"
+  end
+  local text = buildAdText(customTpl, 255)
+  if text == "" then
+    return false, "empty"
+  end
+  return sendChannelAd(text, chanId, "generalPosts", "lastGeneralPostAt")
+end
+
+function adapter.PostAd(customTpl, explicitChanId)
+  if adapter.GetAdChannel() == "general" then
+    return adapter.PostGeneralAd(customTpl, explicitChanId)
+  end
+  return adapter.PostServicesAd(customTpl, explicitChanId)
+end
+
+-- ==== Event Registration & Adapter Registration ====
+
+local function invalidateChannelCache()
+  cachedChannelName = nil
+end
+
+do
+  local registerEvent = OS.RegisterEvent
+  registerEvent("CHAT_MSG_CHANNEL", adapter.HandleChatEvent)
+  registerEvent("CHAT_MSG_SAY", adapter.HandleChatEvent)
+  registerEvent("CHAT_MSG_YELL", adapter.HandleChatEvent)
+  registerEvent("CHANNEL_UI_UPDATE", invalidateChannelCache)
+  registerEvent("CHAT_MSG_CHANNEL_NOTICE", invalidateChannelCache)
+end
+
+OS.AdapterHost.Register(adapter)

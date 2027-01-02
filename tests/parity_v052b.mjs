@@ -170,9 +170,22 @@ function extractBaselineFromGit(ref, destDir) {
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith("#"));
 
+  const resolvedDest = path.resolve(destDir);
   for (const rel of tocLuaRels) {
     const posixRel = rel.replace(/\\/g, "/");
-    const outPath = path.join(destDir, ...posixRel.split("/"));
+    const segments = posixRel.split("/");
+    if (
+      posixRel.startsWith("/") ||
+      /^[A-Za-z]:/.test(posixRel) ||
+      segments.some((seg) => seg === "" || seg === "." || seg === "..")
+    ) {
+      throw new Error(`Unsafe path in baseline OpenSummon.toc: ${rel}`);
+    }
+    const outPath = path.resolve(resolvedDest, ...segments);
+    const relCheck = path.relative(resolvedDest, outPath);
+    if (!relCheck || relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+      throw new Error(`Baseline TOC path escapes destination directory: ${rel}`);
+    }
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, gitShowBuffer(posixRel));
   }
@@ -182,36 +195,36 @@ function extractBaselineFromGit(ref, destDir) {
 
 function findPython3() {
   const candidates = [];
-  if (process.env.OPENSUMMON_PYTHON) candidates.push(process.env.OPENSUMMON_PYTHON);
-  const winPy311 = "C:\\Users\\Fernando-PC\\AppData\\Local\\Programs\\Python\\Python311\\python.exe";
-  if (fs.existsSync(winPy311)) candidates.push(winPy311);
-  candidates.push("python3", "python");
+  if (process.env.OPENSUMMON_PYTHON) candidates.push({ cmd: process.env.OPENSUMMON_PYTHON, args: [] });
+  if (process.env.PYTHON) candidates.push({ cmd: process.env.PYTHON, args: [] });
+  if (process.platform === "win32") candidates.push({ cmd: "py", args: ["-3"] });
+  candidates.push({ cmd: "python3", args: [] }, { cmd: "python", args: [] });
 
-  for (const exe of candidates) {
-    const res = spawnSync(exe, ["--version"], { encoding: "utf8" });
+  for (const cand of candidates) {
+    const res = spawnSync(cand.cmd, [...cand.args, "--version"], { encoding: "utf8" });
     if (res.status === 0 && /Python 3\./i.test(`${res.stdout || ""}${res.stderr || ""}`)) {
-      return exe;
+      return cand;
     }
   }
   throw new Error("Could not find a Python 3 interpreter to run scripts/package_addon.py");
 }
 
 function buildMinifiedAddon(workingDir, outDir) {
-  const pythonExe = findPython3();
+  const python = findPython3();
   const packagerPath = path.join(REPO_ROOT, "scripts", "package_addon.py");
   if (!fs.existsSync(packagerPath)) {
     throw new Error(`Packager script not found: ${packagerPath}`);
   }
   const res = spawnSync(
-    pythonExe,
-    [packagerPath, "--source", workingDir, "--out", outDir, "--strict-budget"],
+    python.cmd,
+    [...python.args, packagerPath, "--source", workingDir, "--out", outDir, "--strict-budget"],
     { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }
   );
   if (res.status !== 0) {
     const out = [res.stdout, res.stderr].filter(Boolean).join("\n").trim();
     throw new Error(`package_addon.py exited with ${res.status}:\n${out}`);
   }
-  return { pythonExe, summary: (res.stdout || "").trim() };
+  return { pythonExe: [python.cmd, ...python.args].join(" "), summary: (res.stdout || "").trim() };
 }
 
 function verifyAddonDir(dir, label) {
@@ -265,21 +278,79 @@ const DETERMINISTIC_INIT_LUA = `
   }
 `;
 
+const PARITY_AFTER_INIT_LUA = `
+  local OS = _G.OpenSummon
+  assert(type(OS) == "table" and type(OS.Emit) == "function", "OpenSummon.Emit missing after Core/Init.lua")
+
+  local function __isWidget(v)
+    return type(v) == "table" and rawget(v, "_type") ~= nil and type(rawget(v, "_scripts")) == "table"
+  end
+
+  local function __sanitizeArg(v, seen, depth)
+    depth = depth or 0
+    if depth > 6 then return "<depth>" end
+    local tv = type(v)
+    if tv == "nil" or tv == "boolean" or tv == "number" or tv == "string" then
+      return v
+    elseif tv == "function" then
+      return "<function>"
+    elseif tv == "table" then
+      if __isWidget(v) then
+        return "<widget:" .. tostring(rawget(v, "_type")) .. ":" .. tostring(rawget(v, "_name") or "") .. ">"
+      end
+      seen = seen or {}
+      if seen[v] then return "<cycle>" end
+      seen[v] = true
+      local out = {}
+      for k, val in pairs(v) do
+        out[k] = __sanitizeArg(val, seen, depth + 1)
+      end
+      seen[v] = nil
+      return out
+    end
+    return "<" .. tv .. ">"
+  end
+
+  local __events = {}
+  _G.__PARITY_EVENTS = __events
+  _G.__PARITY_IS_WIDGET = __isWidget
+  _G.__PARITY_SANITIZE_ARG = __sanitizeArg
+
+  -- Intercept OS.Emit right after Core/Init.lua loads so modules that cache
+  -- local Emit = OS.Emit (e.g. Core/TestMode.lua) route through the identical wrapper.
+  local __origEmit = OS.Emit
+  OS.Emit = function(ev, ...)
+    local n = select("#", ...)
+    local args = {}
+    for i = 1, n do
+      local v = select(i, ...)
+      if v == nil then
+        args[i] = "<nil>"
+      else
+        args[i] = __sanitizeArg(v)
+      end
+    end
+    __events[#__events + 1] = {
+      event = tostring(ev),
+      argc = n,
+      args = args,
+    }
+    return __origEmit(ev, ...)
+  end
+`;
+
 const PARITY_PRELUDE_LUA = `
   math.randomseed(${PARITY_RNG_SEED})
   local OS = _G.OpenSummon
   assert(type(OS) == "table", "OpenSummon global table missing after TOC load")
 
+  local __isWidget = _G.__PARITY_IS_WIDGET
   local __PARITY = {
-    events = {},
+    events = _G.__PARITY_EVENTS or {},
     macroCheckpoints = {},
     unorderedBatches = {},
     apiSurface = nil,
   }
-
-  local function __isWidget(v)
-    return type(v) == "table" and rawget(v, "_type") ~= nil and type(rawget(v, "_scripts")) == "table"
-  end
 
   local function __escStr(s)
     local out = {}
@@ -298,6 +369,17 @@ const PARITY_PRELUDE_LUA = `
     return table.concat(out)
   end
 
+  local function __encodeKey(k)
+    local tk = type(k)
+    if tk == "string" then
+      if k:sub(1, 1) == "<" and k:find("^<[a-z]+:") then
+        return "<string:" .. k .. ">"
+      end
+      return k
+    end
+    return "<" .. tk .. ":" .. tostring(k) .. ">"
+  end
+
   local function __encode(v, seen, depth)
     depth = depth or 0
     if depth > 24 then return '"<max_depth>"' end
@@ -314,7 +396,7 @@ const PARITY_PRELUDE_LUA = `
       if math.floor(v) == v and math.abs(v) < 1e15 then
         return string.format("%.0f", v)
       end
-      return string.format("%.10g", v)
+      return string.format("%.15g", v)
     elseif tv == "string" then
       return '"' .. __escStr(v) .. '"'
     elseif tv == "function" then
@@ -349,7 +431,7 @@ const PARITY_PRELUDE_LUA = `
       else
         local keyList = {}
         for k in pairs(v) do
-          keyList[#keyList + 1] = { raw = k, str = tostring(k), tk = type(k) }
+          keyList[#keyList + 1] = { raw = k, str = __encodeKey(k), tk = type(k) }
         end
         table.sort(keyList, function(a, b)
           if a.str ~= b.str then return a.str < b.str end
@@ -368,70 +450,49 @@ const PARITY_PRELUDE_LUA = `
     return '"<' .. __escStr(tv) .. '>"'
   end
 
-  local function __sanitizeArg(v, seen, depth)
-    depth = depth or 0
-    if depth > 6 then return "<depth>" end
-    local tv = type(v)
-    if tv == "nil" or tv == "boolean" or tv == "number" or tv == "string" then
-      return v
-    elseif tv == "function" then
-      return "<function>"
-    elseif tv == "table" then
-      if __isWidget(v) then
-        return "<widget:" .. tostring(rawget(v, "_type")) .. ":" .. tostring(rawget(v, "_name") or "") .. ">"
-      end
-      seen = seen or {}
-      if seen[v] then return "<cycle>" end
-      seen[v] = true
-      local out = {}
-      for k, val in pairs(v) do
-        out[k] = __sanitizeArg(val, seen, depth + 1)
-      end
-      seen[v] = nil
-      return out
-    end
-    return "<" .. tv .. ">"
-  end
-
-  -- Intercept OS.Emit without altering behavior or return values.
-  local __origEmit = OS.Emit
-  OS.Emit = function(ev, ...)
-    local n = select("#", ...)
-    local args = {}
-    for i = 1, n do
-      args[i] = __sanitizeArg(select(i, ...))
-    end
-    __PARITY.events[#__PARITY.events + 1] = {
-      event = tostring(ev),
-      args = args,
-    }
-    return __origEmit(ev, ...)
-  end
-
   -- Canonical sorted-set normalization ONLY for explicitly marked unordered pairs() cleanup batches.
-  function __PARITY.unorderedTx(tag, fn)
+  -- Optional opts.addonPred / opts.chatPred restrict sorting in-place to matching entries so
+  -- sequential beacons or unrelated traffic never have their temporal order masked.
+  function __PARITY.unorderedTx(tag, fn, opts)
+    opts = opts or {}
     local aStart = #MockState.sentAddon + 1
     local cStart = #MockState.sentChat + 1
     fn()
     local aEnd = #MockState.sentAddon
     local cEnd = #MockState.sentChat
-    if aEnd > aStart then
-      local slice = {}
-      for i = aStart, aEnd do slice[#slice + 1] = MockState.sentAddon[i] end
-      table.sort(slice, function(x, y) return __encode(x) < __encode(y) end)
-      for i = 1, #slice do MockState.sentAddon[aStart + i - 1] = slice[i] end
+
+    local function sortFiltered(list, sIdx, eIdx, pred)
+      if eIdx < sIdx then return nil, 0 end
+      local indices = {}
+      local items = {}
+      for i = sIdx, eIdx do
+        local m = list[i]
+        if not pred or pred(m) then
+          indices[#indices + 1] = i
+          items[#items + 1] = m
+        end
+      end
+      if #items > 1 then
+        table.sort(items, function(x, y) return __encode(x) < __encode(y) end)
+        for i = 1, #indices do
+          list[indices[i]] = items[i]
+        end
+      end
+      if #indices == 0 then return nil, 0 end
+      return { indices[1], indices[#indices] }, #indices
     end
-    if cEnd > cStart then
-      local slice = {}
-      for i = cStart, cEnd do slice[#slice + 1] = MockState.sentChat[i] end
-      table.sort(slice, function(x, y) return __encode(x) < __encode(y) end)
-      for i = 1, #slice do MockState.sentChat[cStart + i - 1] = slice[i] end
-    end
-    __PARITY.unorderedBatches[#__PARITY.unorderedBatches + 1] = {
+
+    local addonRange, addonCount = sortFiltered(MockState.sentAddon, aStart, aEnd, opts.addonPred)
+    local chatRange, chatCount = sortFiltered(MockState.sentChat, cStart, cEnd, opts.chatPred)
+
+    local rec = {
       tag = tostring(tag),
-      addonRange = { aStart, aEnd },
-      chatRange = { cStart, cEnd },
+      addonCount = addonCount,
+      chatCount = chatCount,
     }
+    if addonRange then rec.addonRange = addonRange end
+    if chatRange then rec.chatRange = chatRange end
+    __PARITY.unorderedBatches[#__PARITY.unorderedBatches + 1] = rec
   end
 
   local function __inspectModuleKeys(tbl)
@@ -526,6 +587,7 @@ const PARITY_PRELUDE_LUA = `
     return {
       exists = true,
       shown = b:IsShown() == true,
+      visible = b:IsVisible() == true,
       enabled = b:IsEnabled() == true,
       attrType = b:GetAttribute("type"),
       macrotext = b:GetAttribute("macrotext"),
@@ -538,11 +600,27 @@ const PARITY_PRELUDE_LUA = `
     }
   end
 
+  local function __snapFrameVis(f)
+    if not f then return { exists = false } end
+    return {
+      exists = true,
+      shown = f:IsShown() == true,
+      visible = f:IsVisible() == true,
+    }
+  end
+
   function __PARITY.captureMacros()
+    local UI = OS.MainWindow
     return {
       OpenSummonCastButton = __snapSecureBtn("OpenSummonCastButton"),
       OpenSummonMageCastButton = __snapSecureBtn("OpenSummonMageCastButton"),
       OpenSummonRiderHudBtn = __snapSecureBtn("OpenSummonRiderHudBtn"),
+      frames = {
+        main = __snapFrameVis(UI and UI.frame),
+        miniHud = __snapFrameVis(UI and UI.miniHud),
+        mageMiniHud = __snapFrameVis(UI and UI.mageMiniHud),
+        riderHud = __snapFrameVis(UI and UI.riderHud),
+      },
     }
   end
 
@@ -563,6 +641,27 @@ const PARITY_PRELUDE_LUA = `
         sentAddon = MockState.sentAddon,
         sentChat = MockState.sentChat,
         unorderedBatches = __PARITY.unorderedBatches,
+      },
+      sideEffects = {
+        prints = MockState.prints,
+        uiErrors = MockState.uiErrors,
+        invited = MockState.invited,
+        uninvited = MockState.uninvited,
+        initiatedTrade = MockState.initiatedTrade,
+        leftParty = MockState.leftParty,
+        acceptedGroup = MockState.acceptedGroup,
+        declinedGroup = MockState.declinedGroup,
+        confirmedSummon = MockState.confirmedSummon,
+        hiddenPopups = MockState.hiddenPopups,
+        soundCalls = MockState.soundCalls,
+        flashedIcon = MockState.flashedIcon,
+        cvars = MockState.cvars,
+        chatOpened = MockState.chatOpened,
+        tellsOpened = MockState.tellsOpened,
+        joinedAttempts = MockState.joinedAttempts,
+        removedChannels = MockState.removedChannels,
+        setBackdropCalls = MockState.setBackdropCalls,
+        setAlphaZeroCalls = MockState.setAlphaZeroCalls,
       },
       events = __PARITY.events,
       macros = {
@@ -593,7 +692,7 @@ const SCENARIO_SCRIPTS = {
       OS.FireWowEvent("PLAYER_LOGIN")
       P.apiSurface = P.captureApiSurface()
 
-      -- 1. EnsureDB + ClampTipPct + CleanTpl + identity helpers
+      -- 1. EnsureDB + ClampTipPct + whisperKeyword="" + secretSet + UTF-8 + identity helpers
       OS.EnsureDB()
       local clampSamples = {}
       local clampInputs = { "__NIL__", "", "20", "bad", -10, 0, 19.4, 19.7, 20.5, 100, 500, 999 }
@@ -606,7 +705,46 @@ const SCENARIO_SCRIPTS = {
       OS.EnsureDB()
       local ensureDbRoundedPct = OS.db.driver.tipThresholdPct
       OS.db.driver.tipThresholdPct = 20
+      OS.db.driver.whisperKeyword = ""
       OS.EnsureDB()
+      local ensureDbEmptyWhisperKw = OS.db.driver.whisperKeyword
+      OS.db.driver.whisperKeyword = "summon"
+      OS.EnsureDB()
+
+      -- Secret-value sanitization checks (MockState.secretSet)
+      local secSentinel = "__PARITY_SECRET_VAL__"
+      MockState.secretSet[secSentinel] = true
+      local secretChecks = {
+        isSecretTrue = OS.IsSecret(secSentinel),
+        isSecretFalse = OS.IsSecret("plain"),
+        isSecretNil = OS.IsSecret(nil),
+        plainFallback = OS.Plain(secSentinel, "fallback"),
+        plainOk = OS.Plain("ok", "fallback"),
+        strFallback = OS.Str(secSentinel, "fb"),
+        numFallback = OS.Num(secSentinel, 42),
+        optNumNil = OS.OptNum(secSentinel),
+        sanitizeEmpty = OS.Sanitize(secSentinel, 40),
+        cleanTplFallback = OS.CleanTpl(secSentinel, 40, "defTpl"),
+        fmtTplSecret = OS.FormatTemplate("Hi {rider} {price}", { rider = secSentinel, price = 15000 }, 80),
+      }
+      MockState.secretSet[secSentinel] = nil
+
+      -- Multi-byte UTF-8 helpers (Latin-1 & Cyrillic)
+      local utf8Checks = {
+        truncBoundary = OS.TruncUtf8("Caf\\195\\169\\208\\159\\209\\128\\208\\184\\208\\178\\208\\181\\209\\130", 6),
+        lowerLatin = OS.LowerUtf8("CAF\\195\\137 \\195\\132\\195\\150\\195\\156"),
+        lowerCyrillic = OS.LowerUtf8("\\208\\159\\208\\160\\208\\152\\208\\146\\208\\149\\208\\162 \\208\\129"),
+      }
+
+      -- Channel slot stats, addon-whisper suppression & peer metadata helpers
+      OS.NoteAddonWhisper("GhostPeer-EU-PvE", 10)
+      local coreMetaChecks = {
+        channelSlots = OS.GetChannelSlotStats(),
+        suppressedActive = OS.IsSuppressedNotFound("GhostPeer-EU-PvE"),
+        suppressedOther = OS.IsSuppressedNotFound("OtherPeer-EU-PvE"),
+        serverClaim = OS.NoteServerClaim("peerclaim1", "A4454"),
+        peerVersion = OS.NotePeerVersion("0.5.9", "peerver1"),
+      }
 
       local identity = {
         cleanOwn = OS.CleanName("Jean-Luc-EU-PvE"),
@@ -671,6 +809,9 @@ const SCENARIO_SCRIPTS = {
       -- 3. Blocklist CRUD
       local bEmptyOk, bEmptyErr = OS.Block.Add("", "both")
       local bSelfOk, bSelfErr = OS.Block.Add("ParityHost", "both")
+      OS.db.driver.crew = { "CrewBuddy" }
+      local bCrewOk, bCrewErr = OS.Block.Add("CrewBuddy", "both")
+      OS.db.driver.crew = {}
       local bAdd1Ok = OS.Block.Add("Spammer-EU-PvE", "rider", "spam note", "manual")
       local bAdd2Ok = OS.Block.Add("BadLock-OtherRealm", "driver", "overpriced", "manual")
       local bPromoteOk = OS.Block.Add("Spammer", "driver", "", "auto")
@@ -692,6 +833,7 @@ const SCENARIO_SCRIPTS = {
       local blockRes = {
         empty = { bEmptyOk, bEmptyErr },
         self = { bSelfOk, bSelfErr },
+        crewProtected = { bCrewOk, bCrewErr },
         add1 = bAdd1Ok,
         add2 = bAdd2Ok,
         promote = bPromoteOk,
@@ -838,7 +980,44 @@ const SCENARIO_SCRIPTS = {
         tplClamp = OS.FormatTemplate("Prefix {rider} " .. string.rep("x", 80), { rider = "Alice" }, 30),
       }
 
-      -- 6. OS.SmarterFilter
+      -- 6. OS.SmarterFilter + hv/hc upvalue & cache invalidation + mapID fallback
+      local origGetMapInfo = C_Map.GetMapInfo
+      C_Map.GetMapInfo = function(id)
+        if id == 9991 then return { mapID = 9991, name = "Silithus Wastes" } end
+        return origGetMapInfo(id)
+      end
+
+      local function inspectSmarterFilterUpvalues()
+        if type(debug) ~= "table" or type(debug.getupvalue) ~= "function" then
+          return { available = false }
+        end
+        local foundHv, hvType, hvVal = false, nil, nil
+        local foundHc, hcType, hcCount = false, nil, 0
+        local idx = 1
+        while true do
+          local name, val = debug.getupvalue(OS.SmarterFilter, idx)
+          if not name then break end
+          if name == "hv" then
+            foundHv, hvType, hvVal = true, type(val), val
+          elseif name == "hc" then
+            foundHc, hcType = true, type(val)
+            if type(val) == "table" then
+              for _ in pairs(val) do hcCount = hcCount + 1 end
+            end
+          end
+          idx = idx + 1
+        end
+        return {
+          available = true,
+          foundHv = foundHv,
+          hvType = hvType,
+          hvVal = hvVal,
+          foundHc = foundHc,
+          hcType = hcType,
+          hcCount = hcCount,
+        }
+      end
+
       OS.AdapterHost.ClearSightings()
       OS.AdapterHost.ReportDriver("native", { name = "Emi", dest = "Stonard", price = 15000, state = "open", seats = 3, faction = "H", note = "fast clickers ready" })
       OS.AdapterHost.ReportDriver("native", { name = "DuroHost", dest = "Orgrimmar", price = 10000, state = "open", seats = 3, faction = "H" })
@@ -862,10 +1041,24 @@ const SCENARIO_SCRIPTS = {
         sm = namesOf(OS.SmarterFilter(allDrivers, "sm")),
         clickers = namesOf(OS.SmarterFilter(allDrivers, "clickers")),
       }
+      local sfUpvaluesBefore = inspectSmarterFilterUpvalues()
+
+      -- Report new driver with mapID fallback -> bumps driversVersion, invalidates hv/hc
+      OS.AdapterHost.ReportDriver("native", { name = "MapHost", dest = "Custom Camp", mapID = 9991, x = 0.5, y = 0.5, price = 20000, state = "open", seats = 3, faction = "H" })
+      local allDrivers2 = OS.AdapterHost.GetDrivers("", false)
+      filterRes.mapFallback = namesOf(OS.SmarterFilter(allDrivers2, "Silithus"))
+      filterRes.upvaluesBefore = sfUpvaluesBefore
+      filterRes.upvaluesAfter = inspectSmarterFilterUpvalues()
+      filterRes.hvMatchesVersion = (filterRes.upvaluesAfter.hvVal == OS.AdapterHost.GetDriversVersion())
+      C_Map.GetMapInfo = origGetMapInfo
 
       P.finalize({
         clampSamples = clampSamples,
         ensureDbRoundedPct = ensureDbRoundedPct,
+        ensureDbEmptyWhisperKw = ensureDbEmptyWhisperKw,
+        secretChecks = secretChecks,
+        utf8Checks = utf8Checks,
+        coreMetaChecks = coreMetaChecks,
         identity = identity,
         places = placesRes,
         blocklist = blockRes,
@@ -927,11 +1120,33 @@ const SCENARIO_SCRIPTS = {
       MockState.inGroup, MockState.isLeader = false, true
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
 
-      -- 5. Whisper keyword request enters queue
+      -- 4b. Crew add/remove, seats, Pause/Resume & Focus Sound CVar backup/restore
+      local crewAdd1Ok, crewAdd1Err = D.AddCrew("ClickerOne")
+      local crewAddDupOk, crewAddDupErr = D.AddCrew("ClickerOne")
+      local seatsWithCrew = D.ComputeSeats()
+      local crewRemOk = D.RemoveCrew("ClickerOne")
+      local pausedState = D.Pause("manual")
+      local resumedState = D.Resume()
+
+      OS.db.driver.focusSound = true
+      local focusOnOk = OS.SyncFocusSound()
+      local focusActiveOn = OS.IsFocusSoundActive()
+      local focusBackupOn = OS.db.stats and OS.db.stats._focusAudioBackup ~= nil
+      OS.db.driver.focusSound = false
+      local focusOffOk = OS.SyncFocusSound()
+      local focusActiveOff = OS.IsFocusSoundActive()
+      local focusBackupAfterOff = OS.db.stats and OS.db.stats._focusAudioBackup ~= nil
+
+      -- 5. Whisper keyword = "" (empty disables non-aggressive match), then "summon" enters queue
+      OS.db.driver.aggressiveWhispers = false
+      OS.db.driver.whisperKeyword = ""
+      OS.FireWowEvent("CHAT_MSG_WHISPER", "summon please", "IgnoredWhisper-EU-PvE")
+      local queueCountAfterEmptyKw = #D.queue
+      OS.db.driver.whisperKeyword = "summon"
       OS.FireWowEvent("CHAT_MSG_WHISPER", "summon please", "WhisperRider-EU-PvE")
       local whisperReqId = D.queue[1] and D.queue[1].id or nil
 
-      -- 6. Structured request -> accept/invite -> join -> summon -> tip trade -> TipInfo/BuildThanksText -> MarkDone -> ThankCompleted -> DismissCompleted
+      -- 6. Structured request -> accept/invite -> join -> summon -> tip trade -> TipInfo/BuildThanksText -> MarkDone -> ThankCompleted -> DismissCompleted (live SUM + MSS)
       OS.Emit("RIDE_REQUEST", {
         id = "P1TIPR",
         rider = "TippyRider",
@@ -940,7 +1155,7 @@ const SCENARIO_SCRIPTS = {
         dest = "Orgrimmar",
         price = 20000,
       })
-      local acceptTipOk = D.AcceptById("P1TIPR", false)
+      local acceptTipOk, acceptTipErr = D.AcceptById("P1TIPR", false)
       local planAfterAccept = D.NextButtonPlan()
 
       MockState.inGroup = true
@@ -983,46 +1198,148 @@ const SCENARIO_SCRIPTS = {
         thanked = D.lastCompletedSum.thanked == true,
       } or nil
 
-      local thankComp1Ok = D.ThankCompleted("P1TIPR", "sum")
-      local thankComp2Ok = D.ThankCompleted("P1TIPR", "sum")
-      local dismissOk = D.DismissCompleted("P1TIPR", "sum")
-      local dismissEmptyOk = D.DismissCompleted("P1TIPR", "sum")
+      local thankComp1Ok, thankComp1Err = D.ThankCompleted("P1TIPR", "sum")
+      local lastCompSumAfterThank = D.lastCompletedSum
+      local thankComp2Ok, thankComp2Err = D.ThankCompleted("P1TIPR", "sum")
 
-      -- 7. WhisperRider: MarkPaid + OnThanksClicked + auto-kick quick-leave check
+      -- Positive DismissCompleted("sum", id) on a second unthanked completed SUM record
+      OS.Emit("RIDE_REQUEST", {
+        id = "P1DISM",
+        rider = "DismissRider",
+        rawRider = "DismissRider-EU-PvE",
+        adapterId = "native",
+        dest = "Orgrimmar",
+        price = 20000,
+      })
+      D.AcceptById("P1DISM", true)
+      local markDoneDismOk = D.MarkDone("P1DISM")
+      local dismissSumLiveOk = D.DismissCompleted("sum", "P1DISM")
+      local lastCompSumAfterDismiss = D.lastCompletedSum
+      local dismissSumEmptyOk = D.DismissCompleted("sum", "P1DISM")
+
+      -- Paid MageSS completion: ThankCompleted("mss") + positive DismissCompleted("mss", id)
+      OS.Emit("RIDE_REQUEST", {
+        id = "P1MSS1",
+        rider = "MssThankRider",
+        rawRider = "MssThankRider-EU-PvE",
+        adapterId = "native",
+        dest = "Orgrimmar",
+        price = 5000,
+        isMageScroll = true,
+      })
+      D.AcceptById("P1MSS1", true)
+      D.MarkPaid("P1MSS1")
+      local markDoneMss1Ok = D.MarkDone("P1MSS1")
+      local lastCompMssAfterDone = D.lastCompletedMss and {
+        id = D.lastCompletedMss.id,
+        rider = D.lastCompletedMss.rider,
+        price = D.lastCompletedMss.price,
+        isMageScroll = D.lastCompletedMss.isMageScroll == true,
+      } or nil
+      local thankMssOk = D.ThankCompleted("P1MSS1", "mss")
+      local lastCompMssAfterThank = D.lastCompletedMss
+
+      OS.Emit("RIDE_REQUEST", {
+        id = "P1MSS2",
+        rider = "MssDismRider",
+        rawRider = "MssDismRider-EU-PvE",
+        adapterId = "native",
+        dest = "Orgrimmar",
+        price = 5000,
+        isMageScroll = true,
+      })
+      D.AcceptById("P1MSS2", true)
+      D.MarkDone("P1MSS2")
+      local dismissMssLiveOk = D.DismissCompleted("mss", "P1MSS2")
+      local lastCompMssAfterDismiss = D.lastCompletedMss
+      local dismissMssEmptyOk = D.DismissCompleted("mss", "P1MSS2")
+
+      -- 7. WhisperRider: MarkPaid + OnThanksClicked, then free MageSS bg-finish -> 8s _FlushBgKick UninviteUnit
       local markPaidOk = whisperReqId and D.MarkPaid(whisperReqId) or false
       MockState.groupMembers = {
         { unit = "party1", name = "WhisperRider", realm = "EU-PvE", connected = true },
       }
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
       local onThanksOk = whisperReqId and D.OnThanksClicked(whisperReqId) or false
-      MockState.time = MockState.time + 2.5
-      OS.RunTickers()
 
-      -- 8. Unordered pairs() pendingInvites expiry cleanup batch + ClearLog
+      -- Free MageSS background finish + 8s auto-uninvite (_FinishBgFree -> _bgKick -> _FlushBgKick)
+      MockState.inGroup = false
+      MockState.groupMembers = {}
+      OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+      D.SetHudLayout("allinone")
+      D.SetMageScrollPrice(0)
+      OS.Emit("RIDE_REQUEST", {
+        id = "P1BGFR",
+        rider = "BgFreeMage",
+        rawRider = "BgFreeMage",
+        adapterId = "native",
+        dest = "Orgrimmar",
+        price = 0,
+        isMageScroll = true,
+      })
+      local bgFreeInvitedStage = nil
+      for i = 1, #D.queue do
+        if D.queue[i].id == "P1BGFR" then bgFreeInvitedStage = D.queue[i].stage; break end
+      end
+      MockState.inGroup = true
+      MockState.groupMembers = {
+        { unit = "party1", name = "BgFreeMage", connected = true },
+      }
+      OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+      OS.Emit("RIDE_EVENT", { kind = "L", id = "P1BGFR", from = "BgFreeMage" })
+      local bgFreeUninvImmediate = #MockState.uninvited
+      local bgFreeLastCompMss = D.lastCompletedMss and D.lastCompletedMss.rider or nil
+      MockState.time = MockState.time + 8.5
+      OS.RunTickers()
+      local bgFreeUninvAfter8s = #MockState.uninvited
+      D.SetMageScrollPrice(5000)
+
+      -- 8. Unordered pairs() pendingInvites expiry cleanup batch (narrow WHISPER predicate) + ClearLog("sum" / "mss")
       MockState.inGroup = false
       MockState.groupMembers = {}
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
       OS.Emit("RIDE_REQUEST", { id = "P1EXP1", rider = "ExpireOne", rawRider = "ExpireOne", adapterId = "native", dest = "Orgrimmar", price = 20000 })
       OS.Emit("RIDE_REQUEST", { id = "P1EXP2", rider = "ExpireTwo", rawRider = "ExpireTwo", adapterId = "native", dest = "Orgrimmar", price = 20000 })
-      D.AcceptById("P1EXP1", true)
-      D.AcceptById("P1EXP2", true)
+      local invExp1Ok, invExp1Err = D.OnInviteClicked("P1EXP1", true)
+      local invExp2Ok, invExp2Err = D.OnInviteClicked("P1EXP2", true)
+      -- Advance just before 60s expiry outside unorderedTx so periodic CHANNEL beacons stay strictly ordered
+      MockState.time = MockState.time + 58
+      OS.RunTickers()
       P.unorderedTx("pendingInvites_expire", function()
-        MockState.time = MockState.time + 95
+        MockState.time = MockState.time + 3
         OS.RunTickers()
-      end)
+      end, {
+        addonPred = function(m) return m.chatType == "WHISPER" end,
+      })
+      local expStagesAfter = {}
+      for i = 1, #D.queue do
+        if D.queue[i].id == "P1EXP1" or D.queue[i].id == "P1EXP2" then
+          expStagesAfter[D.queue[i].id] = D.queue[i].stage
+        end
+      end
 
       OS.Emit("RIDE_REQUEST", { id = "P1CLR1", rider = "ClearMe", rawRider = "ClearMe", adapterId = "native", dest = "Orgrimmar", price = 20000 })
-      local clearLogCount = D.ClearLog("sum")
+      OS.Emit("RIDE_REQUEST", { id = "P1CLRM", rider = "ClearMss", rawRider = "ClearMss", adapterId = "native", dest = "Orgrimmar", price = 5000, isMageScroll = true })
+      local clearLogSumCount = D.ClearLog("sum")
+      local clearLogMssCount = D.ClearLog("mss")
 
-      -- 9. TestMode enable -> OnDriverOpen -> timers -> disable teardown
+      -- 9. TestMode enable -> OnDriverOpen -> timers -> measure 0 TX DURING TestMode -> disable teardown
       local txBeforeTm = #MockState.sentAddon + #MockState.sentChat
       local tmOn = OS.TestMode.SetEnabled(true)
       local tmDriverOpen = OS.TestMode.OnDriverOpen()
       local tmQueueCountOn = #D.queue
       MockState.time = MockState.time + 3.0
       OS.RunTickers()
+      local txDuringTm = #MockState.sentAddon + #MockState.sentChat
       local tmOff = OS.TestMode.SetEnabled(false)
       local txAfterTm = #MockState.sentAddon + #MockState.sentChat
+
+      local tmEventCount = 0
+      for i = 1, #P.events do
+        if P.events[i].event == "TESTMODE_CHANGED" then
+          tmEventCount = tmEventCount + 1
+        end
+      end
 
       local closeState = D.Close()
 
@@ -1033,9 +1350,19 @@ const SCENARIO_SCRIPTS = {
         openDualState = openDualState,
         shiftDual = shiftDual,
         shiftNonLeaderDual = shiftNonLeaderDual,
+        crewAndPause = {
+          add1 = { crewAdd1Ok, crewAdd1Err },
+          addDup = { crewAddDupOk, crewAddDupErr },
+          seatsWithCrew = seatsWithCrew,
+          remOk = crewRemOk,
+          pausedState = pausedState,
+          resumedState = resumedState,
+          focusSound = { focusOnOk, focusActiveOn, focusBackupOn, focusOffOk, focusActiveOff, focusBackupAfterOff },
+        },
         planIdle = planIdle,
+        queueCountAfterEmptyKw = queueCountAfterEmptyKw,
         whisperReqId = whisperReqId,
-        acceptTipOk = acceptTipOk,
+        acceptTip = { acceptTipOk, acceptTipErr },
         planAfterAccept = planAfterAccept,
         tipInfo20 = tipInfo20,
         tipInfo50 = tipInfo50,
@@ -1044,20 +1371,44 @@ const SCENARIO_SCRIPTS = {
         planPaidTip = planPaidTip,
         markDoneTipOk = markDoneTipOk,
         lastCompAfterDone = lastCompAfterDone,
-        thankComp = { thankComp1Ok, thankComp2Ok },
-        dismiss = { dismissOk, dismissEmptyOk },
+        thankComp = { thankComp1Ok, thankComp1Err, thankComp2Ok, thankComp2Err },
+        lastCompSumAfterThank = lastCompSumAfterThank,
+        dismissSum = { markDoneDismOk, dismissSumLiveOk, lastCompSumAfterDismiss, dismissSumEmptyOk },
+        mssCompleted = {
+          markDoneMss1Ok = markDoneMss1Ok,
+          lastCompMssAfterDone = lastCompMssAfterDone,
+          thankMssOk = thankMssOk,
+          lastCompMssAfterThank = lastCompMssAfterThank,
+          dismissMss = { dismissMssLiveOk, lastCompMssAfterDismiss, dismissMssEmptyOk },
+        },
         markPaidOk = markPaidOk,
         onThanksOk = onThanksOk,
+        bgFree = {
+          invitedStage = bgFreeInvitedStage,
+          uninvImmediate = bgFreeUninvImmediate,
+          lastCompMss = bgFreeLastCompMss,
+          uninvAfter8s = bgFreeUninvAfter8s,
+        },
         uninvited = MockState.uninvited,
-        clearLogCount = clearLogCount,
+        pendingInvitesExp = {
+          inv1 = { invExp1Ok, invExp1Err },
+          inv2 = { invExp2Ok, invExp2Err },
+          stagesAfter = expStagesAfter,
+        },
+        clearLogSumCount = clearLogSumCount,
+        clearLogMssCount = clearLogMssCount,
         testMode = {
           on = tmOn,
           driverOpen = tmDriverOpen,
           queueCountOn = tmQueueCountOn,
           off = tmOff,
-          txDelta = txAfterTm - txBeforeTm,
+          txDeltaDuring = txDuringTm - txBeforeTm,
+          txDeltaAfterDisable = txAfterTm - txBeforeTm,
+          tmEventCount = tmEventCount,
           queueCountAfter = #D.queue,
           lastCompAfterOff = D.lastCompleted,
+          lastCompSumAfterOff = D.lastCompletedSum,
+          lastCompMssAfterOff = D.lastCompletedMss,
         },
         closeState = closeState,
         driverStats = OS.GetDriverStats(),
@@ -1128,19 +1479,22 @@ const SCENARIO_SCRIPTS = {
       }, "~")
       OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", rxBeaconD, "CHANNEL", "NatDriver-EU-PvE", nil, nil, 7, "OpenSummonH")
 
-      -- Inbound Q triggers deterministic jittered D reply (0.5..2.5s)
+      -- Inbound Q triggers deterministic jittered D reply (0.5..2.5s), plus T~1~ probe
       MockState.time = MockState.time + 16.0
       OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "Q~1~H~0.5.2", "CHANNEL", "NatRider-EU-PvE", nil, nil, 7, "OpenSummonH")
+      OS.FireWowEvent("CHAT_MSG_ADDON", "OPENSUM", "T~1~probe1", "CHANNEL", "NatPeer-EU-PvE", nil, nil, 7, "OpenSummonH")
       MockState.time = MockState.time + 3.0
       OS.RunTickers()
 
-      -- THROTTLED notice -> refusal + 10s backoff retry
+      -- THROTTLED notice -> refusal + 10s backoff retry + NeedsManualJoin/ClearRefusal check
       OS.FireWowEvent("CHAT_MSG_CHANNEL_NOTICE", "THROTTLED", nil, nil, "7. OpenSummonH", nil, nil, nil, 7, "OpenSummonH")
       local natFactsThrottled = native.ReachFacts()
+      local natNeedsManualMid = native.NeedsManualJoin()
       MockState.time = MockState.time + 10.5
       OS.RunTickers()
       local natFactsPostRetry = native.ReachFacts()
 
+      native.ClearRefusal()
       native.ResetWalk(false)
       local natFactsAfterResetFalse = native.ReachFacts()
       native.ResetWalk(true)
@@ -1205,7 +1559,7 @@ const SCENARIO_SCRIPTS = {
       end
       local wdCountAfterWindow = countWuberWhisperQ(wdStartCount)
 
-      -- IsConflictLoaded matrix (absent, _G.Wuber, _G.Wyft, C_AddOns.IsAddOnLoaded)
+      -- IsConflictLoaded matrix (absent, _G.Wuber, _G.Wyft, C_AddOns.IsAddOnLoaded Wuber/Wyft)
       local conflictMatrix = {
         baseWuber = wuber.IsConflictLoaded(),
         baseWyft = wyft.IsConflictLoaded(),
@@ -1219,6 +1573,23 @@ const SCENARIO_SCRIPTS = {
       loadedAddons["Wuber"] = true
       conflictMatrix.addonWuber = { wuber.IsConflictLoaded(), wyft.IsConflictLoaded() }
       loadedAddons["Wuber"] = nil
+      loadedAddons["Wyft"] = true
+      conflictMatrix.addonWyft = { wuber.IsConflictLoaded(), wyft.IsConflictLoaded() }
+      loadedAddons["Wyft"] = nil
+
+      -- Direct wb._wd / wy._wd secret-safety & cross-isolation + VIP Q/VG strip
+      local secWd = "__PARITY_WD_SECRET__"
+      MockState.secretSet[secWd] = true
+      local wdDirect = {
+        wbSecretKey = wuber._wd(secWd, 1),
+        wbSecretMode = wuber._wd("wubdriver", secWd),
+        wySecretKey = wyft._wd(secWd, 1),
+        wbSeenPeer = wuber._wd("wubdriver", 1) ~= false,
+        wyCrossIsolated = wyft._wd("wubdriver", 1) == false,
+      }
+      MockState.secretSet[secWd] = nil
+      OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "Q~1~1~VIPTAG~~~~~2.9.31", "CHANNEL", "VipQPeer", nil, nil, 8, "WuberRideH")
+      OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "VG~1~ignored_vip_gossip", "CHANNEL", "VipGPeer", nil, nil, 8, "WuberRideH")
 
       -- 3. SummonersUnion: 1~S~ beacon, Ping=0 TX, SendRequest pacer, inbound 1~S~req & 1~S~off
       AH.SetEnabled("sumunion", true)
@@ -1246,7 +1617,7 @@ const SCENARIO_SCRIPTS = {
       OS.FireWowEvent("CHAT_MSG_ADDON", "SUMUNION", "1~S~off", "CHANNEL", "UnionLock-EU-PvE", nil, nil, 6, "SummonersUnion")
       local suSeenAfterOff = AH.GetSightingCount("sumunion")
 
-      -- 4. PublicChat: ParseLine + PostServicesAd + PostGeneralAd + TryWhisperBack
+      -- 4. PublicChat: ParseLine + live CHAT_MSG_CHANNEL/SAY/YELL + CHAT_MSG_WHISPER ignore + OpenWhisper/SendWhisperSafe + whisperKeyword="" fallback
       local chatParseDriver = chat.ParseLine("WTS summon to Kargath 2g 50s clickers ready!", "ChatLock")
       local chatParseDemand = chat.ParseLine("WTB summon to Orgrimmar please", "ChatRider")
       local chatParseIgnore = chat.ParseLine("LFM UBRS tank healer dps", "DungeonGuy")
@@ -1257,8 +1628,77 @@ const SCENARIO_SCRIPTS = {
       local postGen1Ok, postGen1Ch = chat.PostGeneralAd()
 
       OS.db.driver.whisperBack = true
+      OS.db.driver.whisperKeyword = ""
       local wb1Ok, wb1Msg = chat.TryWhisperBack("ChatRider-EU-PvE", "orgrimmar")
       local wb2Ok, wb2Err = chat.TryWhisperBack("ChatRider-EU-PvE", "orgrimmar")
+      OS.db.driver.whisperKeyword = "summon"
+
+      -- Live chat event ingestion (CHANNEL driver + demand, SAY, YELL; WHISPER must be ignored)
+      MockState.epoch = MockState.epoch + 10
+      OS.FireWowEvent("CHAT_MSG_CHANNEL", "WTS summon to Booty Bay 2g clickers ready", "LiveChatLock-EU-PvE", "", "4. Services", "", "", 0, 4, "Services")
+      OS.FireWowEvent("CHAT_MSG_CHANNEL", "WTB summon to Orgrimmar please", "LiveDemandRider-EU-PvE", "", "4. Services", "", "", 0, 4, "Services")
+      OS.FireWowEvent("CHAT_MSG_SAY", "WTS summon to Kargath 1g 50s", "SayLock-EU-PvE")
+      OS.FireWowEvent("CHAT_MSG_YELL", "WTS summon to Gadgetzan 2g", "YellLock-EU-PvE")
+      local rxBeforeWhisper = chat:Stats().rx
+      OS.FireWowEvent("CHAT_MSG_WHISPER", "WTS summon to Everlook 2g", "WhisAdLock-EU-PvE")
+      local rxAfterWhisper = chat:Stats().rx
+      local openWhisOk, openWhisCmd = chat.OpenWhisper("LiveChatLock-EU-PvE", "Booty Bay")
+      local sendWhisOk, sendWhisErr = chat.SendWhisperSafe("LiveChatLock-EU-PvE", "On my way to Booty Bay!")
+
+      -- 4b. OS._wuberScan 12-slot scanner lifecycle + nested keys snapshot
+      local function snapWuberScan()
+        local sc = OS._wuberScan
+        if type(sc) ~= "table" then return nil end
+        local topKeys = {}
+        for k in pairs(sc) do topKeys[#topKeys + 1] = tostring(k) end
+        table.sort(topKeys)
+        local slots = {}
+        if type(sc.s) == "table" then
+          for i = 1, #sc.s do
+            local e = sc.s[i]
+            slots[i] = e and {
+              n = e.n,
+              mn = e.mn,
+              on = e.on,
+              pn = e.pn,
+              sm = e.sm,
+              p = e.p == true,
+              j = e.j == true,
+              d = e.d == true,
+              c = e.c == true,
+              r = e.r,
+            } or nil
+          end
+        end
+        return {
+          topKeys = topKeys,
+          a = sc.a == true,
+          f = sc.f,
+          r = sc.r,
+          c = sc.c,
+          x = sc.x,
+          slots = slots,
+        }
+      end
+
+      local wScanStartOk, wScanStartErr = OS.StartWuberScan()
+      MockState.time = MockState.time + 4.0
+      OS.RunTickers()
+      OS.FireWowEvent("CHAT_MSG_CHANNEL_NOTICE", "WRONG_PASSWORD", "", "", "WuberRideH", "", "", 0, 0, "WuberRideH")
+      local liftChanId = MockState.channels["WuberLiftH"]
+      if liftChanId then
+        local fScan = {}
+        for i = 1, 35 do fScan[i] = "" end
+        fScan[1], fScan[2], fScan[3], fScan[4], fScan[5], fScan[6], fScan[7], fScan[8], fScan[9], fScan[10], fScan[11], fScan[13], fScan[16], fScan[29], fScan[32] =
+          "Orgrimmar", "1454", "452", "638", "20000", "summon", "open", "1", "3", "H", "2.9.31", "0", "1", "A", "A4454"
+        OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "D~1~" .. table.concat(fScan, "~"), "CHANNEL", "ScanMatchLock", "", "", liftChanId, liftChanId .. ". WuberLiftH")
+        fScan[29], fScan[32] = "B", "B6940"
+        OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "D~1~" .. table.concat(fScan, "~"), "CHANNEL", "ScanOtherLock", "", "", liftChanId, liftChanId .. ". WuberLiftH")
+        OS.FireWowEvent("CHAT_MSG_ADDON", "WUBER", "Q~1~1~~~~~~2.9.31", "CHANNEL", "ScanPeer", "", "", liftChanId, liftChanId .. ". WuberLiftH")
+      end
+      local wScanActiveSnap = snapWuberScan()
+      local wScanStopOk = OS.StopWuberScan("parity_done")
+      local wScanAfterStopSnap = snapWuberScan()
 
       -- 5. ExternalStubs metadata
       local stubs = {}
@@ -1281,6 +1721,7 @@ const SCENARIO_SCRIPTS = {
         native = {
           beaconOk = nativeBeaconOk,
           factsThrottled = natFactsThrottled,
+          needsManualMid = natNeedsManualMid,
           factsPostRetry = natFactsPostRetry,
           factsResetFalse = natFactsAfterResetFalse,
           factsResetTrue = natFactsAfterResetTrue,
@@ -1294,6 +1735,13 @@ const SCENARIO_SCRIPTS = {
           wdCountAtCap = wdCountAtCap,
           wdCountAfterWindow = wdCountAfterWindow,
           conflictMatrix = conflictMatrix,
+          wdDirect = wdDirect,
+          wuberScan = {
+            start = { wScanStartOk, wScanStartErr },
+            active = wScanActiveSnap,
+            stopOk = wScanStopOk,
+            afterStop = wScanAfterStopSnap,
+          },
         },
         sumunion = {
           ping = { suPingOk, suPingMsg, suPingTxDelta },
@@ -1312,6 +1760,9 @@ const SCENARIO_SCRIPTS = {
           postGen1 = { postGen1Ok, postGen1Ch },
           wb1 = { wb1Ok, wb1Msg },
           wb2 = { wb2Ok, wb2Err },
+          whisperIgnored = (rxAfterWhisper == rxBeforeWhisper),
+          openWhisper = { openWhisOk, openWhisCmd },
+          sendWhisperSafe = { sendWhisOk, sendWhisErr },
           stats = chat:Stats(),
         },
         externalStubs = stubs,
@@ -1393,29 +1844,46 @@ const SCENARIO_SCRIPTS = {
         hasOpenEverlook = AH.HasOpenDriverFor("Everlook"),
         driversVersion = AH.GetDriversVersion(),
       }
+      -- Fresh driversVersion query so unfiltered GetDrivers("", false) exercises cold al path
+      AH.ReportDriver("native", { name = "TmpBumpLock", dest = "Orgrimmar", price = 15000, state = "open", seats = 1, faction = "H" })
+      AH.RemoveDriver("native", "TmpBumpLock")
+      ahQueries.allOpenFresh = summaryDrivers(AH.GetDrivers("", false))
+      ahQueries.connectionHealth = AH.ConnectionHealth()
 
-      -- 2. Bounties: RequestRideBounty -> GetRideBounty -> CancelRideBounty -> auto-cancel on open driver
-      local b1Ok = R.RequestRideBounty("Everlook", 25000)
+      -- SaveDriverCache -> ClearSightings -> RestoreDriverCache
+      local savedCacheCount = AH.SaveDriverCache()
+      AH.ClearSightings()
+      local countAfterClear = AH.CountOpenDrivers()
+      local restoredCacheCount = AH.RestoreDriverCache()
+      local countAfterRestore = AH.CountOpenDrivers()
+      local pingCount, pingWait = AH.PingAll(true)
+
+      -- 2. Bounties: RequestRideBounty -> GetRideBounty -> CancelRideBounty -> cooldown reject -> advance epoch -> b2 auto-cancel on open driver
+      local b1Ok, b1Err = R.RequestRideBounty("Everlook", 25000)
       local b1Snap = R.GetRideBounty()
-      local b1CancelOk = R.CancelRideBounty("cancel")
+      local b1CancelOk, b1CancelErr = R.CancelRideBounty("cancel")
       local b1AfterCancel = R.GetRideBounty()
 
-      local b2Ok = R.RequestRideBounty("Gadgetzan", 12000)
+      local b2CdOk, b2CdErr = R.RequestRideBounty("Gadgetzan", 12000)
+      MockState.epoch = MockState.epoch + 65
+      local b2Ok, b2Err = R.RequestRideBounty("Gadgetzan", 12000)
+      local b2Snap = R.GetRideBounty()
       AH.ReportDriver("native", {
         name = "FreshGadLock", dest = "Gadgetzan", price = 12000, state = "open", seats = 3, faction = "H",
       })
       local b2AfterAutoCancel = R.GetRideBounty()
 
-      -- 3. Normal BookDriver -> accept -> invite/join -> summon -> arrive -> OpenTradeWithDriver -> paid -> ThankAndLeave
+      -- 3. Normal BookDriver -> accept -> PARTY_INVITE_REQUEST auto-accept -> join -> summon -> arrive -> OpenTradeWithDriver -> paid -> ThankAndLeave
       local orgList = AH.GetDrivers("Orgrimmar", false)
       local normalTarget = nil
       for i = 1, #orgList do
         if orgList[i].name == "DualHost" then normalTarget = orgList[i]; break end
       end
-      local bookNormOk = R.BookDriver(normalTarget)
+      local bookNormOk, bookNormErr = R.BookDriver(normalTarget)
       local normId = R.active and R.active.id or nil
       AH.OnRideEvent("native", { kind = "A", id = normId, from = "DualHost", price = 20000, eta = 20 })
       AH.OnRideEvent("native", { kind = "S", id = normId, from = "DualHost", stage = "invited", payee = "DualHost" })
+      OS.FireWowEvent("PARTY_INVITE_REQUEST", "DualHost")
       MockState.inGroup = true
       MockState.groupMembers = {
         { unit = "party1", name = "DualHost", connected = true },
@@ -1423,11 +1891,11 @@ const SCENARIO_SCRIPTS = {
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
       AH.OnRideEvent("native", { kind = "S", id = normId, from = "DualHost", stage = "portal" })
       OS.FireWowEvent("CONFIRM_SUMMON")
-      local acceptSumOk = R.AcceptPendingSummon()
+      local acceptSumOk, acceptSumErr = R.AcceptPendingSummon()
       MockState.zone = "Orgrimmar"
       OS.FireWowEvent("ZONE_CHANGED_NEW_AREA")
 
-      local openTradeOk = R.OpenTradeWithDriver()
+      local openTradeOk, openTradeErr = R.OpenTradeWithDriver()
       local autoTradeBlockedAfterOpen = OS.IsAutoTradeBlocked()
       MockState.npcName = "DualHost"
       MockState.playerTradeMoney = 20000
@@ -1438,7 +1906,7 @@ const SCENARIO_SCRIPTS = {
       OS.FireWowEvent("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
 
       OS.db.rider.autoThank = true
-      local thankLeaveOk = R.ThankAndLeave()
+      local thankLeaveOk, thankLeaveErr = R.ThankAndLeave()
       local activeAfterThankLeave = R.active
       MockState.inGroup = false
       MockState.groupMembers = {}
@@ -1446,7 +1914,7 @@ const SCENARIO_SCRIPTS = {
       -- 4. BookMageScroll -> accept -> join -> BuildMageScrollMacro -> Cancel
       local mageList = AH.GetDrivers("Orgrimmar", false, "mage")
       local mageTarget = mageList[1]
-      local bookMageOk = R.BookMageScroll(mageTarget)
+      local bookMageOk, bookMageErr = R.BookMageScroll(mageTarget)
       local mageId = R.active and R.active.id or nil
       AH.OnRideEvent("native", { kind = "A", id = mageId, from = mageTarget.name, price = 5000, eta = 10 })
       MockState.inGroup = true
@@ -1456,12 +1924,12 @@ const SCENARIO_SCRIPTS = {
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
       local mageMacro = R.BuildMageScrollMacro()
       local magePlan = R.NextButtonPlan()
-      local cancelMageOk = R.Cancel()
+      local cancelMageOk, cancelMageErr = R.Cancel()
       MockState.inGroup = false
       MockState.groupMembers = {}
 
       -- 5. QuickRideLocation (deterministic Fisher-Yates under seeded RNG) + ToggleFav + Cancel
-      local qrOk = R.QuickRideLocation("orgrimmar", 20000)
+      local qrOk, qrErr = R.QuickRideLocation("orgrimmar", 20000)
       local qrActiveSnap = R.active and {
         id = R.active.id,
         driver = R.active.driver,
@@ -1469,41 +1937,50 @@ const SCENARIO_SCRIPTS = {
         price = R.active.price,
         isQuickRide = R.active.isQuickRide == true,
       } or nil
-      local cancelQrOk = R.Cancel()
+      local cancelQrOk, cancelQrErr = R.Cancel()
       local favOn = R.ToggleFav("lockqra")
 
       P.finalize({
         ahQueries = ahQueries,
+        cacheAndPing = {
+          savedCacheCount = savedCacheCount,
+          countAfterClear = countAfterClear,
+          restoredCacheCount = restoredCacheCount,
+          countAfterRestore = countAfterRestore,
+          pingAll = { pingCount, pingWait },
+        },
         bounties = {
-          b1Ok = b1Ok,
+          b1 = { b1Ok, b1Err },
           b1Snap = b1Snap,
-          b1CancelOk = b1CancelOk,
+          b1Cancel = { b1CancelOk, b1CancelErr },
           b1AfterCancel = b1AfterCancel,
-          b2Ok = b2Ok,
+          b2Cooldown = { b2CdOk, b2CdErr },
+          b2 = { b2Ok, b2Err },
+          b2Snap = b2Snap,
           b2AfterAutoCancel = b2AfterAutoCancel,
         },
         normalRide = {
-          bookNormOk = bookNormOk,
+          bookNorm = { bookNormOk, bookNormErr },
           normId = normId,
-          acceptSumOk = acceptSumOk,
-          openTradeOk = openTradeOk,
+          acceptSum = { acceptSumOk, acceptSumErr },
+          openTrade = { openTradeOk, openTradeErr },
           initiatedTrade = MockState.initiatedTrade,
           autoTradeBlockedAfterOpen = autoTradeBlockedAfterOpen,
-          thankLeaveOk = thankLeaveOk,
+          thankLeave = { thankLeaveOk, thankLeaveErr },
           activeAfterThankLeave = activeAfterThankLeave,
           leftParty = MockState.leftParty,
         },
         mageRide = {
-          bookMageOk = bookMageOk,
+          bookMage = { bookMageOk, bookMageErr },
           mageId = mageId,
           mageMacro = mageMacro,
           magePlan = magePlan,
-          cancelMageOk = cancelMageOk,
+          cancelMage = { cancelMageOk, cancelMageErr },
         },
         quickRide = {
-          qrOk = qrOk,
+          qr = { qrOk, qrErr },
           qrActiveSnap = qrActiveSnap,
-          cancelQrOk = cancelQrOk,
+          cancelQr = { cancelQrOk, cancelQrErr },
           favOn = favOn,
         },
       })
@@ -1606,13 +2083,28 @@ const SCENARIO_SCRIPTS = {
 
       MM.Create()
       MM.Refresh()
-      local mmBadgeBefore = MM.button and MM.button.badgeText and MM.button.badgeText:GetText() or nil
+      local mmBtn = MM.button
+      local mmBadgeBefore = mmBtn and mmBtn.badgeText and mmBtn.badgeText:GetText() or nil
+      if mmBtn and mmBtn._scripts and mmBtn._scripts["OnEnter"] then
+        mmBtn._scripts["OnEnter"](mmBtn)
+      end
+      local mmTooltipLines = {}
+      for i = 1, #GameTooltip._lines do mmTooltipLines[i] = GameTooltip._lines[i] end
+      if mmBtn and mmBtn._scripts and mmBtn._scripts["OnLeave"] then
+        mmBtn._scripts["OnLeave"](mmBtn)
+      end
       local mmToggleOff = MM.Toggle()
       local mmToggleOn = MM.SetShown(true)
       local minimapRes = {
-        created = (MM.button ~= nil and MM.button == _G.OpenSummonMinimapButton),
-        strata = MM.button and MM.button:GetFrameStrata() or nil,
+        created = (mmBtn ~= nil and mmBtn == _G.OpenSummonMinimapButton),
+        strata = mmBtn and mmBtn:GetFrameStrata() or nil,
+        clamped = mmBtn and mmBtn._clamped == true or false,
+        hasMmRing = mmBtn ~= nil and mmBtn._osMmRing ~= nil,
+        mmRingTexture = mmBtn and mmBtn._osMmRing and mmBtn._osMmRing._texture or nil,
+        hasMmHl = mmBtn ~= nil and mmBtn._osMmHl ~= nil,
+        hasLogoTex = mmBtn ~= nil and mmBtn._osLogoTex ~= nil,
         badgeBefore = mmBadgeBefore,
+        tooltipLines = mmTooltipLines,
         toggleOff = mmToggleOff,
         toggleOn = mmToggleOn,
       }
@@ -1637,15 +2129,24 @@ const SCENARIO_SCRIPTS = {
       UI.ShowTab("stats")
       UI.ShowTab("settings")
 
-      -- 5. MessagesModal draft / save / resetMsg / resetAll
+      -- 5. MessagesModal draft (firing OnTextChanged) / save / resetMsg / resetAll
       UI.ToggleMessagesModal()
       local mm = UI.messagesModal
       mm.SelectMessageType("ad")
       mm.editBox:SetText("Parity Ad {dest} {price} {kw}")
+      if mm.editBox._scripts and mm.editBox._scripts["OnTextChanged"] then
+        mm.editBox._scripts["OnTextChanged"](mm.editBox)
+      end
       local dbAdPreSave = OS.db.driver.adText
       mm.SelectMessageType("tipThanks")
       mm.editBox:SetText("Huge {tip} tip ({paid}), {rider}!")
+      if mm.editBox._scripts and mm.editBox._scripts["OnTextChanged"] then
+        mm.editBox._scripts["OnTextChanged"](mm.editBox)
+      end
       mm.tipPctBox:SetText("35")
+      if mm.tipPctBox._scripts and mm.tipPctBox._scripts["OnTextChanged"] then
+        mm.tipPctBox._scripts["OnTextChanged"](mm.tipPctBox)
+      end
       local msgPreviewTip = mm.previewText and mm.previewText:GetText() or nil
       mm.saveBtn._scripts["OnClick"](mm.saveBtn)
       local dbAfterSave = {
@@ -1654,6 +2155,7 @@ const SCENARIO_SCRIPTS = {
         tipThresholdPct = OS.db.driver.tipThresholdPct,
       }
       mm.resetMsgBtn._scripts["OnClick"](mm.resetMsgBtn)
+      local dbPreSaveAfterResetMsg = OS.db.driver.tipThanksText
       mm.saveBtn._scripts["OnClick"](mm.saveBtn)
       local dbAfterResetMsg = {
         tipThanksText = OS.db.driver.tipThanksText,
@@ -1668,35 +2170,53 @@ const SCENARIO_SCRIPTS = {
       }
       mm.closeBtn._scripts["OnClick"](mm.closeBtn)
 
-      -- 6. Split Driver HUD + BuildSummonMacro + SyncCastButton + QueueDrawer completed tip row
+      -- 6. Split Driver HUD (Warlock + accepted MageSS) + thanks/tip + allinone + mounted/cross-realm + combat deferral + stepBar._osLastLabels
       OS.db.driver.hudLayout = "split"
       OS.db.driver.warlockEnabled = true
       OS.db.driver.mageScrollEnabled = true
       OS.db.driver.mageScrollPrice = 5000
       OS.db.driver.autoInvite = false
+      OS.db.driver.autoKickAfterThanks = true
       D.Open("Orgrimmar", 20000, 3, "SplitP4")
 
       OS.Emit("RIDE_REQUEST", { id = "P4WL01", rider = "QueueRider1", rawRider = "QueueRider1", adapterId = "native", dest = "Orgrimmar", price = 20000 })
       OS.Emit("RIDE_REQUEST", { id = "P4MS01", rider = "MageRider2", rawRider = "MageRider2", adapterId = "native", dest = "Orgrimmar", price = 5000, isMageScroll = true })
       D.AcceptById("P4WL01", true)
+      D.AcceptById("P4MS01", true)
       MockState.inGroup = true
       MockState.groupMembers = {
         { unit = "party1", name = "QueueRider1", connected = true },
+        { unit = "party2", name = "MageRider2", connected = true },
       }
       OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+      OS.Emit("RIDE_EVENT", { kind = "L", id = "P4MS01", from = "MageRider2" })
+      if UI.frame and UI.frame:IsShown() then UI.frame:Hide() end
       UI.SyncCastButton()
 
       local builtMacro = UI.BuildSummonMacro({ rider = "QueueRider1", rawRider = "QueueRider1" })
+      local miniStepBarLabels = UI.miniHud and UI.miniHud.stepBar and UI.miniHud.stepBar._osLastLabels or nil
+      local mageStepBarLabels = UI.mageMiniHud and UI.mageMiniHud.stepBar and UI.mageMiniHud.stepBar._osLastLabels or nil
       P.checkpointMacros("driver_split_active_queue")
 
-      -- Complete QueueRider1 with a tip to verify QueueDrawer gold "Thank Tip" row
+      -- Summon + arrive + pay QueueRider1 (+60s tip -> tipThanks macro) AND pay MageRider2 (MageSS thanks macro)
+      D.OnSummonClicked("P4WL01")
+      OS.FireWowEvent("UNIT_SPELLCAST_START", "player", "Ritual of Summoning", 698)
+      OS.FireWowEvent("UNIT_SPELLCAST_CHANNEL_START", "player", "Ritual of Summoning", 698)
+      OS.Emit("RIDE_EVENT", { kind = "Y", id = "P4WL01", from = "QueueRider1" })
+      OS.Emit("RIDE_EVENT", { kind = "L", id = "P4WL01", from = "QueueRider1" })
       MockState.npcName = "QueueRider1"
       MockState.targetTradeMoney = 26000
       OS.FireWowEvent("TRADE_SHOW")
       OS.FireWowEvent("TRADE_MONEY_CHANGED")
       OS.FireWowEvent("TRADE_CLOSED")
       OS.FireWowEvent("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+      D.MarkPaid("P4MS01")
+      UI.SyncCastButton()
+      P.checkpointMacros("driver_split_thanks_tip_and_mss")
+
+      -- Complete QueueRider1 with tip to verify QueueDrawer gold "Thank Tip" row
       D.MarkDone("P4WL01")
+      D.MarkDone("P4MS01")
       UI.SyncCastButton()
 
       local qd = UI.miniHud and UI.miniHud.queueDrawer
@@ -1708,6 +2228,33 @@ const SCENARIO_SCRIPTS = {
         btn1Variant = qdRow1 and qdRow1.btn1 and qdRow1.btn1._osVariant or nil,
         btn2Text = qdRow1 and qdRow1.btn2 and qdRow1.btn2.text and qdRow1.btn2.text:GetText() or nil,
       }
+
+      -- All-in-One layout: mounted + cross-realm /targetexact + castButtonDirty combat deferral
+      D.SetHudLayout("allinone")
+      OS.Emit("RIDE_REQUEST", { id = "P4XR01", rider = "XRealmRider-OtherRealm", rawRider = "XRealmRider-OtherRealm", adapterId = "native", dest = "Orgrimmar", price = 20000 })
+      D.AcceptById("P4XR01", true)
+      MockState.mounted = true
+      MockState.groupMembers = {
+        { unit = "party1", name = "XRealmRider", realm = "OtherRealm", connected = true },
+      }
+      OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+      UI.SyncCastButton()
+      P.checkpointMacros("driver_allinone_mounted_xrealm")
+
+      -- Mutate during combat so PLAYER_REGEN_ENABLED must flush castButtonDirty -> thanks macro
+      MockState.combat = true
+      OS.FireWowEvent("PLAYER_REGEN_DISABLED")
+      MockState.mounted = false
+      D.MarkPaid("P4XR01")
+      UI.SyncCastButton()
+      local castDirtyInCombat = UI.castButtonDirty == true
+      P.checkpointMacros("driver_allinone_combat_deferred")
+      MockState.combat = false
+      OS.FireWowEvent("PLAYER_REGEN_ENABLED")
+      local castDirtyAfterCombat = UI.castButtonDirty == true
+      P.checkpointMacros("driver_allinone_post_combat")
+      D.MarkDone("P4XR01")
+      D.SetHudLayout("split")
 
       -- 7. CompetitionModal open / filter / refresh
       UI.ToggleCompetitionModal()
@@ -1741,7 +2288,7 @@ const SCENARIO_SCRIPTS = {
       MockState.inGroup = false
       MockState.groupMembers = {}
 
-      -- 8. SyncRiderHud + combat deferral on OpenSummonRiderHudBtn (MageSS blue macro)
+      -- 8. SyncRiderHud + REAL combat mutation on OpenSummonRiderHudBtn (party1 -> party2 while in combat)
       MockState.playerClass = "MAGE"
       MockState.resting = true
       MockState.liminalScrolls = 3
@@ -1759,6 +2306,13 @@ const SCENARIO_SCRIPTS = {
 
       MockState.combat = true
       OS.FireWowEvent("PLAYER_REGEN_DISABLED")
+      -- Mutate roster while in combat: shift MageSS host from party1 to party2
+      MockState.groupMembers = {
+        { unit = "party1", name = "OtherPartyMember", connected = true },
+        { unit = "party2", name = mageDrivers[1].name, connected = true },
+      }
+      OS.FireWowEvent("GROUP_ROSTER_UPDATE")
+      UI.SyncRiderHud()
       local riderDirtyInCombat = UI.riderBtnDirty == true
       P.checkpointMacros("rider_magess_hud_combat")
       MockState.combat = false
@@ -1771,11 +2325,25 @@ const SCENARIO_SCRIPTS = {
       MockState.groupMembers = {}
       UI.SyncRiderHud()
 
-      -- 9. WorldMapPins refresh / popover
+      -- 9. WorldMapPins refresh / SyncToggleBtn (17t-2) / popover hooks
+      local bdBeforeWmpToggle = MockState.setBackdropCalls
+      local wmpToggle = WMP.SyncToggleBtn()
+      local bdDeltaWmpToggle = MockState.setBackdropCalls - bdBeforeWmpToggle
+      local wmpToggleSnap = wmpToggle and {
+        exists = (wmpToggle == _G.OpenSummonWorldMapToggle),
+        shown = wmpToggle:IsShown() == true,
+        visible = wmpToggle:IsVisible() == true,
+        level = wmpToggle:GetFrameLevel(),
+        strata = wmpToggle:GetFrameStrata(),
+        bdDelta = bdDeltaWmpToggle,
+        on = wmpToggle._on == true,
+      } or nil
+
       WMP.Refresh()
       local computedPins = WMP.ComputePins(1454)
       local pin1 = WMP.pins and WMP.pins[1]
       local pin1Shown = pin1 and pin1:IsShown() == true or false
+      local pin1Dimmed = pin1 and pin1._osDimmed == true or false
       local pin1Pt = pin1 and pin1._lastPoint and { pin1._lastPoint[4], pin1._lastPoint[5] } or nil
       if pin1 and pin1._scripts and pin1._scripts["OnClick"] then
         pin1._scripts["OnClick"](pin1)
@@ -1785,6 +2353,8 @@ const SCENARIO_SCRIPTS = {
         shown = pop:IsShown() == true,
         chromeAccent = pop._osChrome and pop._osChrome._accent or nil,
         reqAccent = pop.reqBtn and pop.reqBtn._osAccent or nil,
+        reqGlowReady = pop.reqBtn and pop.reqBtn._osGlowReady == true or false,
+        reqAttention = pop.reqBtn and pop.reqBtn._osAttention == true or false,
         reqText = pop.reqBtn and pop.reqBtn.text and pop.reqBtn.text:GetText() or nil,
         badgeText = pop.badgeTxt and pop.badgeTxt:GetText() or nil,
         offerIsQuick = pop.offer and pop.offer.isQuick == true or false,
@@ -1792,11 +2362,12 @@ const SCENARIO_SCRIPTS = {
       WMP.HidePopover()
       WMP.HideAll()
 
-      -- 10. QuickBookMenu open / filter / map clusters
+      -- 10. QuickBookMenu open / filter / reqSubmitBtn._osVariant / map clusters
       UI.ShowTab("ride")
       UI.SetRideMode("qb_list")
       QBM.Refresh("qb_list", "Org", false)
       local qbListShown = QBM.listWrap and QBM.listWrap:IsShown() == true or false
+      local qbReqSubmitVariant = QBM.reqSubmitBtn and QBM.reqSubmitBtn._osVariant or nil
       local qbFilteredRows = 0
       if QBM.rows then
         for i = 1, #QBM.rows do
@@ -1812,9 +2383,38 @@ const SCENARIO_SCRIPTS = {
       local qbClusterCount = type(qbClusters) == "table" and #qbClusters or 0
       QBM.HideAll()
 
+      -- 11. HandleSlash smoke test & BINDING_NAME_CLICK globals
+      UI.HandleSlash("fairness")
+      UI.HandleSlash("hud split")
+      local slashHudSplit = OS.db.driver.hudLayout
+      UI.HandleSlash("hud allinone")
+      local slashHudAll = OS.db.driver.hudLayout
+      UI.HandleSlash("mappins")
+      local slashMapPinsOff = OS.db.ui.showMapPins
+      UI.HandleSlash("mappins")
+      local slashMapPinsOn = OS.db.ui.showMapPins
+      UI.HandleSlash("minimap")
+      local slashMinimapOff = OS.db.ui.showMinimap
+      UI.HandleSlash("minimap")
+      local slashMinimapOn = OS.db.ui.showMinimap
+      UI.HandleSlash("reach")
+      local slashReachOpen = UI.reachModal and UI.reachModal:IsShown() == true or false
+      UI.HandleSlash("reach")
+      UI.HandleSlash("resize")
+      UI.HandleSlash("resize")
+      UI.HandleSlash("unknowncmd")
+
+      local bindingGlobals = {
+        cast = _G["BINDING_NAME_CLICK OpenSummonCastButton:LeftButton"],
+        mageCast = _G["BINDING_NAME_CLICK OpenSummonMageCastButton:LeftButton"],
+        riderHud = _G["BINDING_NAME_CLICK OpenSummonRiderHudBtn:LeftButton"],
+      }
+
       P.finalize({
         theme = themeRes,
         stepBar = stepBarRes,
+        miniHudStepBarLabels = miniStepBarLabels,
+        mageHudStepBarLabels = mageStepBarLabels,
         minimap = minimapRes,
         rideTab = {
           countAll = rideCountAll,
@@ -1825,11 +2425,16 @@ const SCENARIO_SCRIPTS = {
           dbAdPreSave = dbAdPreSave,
           previewTip = msgPreviewTip,
           afterSave = dbAfterSave,
+          dbPreSaveAfterResetMsg = dbPreSaveAfterResetMsg,
           afterResetMsg = dbAfterResetMsg,
           afterResetAll = dbAfterResetAll,
         },
         builtMacro = builtMacro,
         queueDrawer = queueDrawerSnap,
+        castCombat = {
+          dirtyInCombat = castDirtyInCombat,
+          dirtyAfterCombat = castDirtyAfterCombat,
+        },
         competitionModal = {
           dest = compDestSnap,
           all = compAllSnap,
@@ -1839,16 +2444,29 @@ const SCENARIO_SCRIPTS = {
           dirtyAfterCombat = riderDirtyAfterCombat,
         },
         worldMapPins = {
+          toggle = wmpToggleSnap,
           computedCount = type(computedPins) == "table" and #computedPins or 0,
           pin1Shown = pin1Shown,
+          pin1Dimmed = pin1Dimmed,
           pin1Pt = pin1Pt,
           popover = popoverSnap,
         },
         quickBookMenu = {
           listShown = qbListShown,
+          reqSubmitVariant = qbReqSubmitVariant,
           filteredRows = qbFilteredRows,
           clusterCount = qbClusterCount,
         },
+        handleSlash = {
+          hudSplit = slashHudSplit,
+          hudAll = slashHudAll,
+          mapPinsOff = slashMapPinsOff,
+          mapPinsOn = slashMapPinsOn,
+          minimapOff = slashMinimapOff,
+          minimapOn = slashMinimapOn,
+          reachOpen = slashReachOpen,
+        },
+        bindingGlobals = bindingGlobals,
         setAlphaZeroCalls = MockState.setAlphaZeroCalls,
         uiSpecialFrames = UISpecialFrames,
       })
@@ -1874,7 +2492,32 @@ function normalizeSnapshot(snap) {
       s.tx.sentChat = ensureArray(s.tx.sentChat);
       s.tx.unorderedBatches = ensureArray(s.tx.unorderedBatches);
     }
+    if (s.sideEffects && typeof s.sideEffects === "object") {
+      const arrayKeys = [
+        "prints",
+        "uiErrors",
+        "invited",
+        "uninvited",
+        "initiatedTrade",
+        "hiddenPopups",
+        "soundCalls",
+        "chatOpened",
+        "tellsOpened",
+        "joinedAttempts",
+        "removedChannels",
+      ];
+      for (const k of arrayKeys) {
+        s.sideEffects[k] = ensureArray(s.sideEffects[k]);
+      }
+    }
     s.events = ensureArray(s.events);
+    if (Array.isArray(s.events)) {
+      for (const ev of s.events) {
+        if (ev && typeof ev === "object") {
+          ev.args = ensureArray(ev.args);
+        }
+      }
+    }
     s.errors = ensureArray(s.errors);
     if (s.macros && typeof s.macros === "object") {
       s.macros.checkpoints = ensureArray(s.macros.checkpoints);
@@ -1886,15 +2529,24 @@ function normalizeSnapshot(snap) {
   return s;
 }
 
+function extractErrors(errors) {
+  if (Array.isArray(errors)) return errors.map((e) => (typeof e === "string" ? e : formatSnippet(e)));
+  if (errors && typeof errors === "object") {
+    return Object.entries(errors).map(([k, v]) => `${k}: ${formatSnippet(v)}`);
+  }
+  return errors == null ? [] : [String(errors)];
+}
+
 function executeScenarioOnVm(vm, scenarioId) {
   const spec = SCENARIO_SCRIPTS[scenarioId];
-  const L = createLuaState(DETERMINISTIC_INIT_LUA, vm.dir);
+  const L = createLuaState(DETERMINISTIC_INIT_LUA, vm.dir, PARITY_AFTER_INIT_LUA);
   try {
     runLua(L, PARITY_PRELUDE_LUA, `${vm.name}/${scenarioId} prelude`);
     runLua(L, spec.lua, `${vm.name}/${scenarioId} body`);
 
     lua.lua_getglobal(L, to_luastring("__PARITY_JSON"));
-    const rawJson = to_jsstring(lua.lua_tostring(L, -1));
+    const rawPtr = lua.lua_tostring(L, -1);
+    const rawJson = rawPtr ? to_jsstring(rawPtr) : "";
     lua.lua_pop(L, 1);
     if (!rawJson) {
       throw new Error(`${vm.name}/${scenarioId} did not produce __PARITY_JSON`);
@@ -1995,7 +2647,30 @@ function main() {
     process.exit(0);
   }
 
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "opensummon-parity-"));
+  const needsTmp = !opts.baselineDir || (opts.checkMinified && !opts.minifiedDir);
+  const tmpRoot = needsTmp ? fs.mkdtempSync(path.join(os.tmpdir(), "opensummon-parity-")) : null;
+  let tmpCleaned = false;
+  const cleanupTmp = () => {
+    if (tmpRoot && !tmpCleaned) {
+      tmpCleaned = true;
+      try {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup on exit/signal.
+      }
+    }
+  };
+  const onSigInt = () => {
+    cleanupTmp();
+    process.exit(130);
+  };
+  const onSigTerm = () => {
+    cleanupTmp();
+    process.exit(143);
+  };
+  process.once("SIGINT", onSigInt);
+  process.once("SIGTERM", onSigTerm);
+
   try {
     const vms = [];
 
@@ -2049,9 +2724,10 @@ function main() {
         try {
           const snap = executeScenarioOnVm(vm, scenarioId);
           snapshots.set(vm.id, snap);
-          if (Array.isArray(snap.errors) && snap.errors.length > 0) {
+          const errs = extractErrors(snap.errors);
+          if (errs.length > 0) {
             scenarioFailures.push(
-              `VM ${vm.id} (${vm.name}) had ${snap.errors.length} swallowed Lua error(s): ${snap.errors.join(" | ")}`
+              `VM ${vm.id} (${vm.name}) had ${errs.length} swallowed Lua error(s): ${errs.join(" | ")}`
             );
           }
         } catch (err) {
@@ -2074,12 +2750,20 @@ function main() {
         if (leftStr !== rightStr) {
           const diffs = [];
           collectDiffs(leftSnap, rightSnap, "$", diffs, 5);
-          const first = diffs[0];
-          scenarioFailures.push(
-            `VM ${leftId} vs VM ${rightId} diff at ${first ? first.path : "$"} (${first ? first.reason : "canonical JSON mismatch"}): ` +
-              `VM ${leftId}=${formatSnippet(first ? first.a : leftStr)} | VM ${rightId}=${formatSnippet(first ? first.b : rightStr)}` +
-              (diffs.length > 1 ? ` (+${diffs.length - 1} more diff(s))` : "")
-          );
+          if (diffs.length === 0) {
+            scenarioFailures.push(
+              `VM ${leftId} vs VM ${rightId} diff at $ (canonical JSON mismatch): ` +
+                `VM ${leftId}=${formatSnippet(leftStr)} | VM ${rightId}=${formatSnippet(rightStr)}`
+            );
+          } else {
+            for (let idx = 0; idx < diffs.length; idx++) {
+              const d = diffs[idx];
+              scenarioFailures.push(
+                `VM ${leftId} vs VM ${rightId} diff #${idx + 1}/${diffs.length} at ${d.path} (${d.reason}): ` +
+                  `VM ${leftId}=${formatSnippet(d.a)} | VM ${rightId}=${formatSnippet(d.b)}`
+              );
+            }
+          }
         }
       }
 
@@ -2102,14 +2786,17 @@ function main() {
       console.error(
         `\nPARITY FAILED: ${failedScenarios}/${opts.scenarios.length} scenario(s) differed across ${vms.length} VMs.`
       );
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     console.log(
       `\nPARITY PASSED: ${opts.scenarios.length}/${opts.scenarios.length} scenarios, 0 diffs across ${vms.length} VMs.`
     );
   } finally {
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
+    process.removeListener("SIGINT", onSigInt);
+    process.removeListener("SIGTERM", onSigTerm);
+    cleanupTmp();
   }
 }
 

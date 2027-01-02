@@ -9,11 +9,14 @@ jobs:
   verify:
     name: Pre-Package Audit & Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Python 3
         uses: actions/setup-python@v5
@@ -25,12 +28,15 @@ jobs:
         with:
           node-version: '22'
 
+      # Integrity note: once tests/package-lock.json is un-ignored and committed,
+      # `npm ci` verifies SHA-512 lockfile integrity; until then the fallback installs
+      # without lifecycle scripts (`--ignore-scripts`) to limit supply-chain exposure.
       - name: Install Test Dependencies
         run: |
           if [ -f tests/package-lock.json ]; then
-            npm ci --prefix tests
+            npm ci --prefix tests --ignore-scripts --no-audit --no-fund
           else
-            npm install --prefix tests --no-audit --no-fund --no-package-lock
+            npm install --prefix tests --ignore-scripts --no-audit --no-fund --no-package-lock
           fi
 
       - name: Fairness Audit (Source Mode)
@@ -54,6 +60,7 @@ jobs:
     name: Package and Upload Addon
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

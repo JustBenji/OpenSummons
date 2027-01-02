@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +75,17 @@ def run_lua_in_fengari(code: str) -> list:
             f"Fengari {res.get('stage')} error: {res.get('error')}\n--- CODE ---\n{code}"
         )
     return res["values"]
+
+
+def run_chunks_with_shared_os(chunks: list[str]) -> list:
+    """Load each chunk like a WoW addon file (`...` = addonName, OS) and return the last chunk's values."""
+    parts = ["local OS = {}", "local r"]
+    for code in chunks:
+        level = "=" * 6
+        assert f"]{level}]" not in code
+        parts.append(f"r = {{assert(load([{level}[{code}]{level}]))('OpenSummon', OS)}}")
+    parts.append("return (table.unpack or unpack)(r)")
+    return run_lua_in_fengari("\n".join(parts))
 
 
 class TestMinifierAdversarialFixtures(unittest.TestCase):
@@ -207,11 +221,38 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
         # Both statement-leading IIFEs after prior statements MUST have ';(' guards!
         self.assertEqual(minified.count(";(function()"), 2, f"Missing ';(' guard in: {minified}")
 
-        # Also verify a Lua 5.1 ambiguous-newline '\n(function()...)' after a call gets guarded with ';('
-        ambig = "local x = 0\nlocal function f() x = 1 return x end\nlocal y = f()\n(function() x = x + 5 end)()\nreturn y, x"
-        min_ambig = pkg.minify_lua_source(ambig, use_fengari=True)
-        self.assertIn(";(function()", min_ambig)
-        self.assertEqual(run_lua_in_fengari(min_ambig), [1, 6])
+        # Lua 5.1-invalid ambiguous newline '\n(' after a prefixexp MUST raise LuaSyntaxError
+        # (never silently rewrite to ';(' or emit broken a=a;('hi'))
+        for invalid_51 in (
+            "local x = 0\nlocal function f() x = 1 return x end\nlocal y = f()\n(function() x = x + 5 end)()\nreturn y, x",
+            "local function f(x) return x end\nlocal a = f\n('hi')\nreturn a",
+            "local function f() return function() end end\n(f)()\n(function() end)()",
+        ):
+            with self.assertRaises(pkg.LuaSyntaxError, msg=f"Should reject Lua 5.1 ambiguous newline '(':\n{invalid_51}"):
+                pkg.minify_lua_source(invalid_51, use_fengari=True)
+
+        # Valid Lua 5.1 with explicit ';' separator preserves ';(' with full runtime parity
+        valid_semi = (
+            "local x = 0\nlocal function f() x = 1 return x end\n"
+            "local y = f()\n;(function() x = x + 5 end)()\nreturn y, x"
+        )
+        min_semi = self.assert_runtime_parity(valid_semi, expected=[1, 6])
+        self.assertIn(";(function()", min_semi)
+
+        # Token.end_line: multi-line string before '(' on closing line MUST stay a chained call (never ';(')
+        ml_chain = (
+            "local function g() return 7 end\n"
+            "local function f(s) return function(fn) return function() return #s + fn() end end end\n"
+            "return f[[a\nb]](g)(), f([[a\nb]])(g)(), f(\"a\\\nb\")(g)()"
+        )
+        min_ml = self.assert_runtime_parity(ml_chain, expected=[10, 10, 10])
+        self.assertNotIn(";(", min_ml)
+
+        # Standalone pass2_alpha_rename on raw Lua with valid '\n(' after non-prefixexp must pass isomorphism
+        raw_p2 = "local x = 1\n(function() return x end)()"
+        p2_out = pkg.pass2_alpha_rename(raw_p2)
+        self.assertIn(";(function()", p2_out)
+        self.assertEqual(run_lua_in_fengari("local r=0 " + p2_out), [])
 
         # Ensure we do NOT emit illegal Lua 5.1 leading ';' at start of chunk
         top_iife = "(function() return 123 end)()"
@@ -219,7 +260,7 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
         self.assertFalse(min_top.startswith(";"), f"Illegal leading ';' in Lua 5.1: {min_top}")
         self.assertEqual(run_lua_in_fengari("return " + min_top), [123])
 
-    # Fixture 8: Implicit colon self vs explicit self
+    # Fixture 8: Implicit colon self vs explicit self (including function obj:shadow(self))
     def test_08_implicit_colon_self_vs_explicit_self(self) -> None:
         src = """
         local obj = { x = 11, y = 22 }
@@ -229,9 +270,12 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
         function obj.bar(self, delta)
           return self.y + delta
         end
-        return obj:foo(4), obj.bar(obj, 5)
+        function obj:shadow(self)
+          return self.z
+        end
+        return obj:foo(4), obj.bar(obj, 5), obj:shadow({ z = 99 })
         """
-        minified = self.assert_runtime_parity(src, expected=[15, 27])
+        minified = self.assert_runtime_parity(src, expected=[15, 27, 99])
         # Implicit colon self MUST remain 'self' inside obj:foo
         self.assertRegex(minified, r":foo\([^)]*\)return self\.x\+")
         # Explicit 'self' parameter in obj.bar(self, delta) should be alpha-renamed
@@ -482,11 +526,544 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
                 False,
             ],
         )
-        # Verify overflow table was used (strings appear once each!) and Fengari limits stayed safe
+        # Verify overflow table was used (strings appear once each!), bools were pooled, and Fengari limits stayed safe
         self.assertEqual(minified.count("long_repeated_ui_label_string_entry_44"), 1)
+        self.assertEqual(len(re.findall(r"\btrue\b", minified)), 1, f"Expected true to be pooled:\n{minified}")
+        self.assertEqual(len(re.findall(r"\bfalse\b", minified)), 1, f"Expected false to be pooled:\n{minified}")
         stats = pkg.probe_fengari_batch({"ov.lua": minified})
         self.assertIsNotNone(stats)
         self.assertTrue(pkg._fengari_within_rollback_limits(stats["ov.lua"]), stats["ov.lua"])
+
+    def test_17_hex_concat_bounded_hex_norm_and_ascii_lexer(self) -> None:
+        # P0-2: Lua 5.1 hex literal immediately followed by '..' concatenation
+        # (Lua 5.3/Fengari rejects unspaced '0x10..' on raw input, while Lua 5.1 accepts it;
+        # minifier must lex '0x10' + '..' and emit valid spaced '16 .."b"' for both 5.1 and 5.3)
+        min_hex_concat = pkg.minify_lua_source('return 0x10 .. "a", 0x10.."b"', use_fengari=True)
+        self.assertEqual(run_lua_in_fengari(min_hex_concat), ["16a", "16b"])
+        min_float = self.assert_runtime_parity(
+            'return 0x10 .. "a", 1.0, math.type(1.0)', expected=["16a", 1.0, "float"]
+        )
+        self.assertIn("1.0", min_float)
+
+        # P0-3: > 0x7FFFFFFF padded hex stays hex so Lua 5.3 integer/float parity never diverges
+        src_huge = (
+            "local a = 0x000008000000000000000\n"
+            "local b = 0x007FFFFFFF\n"
+            "local c = 0x008000000000000000\n"
+            "return a, math.type(a), b, math.type(b), c, math.type(c)"
+        )
+        min_huge = self.assert_runtime_parity(src_huge)
+        self.assertIn("0x000008000000000000000", min_huge)
+        self.assertIn("0x008000000000000000", min_huge)
+        self.assertIn("2147483647", min_huge)
+
+        # ASCII-only identifier lexer rejects non-ASCII identifiers per Lua 5.1
+        with self.assertRaises(pkg.LuaSyntaxError):
+            pkg.tokenize_lua51("local café = 1")
+
+    def test_18_pass4_statement_level_hoisting_and_global_mutation_guards(self) -> None:
+        # P2-1: statement-level table.insert / table.remove / table.sort / pcall MUST be hoisted by Pass 4
+        src_stmt = """
+        local t = {}
+        table.insert(t, 30)
+        table.insert(t, 10)
+        table.insert(t, 20)
+        table.insert(t, 40)
+        table.sort(t)
+        table.sort(t)
+        table.sort(t)
+        table.remove(t)
+        table.remove(t)
+        table.remove(t)
+        local n = 0
+        local function inc() n = n + 1 end
+        pcall(inc)
+        pcall(inc)
+        pcall(inc)
+        pcall(inc)
+        pcall(inc)
+        return #t, t[1], n
+        """
+        min_stmt = self.assert_runtime_parity(src_stmt, expected=[1, 10, 5])
+        self.assertEqual(min_stmt.count("table.insert"), 1, f"table.insert not hoisted:\n{min_stmt}")
+        self.assertEqual(min_stmt.count("table.sort"), 1, f"table.sort not hoisted:\n{min_stmt}")
+        self.assertEqual(min_stmt.count("table.remove"), 1, f"table.remove not hoisted:\n{min_stmt}")
+        self.assertEqual(min_stmt.count("pcall"), 1, f"pcall not hoisted:\n{min_stmt}")
+
+        # P1: Pass 4 MUST NOT hoist globals/members reassigned or mutated via assignment/function/rawset
+        mutation_cases = [
+            (
+                "tostring = function(x) return 'C:' .. x end\n"
+                "return tostring(1), tostring(2), tostring(3), tostring(4)",
+                ["C:1", "C:2", "C:3", "C:4"],
+            ),
+            (
+                "math.floor = function(x) return 999 end\n"
+                "return math.floor(1.5), math.floor(2.5), math.floor(3.5)",
+                [999, 999, 999],
+            ),
+            (
+                "function math.ceil(x) return 777 end\n"
+                "return math.ceil(1.1), math.ceil(2.1), math.ceil(3.1)",
+                [777, 777, 777],
+            ),
+            (
+                "rawset(_G, 'tostring', function(x) return 'R:' .. x end)\n"
+                "return tostring(1), tostring(2), tostring(3), tostring(4)",
+                ["R:1", "R:2", "R:3", "R:4"],
+            ),
+            (
+                "rawset(math, 'abs', function(x) return 42 end)\n"
+                "return math.abs(-1), math.abs(-2), math.abs(-3)",
+                [42, 42, 42],
+            ),
+            (
+                "local k = 'tostring'\nrawset(_G, k, function(x) return 'D:' .. x end)\n"
+                "return tostring(1), tostring(2), tostring(3), tostring(4)",
+                ["D:1", "D:2", "D:3", "D:4"],
+            ),
+        ]
+        for src_mut, exp in mutation_cases:
+            self.assert_runtime_parity(src_mut, expected=exp)
+
+        # Safe static rawset(_G, "BINDING_NAME_CLICK ...", ...) MUST still allow Pass 4 hoisting
+        src_safe_raw = (
+            'rawset(_G, "BINDING_NAME_CLICK OpenSummonCastButton:LeftButton", "Act")\n'
+            "return math.floor(1.9) + math.floor(2.9) + math.floor(3.9) + math.floor(4.9)"
+        )
+        min_safe_raw = self.assert_runtime_parity(src_safe_raw, expected=[10])
+        self.assertEqual(min_safe_raw.count("math.floor"), 1, f"Safe rawset blocked Pass 4:\n{min_safe_raw}")
+
+    def test_19_transitive_enclosing_upvalues_rollback_retry_and_temp_collision(self) -> None:
+        # P1-2: Nested closures (chunk -> outer -> 15 inner closures) with outer already at 44 upvalues!
+        top_locals = "\n".join(f"local u{i} = {i}" for i in range(44))
+        use_upvals = " + ".join(f"u{i}" for i in range(44))
+        # Repeats are table-constructor items (never '..'-adjacent) so Pass 2b folding cannot fuse them
+        inner_fns = "\n".join(
+            f'  local function fn{k}() return table.concat({{"nested_closure_repeated_str_{k:02d}", '
+            f'"nested_closure_repeated_str_{k:02d}", "nested_closure_repeated_str_{k:02d}"}}) end'
+            for k in range(15)
+        )
+        call_inners = " + ".join(f"#fn{k}()" for k in range(15))
+        nested_src = (
+            f"{top_locals}\n"
+            f"local function outer()\n"
+            f"{inner_fns}\n"
+            f"  return ({use_upvals}) + ({call_inners})\n"
+            f"end\n"
+            f"return outer()\n"
+        )
+        min_nested = self.assert_runtime_parity(nested_src)
+        stats = pkg.probe_fengari_batch({"nested.lua": min_nested})
+        self.assertIsNotNone(stats)
+        self.assertTrue(pkg._fengari_within_rollback_limits(stats["nested.lua"]), stats["nested.lua"])
+        # Transitive accounting lets ~8 strings pool cleanly instead of overflowing and rolling back all 15
+        pooled_count = sum(
+            1 for k in range(15) if min_nested.count(f"nested_closure_repeated_str_{k:02d}") == 1
+        )
+        self.assertGreaterEqual(pooled_count, 5, f"Expected partial pooling under uv cap, got {pooled_count}")
+
+        # Genuine rollback + iterative halving retry from actual hoisted_count (not maxLocVars)
+        retry_src = "\n".join(
+            f'local s{k} = "rollback_retry_string_candidate_{k:02d}" .. '
+            f'"rollback_retry_string_candidate_{k:02d}" .. "rollback_retry_string_candidate_{k:02d}"'
+            for k in range(10)
+        ) + "\nreturn " + " + ".join(f"#s{k}" for k in range(10))
+        real_probe = pkg.probe_fengari_batch
+        probe_calls = {"n": 0}
+
+        def force_first_candidate_fail(files, fengari_dir=pkg.FENGARI_DIR):
+            res = real_probe(files, fengari_dir=fengari_dir)
+            if res is None:
+                return None
+            probe_calls["n"] += 1
+            # Call 1 = headroom scan, Call 2 = initial candidate (force uv overflow!), Call 3 = half-cap retry (passes!)
+            if probe_calls["n"] == 2:
+                fake = dict(res)
+                for k, v in fake.items():
+                    fake[k] = dict(v, maxUps=99)
+                return fake
+            return res
+
+        with mock.patch.object(pkg, "probe_fengari_batch", side_effect=force_first_candidate_fail):
+            retried = pkg.pass3_string_pooling(retry_src, use_fengari=True)
+        self.assertGreaterEqual(probe_calls["n"], 3)
+        self.assertNotEqual(retried, retry_src, "Half-cap rollback retry should still pool half of candidates")
+        self.assertEqual(run_lua_in_fengari(retried), run_lua_in_fengari(retry_src))
+
+        # P2-3: Pre-existing user global starting with __os_s / __os_h must NOT fail _verify_hoisted_bindings
+        src_glob = (
+            "__os_sFoo = 'USER_S'; __os_hBar = 'USER_H'\n"
+            'local s = "VERY_LONG_REPEAT_USER_STR" .. "VERY_LONG_REPEAT_USER_STR" .. "VERY_LONG_REPEAT_USER_STR"\n'
+            "local n = math.floor(1.5) + math.floor(2.5) + math.floor(3.5)\n"
+            "return __os_sFoo, __os_hBar, #s, n"
+        )
+        self.assert_runtime_parity(src_glob, expected=["USER_S", "USER_H", 75, 6])
+
+    def test_20_qualified_rawget_long_brackets_paren_p_and_win_places_batch(self) -> None:
+        # P1-5: _G.rawget(_G, "ChatFrame" .. i) must protect "ChatFrame" from Pass 3 pooling
+        src_qraw = (
+            '_G.ChatFrame1 = "ok"\n'
+            'local r = "ChatFrame" .. "ChatFrame" .. "ChatFrame"\n'
+            'local i = 1\n'
+            'return _G.rawget(_G, "ChatFrame" .. i), #r'
+        )
+        min_qraw = self.assert_runtime_parity(src_qraw, expected=["ok", 27])
+        self.assertIn('_G.rawget(_G,"ChatFrame"', min_qraw)
+
+        # P2-2 / E06 / E41: token-aware rawget/rawset(_G, ...) check ignores string literals and long brackets
+        self.assert_runtime_parity('local s = [=[rawget(_G, "a\nb")]=]; return s', expected=['rawget(_G, "a\nb")'])
+        self.assert_runtime_parity('rawset(_G, "a\\nb", 55)\nreturn rawget(_G, [[a\nb]])', expected=[55])
+        self.assert_runtime_parity('rawset(_G, ")\\nx", 88)\nreturn rawget(_G, [[)\nx]])', expected=[88])
+        with self.assertRaises(pkg.MinifierError):
+            pkg._verify_raw_global_calls_single_line('return rawget(\n_G,\n"k")')
+
+        # E03: (P)("hello") and ((P))("hello") keep parens
+        src_paren_p = 'local function P(x) return x end\nreturn (P)("hello"), ((P))("world")'
+        min_paren_p = self.assert_runtime_parity(src_paren_p, expected=["hello", "world"])
+        self.assertIn('(P)("hello")', min_paren_p)
+        self.assertIn('((P))("world")', min_paren_p)
+
+        # E42: Windows backslash 'Core\\Places.lua' in minify_lua_batch skips Pass 3 & Pass 4
+        win_places = (
+            'local function P(...) return select("#", ...) end\n'
+            "local s = " + " .. ".join(f'string.format("%d", {i})' for i in range(6)) + "\n"
+            "local r = " + " .. ".join('"REPEATED_PLACES_WIN_STR"' for _ in range(6)) + "\n"
+            'return P("a"), s, #r'
+        )
+        batched = pkg.minify_lua_batch({r"Core\Places.lua": win_places}, use_fengari=True)[r"Core\Places.lua"]
+        self.assertEqual(batched.count("string.format"), 6)
+        self.assertEqual(batched.count('"REPEATED_PLACES_WIN_STR"'), 6)
+        self.assertIn('P("a")', batched)
+        self.assertEqual(run_lua_in_fengari(batched), run_lua_in_fengari(win_places))
+
+    # ------------------------------------------------------------------
+    # v0.5.2b headroom passes: 2b concat fold, 2c local merge, nil pool,
+    # Pass 4-before-3 + OS.<Method> hoisting, single-table string pool
+    # ------------------------------------------------------------------
+
+    def test_21_pass2b_literal_concat_folding_and_safety_skips(self) -> None:
+        src = (
+            '_G.ChatFrame1 = "cf"\n'
+            "local OS = {}\n"
+            'OS.VERSION = "0." .. "5.2"\n'
+            "local i = 2\n"
+            'local a = "Hello, " .. "World" .. "!"\n'
+            'local b = i .. "-" .. "x"\n'
+            'local c = "p" .. "q" .. i\n'
+            'local d = #"ab" .. "c"\n'
+            "local e = \"m\" .. 'n'\n"
+            'local f = "\\65" .. "B"\n'
+            'local g = rawget(_G, "Chat" .. "Frame1")\n'
+            'local h = "tab\\t" .. "quote\\"" .. "end"\n'
+            "return OS.VERSION, a, b, c, d, e, f, g, h\n"
+        )
+        folded = pkg.pass2b_fold_string_concat(src)
+        self.assertIn('"Hello, World!"', folded)
+        self.assertIn('i.."-x"', folded)  # x .. ("-" .. "x") is grouped right-assoc -> safe
+        self.assertIn('"p".."q"..i', folded)  # trailing non-literal operand -> never regrouped
+        self.assertIn('#"ab".."c"', folded)  # '#' binds tighter than '..'
+        self.assertIn("\"m\"..'n'", folded)  # mixed quotes skipped
+        self.assertIn('"\\65".."B"', folded)  # numeric escapes skipped
+        self.assertIn('rawget(_G,"Chat".."Frame1")', folded)  # rawget(_G, ...) args protected
+        self.assertIn('OS.VERSION="0.".."5.2"', folded)  # OS.VERSION RHS protected
+        self.assertIn('"tab\\tquote\\"end"', folded)  # escapes preserved byte-exactly
+        self.assertEqual(pkg.pass2b_fold_string_concat(src, is_places_file=True), src)
+
+        self.assertIsNone(pkg._fold_string_literals(['"a"', "'b'"]))
+        self.assertIsNone(pkg._fold_string_literals(['"\\1"', '"2"']))
+        self.assertIsNone(pkg._fold_string_literals(["[[a]]", "[[b]]"]))
+        self.assertEqual(pkg._fold_string_literals(['"a\\\\"', '"n"']), '"a\\\\n"')
+
+        minified = self.assert_runtime_parity(
+            src,
+            expected=["0.5.2", "Hello, World!", "2-x", "pq2", "2c", "mn", "AB", "cf", 'tab\tquote"end'],
+        )
+        self.assertIn('"Hello, World!"', minified)
+        self.assertRegex(minified, r'OS\.VERSION="0\."\.\."5\.2"')
+
+    def test_22_pass3b_safe_nil_pooling_gate_and_rollback(self) -> None:
+        src = """
+        local function pick(flag, a, b)
+          if flag == nil then return nil end
+          if a == nil and b == nil then return nil, nil end
+          return a or nil, b or nil
+        end
+        local t = { k1 = nil, k2 = 1 }
+        t.k2 = nil
+        local x = nil
+        local y
+        local n1, n2 = pick(nil, nil, 1)
+        local n3 = select("#", pick(true, nil, nil))
+        local m1, m2 = pick(true, nil, 5)
+        return x == nil, y == nil, n1 == nil, n2 == nil, n3, m1 == nil, m2, t.k2 == nil, next(t) == nil
+        """
+        minified = self.assert_runtime_parity(
+            src, expected=[True, True, True, True, 2, True, 5, True, True]
+        )
+        self.assertEqual(len(re.findall(r"\bnil\b", minified)), 0, f"nil not pooled:\n{minified}")
+
+        # Fewer than 10 nil uses -> never pooled
+        few = "local a = nil\nlocal function f(v) if v == nil then return nil end return v end\nreturn f(nil) == nil, a == nil, f(3)"
+        min_few = self.assert_runtime_parity(few, expected=[True, True, 3])
+        self.assertEqual(len(re.findall(r"\bnil\b", min_few)), 6)
+
+        # Headroom gate: maxLoc <= 175 and maxUps <= 48 (builder-level, no Fengari)
+        gate_src = pkg.pass2_alpha_rename(pkg.pass1_strip_and_punct(
+            "local t = {}\n" + "\n".join(f"t[{i}] = nil" for i in range(1, 13)) + "\nreturn #t, t[1] == nil"
+        ))
+        base_stats = {"compile_ok": True, "maxLoc": 10, "maxLocVars": 10, "maxUps": 0, "maxStack": 10, "envLocVars": 0}
+        cand_ok, count_ok = pkg._build_pass3_candidate_with_count(gate_src, dict(base_stats, maxUps=48))
+        self.assertIsNotNone(cand_ok)
+        self.assertEqual(count_ok, 1)
+        self.assertEqual(len(re.findall(r"\bnil\b", cand_ok)), 0)
+        self.assertEqual(run_lua_in_fengari(cand_ok), run_lua_in_fengari(gate_src))
+        for bad in (dict(base_stats, maxUps=49), dict(base_stats, maxLoc=176, maxLocVars=176)):
+            cand_bad, _ = pkg._build_pass3_candidate_with_count(gate_src, bad)
+            self.assertIsNone(cand_bad, f"nil pooled despite gate {bad}")
+
+        # Automatic rollback when the pooled candidate breaks the 17n ceiling
+        real_probe = pkg.probe_fengari_batch
+        calls = {"n": 0}
+
+        def fail_candidate(files, fengari_dir=pkg.FENGARI_DIR):
+            res = real_probe(files, fengari_dir=fengari_dir)
+            calls["n"] += 1
+            if calls["n"] == 2 and res is not None:
+                return {k: dict(v, maxUps=99) for k, v in res.items()}
+            return res
+
+        with mock.patch.object(pkg, "probe_fengari_batch", side_effect=fail_candidate):
+            rolled = pkg.pass3_string_pooling(gate_src, use_fengari=True)
+        self.assertGreaterEqual(calls["n"], 2)
+        self.assertEqual(rolled, gate_src)
+
+    def test_23_pass2c_safe_consecutive_local_merging(self) -> None:
+        src = """
+        local order = {}
+        local function f1() order[#order + 1] = "f1"; return 1 end
+        local function f2() order[#order + 1] = "f2"; return 2 end
+        local a = f1()
+        local b = f2()
+        local c
+        local d
+        local e = a + 1
+        local g, h = f1()
+        local i = 7
+        local j = 1, f2()
+        local hv, hc = 0, {}
+        local p = 3
+        local q = function() return p end
+        return a, b, c, d, e, g, h, i, j, table.concat(order, ","), hv, q()
+        """
+        merged = pkg.pass2c_merge_locals(pkg.pass1_strip_and_punct(src))
+        # Non-dependent initialized locals merge (RHS evaluated left-to-right before binding)
+        self.assertIn("local a,b=f1(),f2()", merged)
+        # Uninitialized locals never trail a multi-value call; they merge among themselves
+        self.assertIn("local c,d local e,g,h=a+1,f1()", merged)
+        # After a partial (#exprs < #names) statement nothing initialized may follow;
+        # extra-expression statements and preserved names (hv/hc) never merge
+        self.assertIn("local i=7 local j=1,f2()", merged)
+        # Closure initializer referencing an earlier group local stays separate
+        self.assertIn("local hv,hc=0,{}local p=3 local q=function()", merged)
+        self.assertEqual(pkg.pass2c_merge_locals(src, is_places_file=True), src)
+
+        self.assert_runtime_parity(
+            src, expected=[1, 2, None, None, 2, 1, None, 7, 1, "f1,f2,f1,f2", 0, 3]
+        )
+
+        # Mapped isomorphism proof rejects a dependent merge (b = a would capture the global a)
+        dep = "local a=1 local b=a"
+        dep_toks = pkg.tokenize_lua51(dep)
+        dep_an = pkg.analyze_lua51(dep_toks)
+        bad_plan = [(0, "local"), (1, "a"), (-1, ","), (5, "b"), (2, "="), (3, "1"), (-1, ","), (7, "a")]
+        with self.assertRaises(pkg.MinifierIsomorphismError):
+            pkg._prove_mapped_isomorphism(dep_toks, dep_an, "local a,b=1,a", bad_plan)
+        self.assertEqual(pkg.pass2c_merge_locals(dep), "local a=1 local b=a")
+
+    def test_24_pass4_before_pass3_and_pure_os_method_hoisting(self) -> None:
+        # Analyzer tracks OS.<Name> reads, writes, colon calls, dynamic writes and OS rebinding
+        probe_src = (
+            "local _, OS = ...\nOS.A = 1\nfunction OS.B() end\nOS:C()\nOS[k] = 2\nOS['F'] = 3\n"
+            "local v = OS.D + OS.E.x\nOS = {}"
+        )
+        an = pkg.analyze_lua51(pkg.tokenize_lua51(probe_src))
+        self.assertTrue({"A", "B", "F"} <= set(an.os_written_names))
+        self.assertEqual(an.os_colon_names, {"C"})
+        self.assertTrue(an.os_dynamic_write)
+        self.assertEqual([r.name for r in an.os_member_refs], ["D", "E"])
+        os_bid = next(b.id for b in an.bindings if b.orig_name == "OS")
+        self.assertIn(os_bid, an.assigned_binding_ids)
+
+        init_src = """
+        local addonName, OS = ...
+        OS.VERSION = "9.9.9"
+        local calls = 0
+        function OS.Now() calls = calls + 1 return 1000 + calls end
+        OS.Str = function(v) return tostring(v) end
+        function OS.Num(v) return tonumber(v) or 0 end
+        function OS.Plain(self, v) return v end
+        function OS.Emit(ev) OS.last = ev end
+        ;(function()
+          function OS.IsSecret(v) return v == "secret" end
+        end)()
+        local function later()
+          function OS.Clamp(v) return v end
+        end
+        OS.Setup = later
+        return true
+        """
+        x_src = """
+        local _, OS = ...
+        local M = {}
+        function M.run()
+          local a = OS.Now() + OS.Now() + OS.Now() + OS.Now() + OS.Now()
+          local s = OS.Str(1) .. OS.Str(2) .. OS.Str(3) .. OS.Str(4) .. OS.Str(5)
+          OS.Emit("a"); OS.Emit("b"); OS.Emit("c"); OS.Emit("d"); OS.Emit("e")
+          local sec = OS.IsSecret("secret") and OS.IsSecret("x") == false and OS.IsSecret("secret")
+          local n = OS.Num("4") + OS.Num("5") + OS.Num("x")
+          local p = OS.Plain(nil, "p") .. OS.Plain(nil, "q") .. OS.Plain(nil, "r") .. OS.Plain(nil, "s") .. OS:Plain("t")
+          return a, s, OS.last, sec, n, p
+        end
+        OS.Num = OS.Num
+        return M.run()
+        """
+        batch = {"Core/Init.lua": init_src, "Adapters/X.lua": x_src}
+        names = pkg.compute_os_hoist_names(batch)
+        self.assertEqual(names["Core/Init.lua"], frozenset())
+        self.assertTrue({"Now", "Str", "IsSecret", "Plain"} <= names["Adapters/X.lua"])
+        for blocked in ("Num", "Clamp", "Emit"):  # written in X / defined lazily / not whitelisted
+            self.assertNotIn(blocked, names["Adapters/X.lua"])
+        # rawset(OS, "Str", ...) blocks Str; a dynamic rawset key on a non-_G table disables all names
+        raw_names = pkg.compute_os_hoist_names(
+            dict(batch, **{"Adapters/Y.lua": 'local _, OS = ...\nrawset(_G, "K", 1)\nrawset(OS, "Str", tostring)'})
+        )
+        self.assertNotIn("Str", raw_names["Adapters/X.lua"])
+        self.assertIn("Now", raw_names["Adapters/X.lua"])
+        dyn_names = pkg.compute_os_hoist_names(
+            dict(batch, **{"Adapters/Y.lua": "local _, OS = ...\nlocal k = 'Now'\nrawset(OS, k, 1)"})
+        )
+        self.assertEqual(dyn_names, {})
+
+        expected = [5015, "12345", "e", True, 9, "pqrst"]
+        self.assertEqual(run_chunks_with_shared_os([init_src, x_src]), expected)
+        out = pkg.minify_lua_batch(batch, use_fengari=True)
+        xm = out["Adapters/X.lua"]
+        self.assertEqual(run_chunks_with_shared_os([out["Core/Init.lua"], xm]), expected)
+        self.assertEqual(xm.count("OS.Now"), 1, xm)
+        self.assertEqual(xm.count("OS.Str"), 1, xm)
+        self.assertEqual(xm.count("OS.IsSecret"), 1, xm)
+        self.assertEqual(xm.count("OS.Emit"), 5, xm)  # not whitelisted (tests may wrap Emit)
+        self.assertEqual(xm.count("OS.Num"), 5, xm)  # written in this file -> never hoisted
+        self.assertEqual(xm.count("OS.Plain"), 4, xm)  # OS:Plain colon use -> never hoisted
+        self.assertEqual(xm.count("OS:Plain"), 1, xm)
+        # Alias declaration sits right after `local _, OS = ...` (never before OS is bound)
+        self.assertRegex(xm, r"OS=\.\.\.local [\w,]+=[\w.,]*OS\.Now")
+        # Without Core/Init.lua context (single-file API) OS hoisting stays disabled
+        self.assertEqual(pkg.minify_lua_source(x_src, use_fengari=True).count("OS.Now"), 5)
+
+        # Pass 4 runs BEFORE Pass 3: 40 profitable strings would otherwise eat the local budget
+        # (150 + 39 pooled locals > 170 headroom) and starve math.floor hoisting
+        base_locals = "\n".join(f"local v{i} = {i}" for i in range(150))
+        lines = "\n".join(
+            f'out[#out+1] = "starve_check_label_number_{k:02d}"' for k in range(40) for _ in range(3)
+        )
+        starve_src = (
+            base_locals + "\nlocal out = {}\n" + lines + "\nlocal f = "
+            + " + ".join(f"math.floor({i}.5)" for i in range(1, 7))
+            + "\nreturn v149, #out, out[1], out[120], f"
+        )
+        min_starve = self.assert_runtime_parity(
+            starve_src,
+            expected=[149, 120, "starve_check_label_number_00", "starve_check_label_number_39", 21],
+        )
+        self.assertEqual(min_starve.count("math.floor"), 1, "Pass 4 starved by Pass 3")
+        self.assertEqual(min_starve.count("starve_check_label_number_07"), 1)
+        st = pkg.probe_fengari_batch({"starve.lua": min_starve})["starve.lua"]
+        self.assertTrue(pkg._fengari_within_rollback_limits(st), st)
+
+    def test_25_single_table_string_pool_per_function_uv_and_skips(self) -> None:
+        ups = "\n".join(f"local u{i} = {i}" for i in range(55))
+        use_all = " + ".join(f"u{i}" for i in range(55))
+        src = f"""{ups}
+local OS = {{}}
+OS.VERSION = "single_table_pool_label_beta"
+local function heavy()
+  return ({use_all}), "single_table_pool_label_alpha", "single_table_pool_label_alpha"
+end
+local function light(k)
+  local t = {{}}
+  t[1] = "single_table_pool_label_alpha"
+  t[2] = "single_table_pool_label_alpha"
+  t[3] = "single_table_pool_label_alpha"
+  t[4] = "single_table_pool_label_beta"
+  t[5] = "single_table_pool_label_beta"
+  t[6] = "single_table_pool_label_gamma"
+  t[7] = "single_table_pool_label_gamma"
+  return t[k]
+end
+local rg = rawget(_G, "single_table_pool_label_gamma") == nil
+local a, b, c = heavy()
+return a, b, c, light(1), light(4), light(7), OS.VERSION, rg
+"""
+        alpha, beta, gamma = (f"single_table_pool_label_{w}" for w in ("alpha", "beta", "gamma"))
+        p2 = pkg.pass2c_merge_locals(pkg.pass2_alpha_rename(pkg.pass1_strip_and_punct(src)))
+        st_p2 = pkg.probe_fengari_batch({"t.lua": p2})["t.lua"]
+        self.assertEqual(st_p2["maxUps"], 55)
+        self.assertEqual(pkg._pass3_mode(st_p2), "table")  # above the 45-uv headroom gate
+
+        minified = self.assert_runtime_parity(
+            src, expected=[1485, alpha, alpha, alpha, beta, gamma, beta, True]
+        )
+        # light()'s refs share ONE table; heavy() is at 55 upvalues so its refs stay literal
+        self.assertEqual(minified.count(f'"{alpha}"'), 3, minified)
+        self.assertEqual(minified.count(f'"{beta}"'), 2, minified)  # table + protected OS.VERSION
+        self.assertEqual(minified.count(f'"{gamma}"'), 2, minified)  # table + protected rawget(_G, ...)
+        self.assertRegex(minified, rf'OS\.VERSION="{beta}"')
+        self.assertIn(f'rawget(_G,"{gamma}")', minified)
+        self.assertRegex(minified, r"\w\[3\]")
+        st = pkg.probe_fengari_batch({"t.lua": minified})["t.lua"]
+        self.assertTrue(pkg._fengari_within_rollback_limits(st), st)
+        self.assertEqual(st["maxUps"], 55)
+
+        # Rollback: table candidate breaching the 17n ceiling is dropped entirely
+        real_probe = pkg.probe_fengari_batch
+        calls = {"n": 0}
+
+        def fail_candidate(files, fengari_dir=pkg.FENGARI_DIR):
+            res = real_probe(files, fengari_dir=fengari_dir)
+            calls["n"] += 1
+            if calls["n"] == 2 and res is not None:
+                return {k: dict(v, maxUps=99) for k, v in res.items()}
+            return res
+
+        with mock.patch.object(pkg, "probe_fengari_batch", side_effect=fail_candidate):
+            rolled = pkg.pass3_string_pooling(p2, use_fengari=True)
+        self.assertGreaterEqual(calls["n"], 2)
+        self.assertEqual(rolled, p2)
+        self.assertEqual(pkg.pass3_string_pooling(p2, is_places_file=True), p2)
+
+    def test_26_exact_per_function_upvalue_capacity(self) -> None:
+        src = (
+            "local a, b = 1, 2\nlocal function f() return a end\n"
+            "local function g()\n  local function h() return a + b end\n  return h\nend\nreturn f, g"
+        )
+        an = pkg.analyze_lua51(pkg.tokenize_lua51(src))
+        stats = pkg.probe_fengari_batch({"uv.lua": src})["uv.lua"]
+        self.assertEqual(an.func_count, 4)
+        self.assertEqual(stats["upsList"], [0, 1, 2, 2])  # Proto pre-order == parser func ids
+        caps = pkg._uv_capacity(an, stats)
+        self.assertEqual([caps[i] for i in range(4)], [55, 54, 53, 53])
+        fallback = pkg._uv_capacity(an, dict(stats, upsList=[0]))
+        self.assertEqual(fallback[3], pkg.ROLLBACK_MAX_UV51 - 3 - 2)
+
+        tracker = pkg._UvTracker({0: 55, 1: 1, 2: 0})
+        self.assertEqual(tracker.try_ref("x", (1,)), [1])
+        self.assertIsNone(tracker.try_ref("y", (1,)))
+        self.assertEqual(tracker.try_ref("x", (1,)), [])  # already captured: free
+        self.assertIsNone(tracker.try_ref("z", (1, 2)))
+        tracker.undo("x", [1])
+        self.assertEqual(tracker.try_ref("y", (1,)), [1])
 
 
 class TestPackagerAndDeterministicZip(unittest.TestCase):
@@ -495,13 +1072,17 @@ class TestPackagerAndDeterministicZip(unittest.TestCase):
     def test_deterministic_24_entry_zip_and_sha256_assets(self) -> None:
         with tempfile.TemporaryDirectory(prefix="os_pkg_test_") as tmp_str:
             tmp = Path(tmp_str)
+            # Snapshot OpenSummon/ first so concurrent live-workspace edits never flake determinism
+            src_snap = tmp / "source_snapshot"
+            shutil.copytree(pkg.DEFAULT_SOURCE_DIR, src_snap)
+
             out1 = tmp / "out1"
             out2 = tmp / "out2"
             zip1 = tmp / "OpenSummon_1.zip"
             zip2 = tmp / "OpenSummon_2.zip"
 
             rc1 = pkg.main([
-                "--source", str(pkg.DEFAULT_SOURCE_DIR),
+                "--source", str(src_snap),
                 "--out", str(out1),
                 "--zip", str(zip1),
                 "--strict-budget",
@@ -509,7 +1090,7 @@ class TestPackagerAndDeterministicZip(unittest.TestCase):
             self.assertEqual(rc1, 0)
 
             rc2 = pkg.main([
-                "--source", str(pkg.DEFAULT_SOURCE_DIR),
+                "--source", str(src_snap),
                 "--out", str(out2),
                 "--zip", str(zip2),
                 "--strict-budget",
@@ -536,7 +1117,7 @@ class TestPackagerAndDeterministicZip(unittest.TestCase):
 
             # Verbatim SHA-256 identity for .toc, Bindings.xml, and Media/*.tga
             for rel in ("OpenSummon.toc", "Bindings.xml", "Media/logo64.tga", "Media/pin_drop.tga"):
-                src_bytes = (pkg.DEFAULT_SOURCE_DIR / rel).read_bytes()
+                src_bytes = (src_snap / rel).read_bytes()
                 dst_bytes = (out1 / rel).read_bytes()
                 self.assertEqual(src_bytes, dst_bytes, f"Verbatim asset changed: {rel}")
 
@@ -552,22 +1133,198 @@ class TestPackagerAndDeterministicZip(unittest.TestCase):
             pkg.main(["--out", "dist/tmp", "--in-place"])
         self.assertNotEqual(ctx.exception.code, 0)
 
-        # --out pointing at --source without --in-place must refuse to mutate source
-        rc_same = pkg.main(["--source", str(pkg.DEFAULT_SOURCE_DIR), "--out", str(pkg.DEFAULT_SOURCE_DIR)])
-        self.assertNotEqual(rc_same, 0)
+        # --check --zip is rejected
+        with self.assertRaises(SystemExit) as ctx_cz:
+            pkg.main(["--check", "--zip", "dist/tmp.zip"])
+        self.assertNotEqual(ctx_cz.exception.code, 0)
 
-        # --skip-minify copies source Lua LF-normalized without minifying
-        with tempfile.TemporaryDirectory(prefix="os_skip_test_") as tmp_str:
-            out_dir = Path(tmp_str) / "OpenSummon"
+        # --out pointing at --source, ancestor of --source, descendant of --source, repo root, or non-dist repo dir
+        with tempfile.TemporaryDirectory(prefix="os_guard_test_") as tmp_str:
+            tmp = Path(tmp_str)
+            src_snap = tmp / "addon" / "OpenSummon"
+            shutil.copytree(pkg.DEFAULT_SOURCE_DIR, src_snap)
+
+            # Equal to --source
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(src_snap)]), 2)
+            # Ancestor of --source
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(src_snap.parent)]), 2)
+            self.assertTrue((src_snap / "OpenSummon.toc").is_file())
+            # Descendant of --source
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(src_snap / "sub")]), 2)
+            # Repo root and non-dist subdirectory inside repo root
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(pkg.REPO_ROOT)]), 2)
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(pkg.REPO_ROOT / "scripts")]), 2)
+            # --zip inside --source without --in-place
+            self.assertEqual(
+                pkg.main([
+                    "--source", str(src_snap),
+                    "--out", str(tmp / "clean_out"),
+                    "--zip", str(src_snap / "evil.zip"),
+                ]),
+                2,
+            )
+            # Non-empty unrelated directory without OpenSummon.toc
+            unrelated = tmp / "unrelated"
+            unrelated.mkdir()
+            (unrelated / "keep.txt").write_text("precious", encoding="utf-8")
+            self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(unrelated)]), 2)
+            self.assertTrue((unrelated / "keep.txt").is_file())
+
+            # Symlink / Windows NTFS junction --out must be rejected BEFORE .resolve() / rmtree
+            real_target = tmp / "real_target"
+            real_target.mkdir()
+            (real_target / "OpenSummon.toc").write_text("keep\n", encoding="utf-8")
+            (real_target / "sentinel.txt").write_text("must_survive", encoding="utf-8")
+            link_out = tmp / "link_out"
+            link_created = False
+            if os.name == "nt":
+                cp = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(link_out), str(real_target)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                link_created = cp.returncode == 0
+            else:
+                os.symlink(real_target, link_out)
+                link_created = True
+            if link_created:
+                try:
+                    self.assertEqual(pkg.main(["--source", str(src_snap), "--out", str(link_out)]), 2)
+                    self.assertTrue((real_target / "sentinel.txt").is_file())
+                finally:
+                    if os.name == "nt":
+                        subprocess.run(["cmd", "/c", "rmdir", str(link_out)], capture_output=True, check=False)
+                    else:
+                        link_out.unlink(missing_ok=True)
+
+            # --skip-minify copies source Lua LF-normalized without minifying
+            out_dir = tmp / "skip_out"
             rc = pkg.main([
-                "--source", str(pkg.DEFAULT_SOURCE_DIR),
+                "--source", str(src_snap),
                 "--out", str(out_dir),
                 "--skip-minify",
             ])
             self.assertEqual(rc, 0)
-            src_init = pkg.normalize_lf((pkg.DEFAULT_SOURCE_DIR / "Core" / "Init.lua").read_text(encoding="utf-8"))
+            src_init = pkg.normalize_lf((src_snap / "Core" / "Init.lua").read_text(encoding="utf-8"))
             dst_init = (out_dir / "Core" / "Init.lua").read_text(encoding="utf-8")
             self.assertEqual(src_init, dst_init)
+
+            # --strict-budget failure exits non-zero without creating --out
+            strict_out = tmp / "strict_fail_out"
+            with mock.patch.object(pkg, "MAX_RELEASE_CODE_BYTES", 100):
+                rc_budget = pkg.main([
+                    "--source", str(src_snap),
+                    "--out", str(strict_out),
+                    "--skip-minify",
+                    "--strict-budget",
+                ])
+            self.assertEqual(rc_budget, 1)
+            self.assertFalse(strict_out.exists())
+
+    def test_verify_runs_before_overwrite_and_in_place_atomic(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="os_verify_order_") as tmp_str:
+            tmp = Path(tmp_str)
+            src_snap = tmp / "OpenSummon"
+            shutil.copytree(pkg.DEFAULT_SOURCE_DIR, src_snap)
+
+            # Inject a banned API comment/token so fairness_audit.py fails during --verify
+            init_p = src_snap / "Core" / "Init.lua"
+            init_p.write_text(init_p.read_text(encoding="utf-8") + "\n-- RunScript\n", encoding="utf-8")
+
+            existing_out = tmp / "existing_out"
+            existing_out.mkdir()
+            (existing_out / "OpenSummon.toc").write_text("OLD_TOC\n", encoding="utf-8")
+            (existing_out / "sentinel.txt").write_text("DO_NOT_WIPE", encoding="utf-8")
+            existing_zip = tmp / "existing.zip"
+            existing_zip.write_bytes(b"OLD_ZIP_BYTES")
+
+            rc_fail = pkg.main([
+                "--source", str(src_snap),
+                "--out", str(existing_out),
+                "--zip", str(existing_zip),
+                "--skip-minify",
+                "--verify",
+            ])
+            self.assertEqual(rc_fail, 1)
+            # Verification ran BEFORE overwrite, so existing_out and existing_zip are untouched!
+            self.assertEqual((existing_out / "sentinel.txt").read_text(encoding="utf-8"), "DO_NOT_WIPE")
+            self.assertEqual(existing_zip.read_bytes(), b"OLD_ZIP_BYTES")
+
+            # Clean snapshot supports --in-place --skip-minify --verify atomically
+            clean_snap = tmp / "CleanAddon"
+            shutil.copytree(pkg.DEFAULT_SOURCE_DIR, clean_snap)
+            rc_ip = pkg.main([
+                "--source", str(clean_snap),
+                "--in-place",
+                "--skip-minify",
+                "--verify",
+            ])
+            self.assertEqual(rc_ip, 0)
+
+    def test_collect_manifest_hardening_and_parse_pkgmeta(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="os_manifest_test_") as tmp_str:
+            tmp = Path(tmp_str)
+
+            def make_valid_addon(name: str) -> Path:
+                d = tmp / name
+                (d / "Media").mkdir(parents=True)
+                (d / "Bindings.xml").write_text("<Bindings/>\n", encoding="utf-8")
+                (d / "Media" / "logo64.tga").write_bytes(b"TGA1")
+                (d / "Media" / "pin_drop.tga").write_bytes(b"TGA2")
+                rels = []
+                for idx in range(20):
+                    rel = f"F{idx:02d}.lua"
+                    (d / rel).write_text(f"local x = {idx}\n", encoding="utf-8")
+                    rels.append(rel)
+                (d / "OpenSummon.toc").write_text("\n".join(rels) + "\n", encoding="utf-8")
+                return d
+
+            # 1. Duplicate TOC entry rejected
+            d_dup = make_valid_addon("dup")
+            (d_dup / "F19.lua").unlink()
+            lines = [f"F{idx:02d}.lua" for idx in range(19)] + ["F00.lua"]
+            (d_dup / "OpenSummon.toc").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with self.assertRaises(pkg.MinifierError):
+                pkg.collect_manifest(d_dup)
+
+            # 2. Path traversal '../escape.lua' rejected
+            d_trav = make_valid_addon("trav")
+            (tmp / "escape.lua").write_text("local evil = 1\n", encoding="utf-8")
+            (d_trav / "F19.lua").unlink()
+            lines_t = [f"F{idx:02d}.lua" for idx in range(19)] + ["../escape.lua"]
+            (d_trav / "OpenSummon.toc").write_text("\n".join(lines_t) + "\n", encoding="utf-8")
+            with self.assertRaises(pkg.MinifierError):
+                pkg.collect_manifest(d_trav)
+
+            # 3. Anchored / drive path rejected even under --check
+            d_abs = make_valid_addon("abs")
+            victim = tmp / "victim.lua"
+            victim.write_text("local victim = 1\n", encoding="utf-8")
+            (d_abs / "F19.lua").unlink()
+            lines_a = [f"F{idx:02d}.lua" for idx in range(19)] + [str(victim)]
+            (d_abs / "OpenSummon.toc").write_text("\n".join(lines_a) + "\n", encoding="utf-8")
+            self.assertEqual(pkg.main(["--source", str(d_abs), "--check", "--skip-minify"]), 1)
+            self.assertEqual(victim.read_text(encoding="utf-8"), "local victim = 1\n")
+
+            # 4. parse_pkgmeta quotes, inline '#' comments, globs, and move-folders validation
+            pm_path = tmp / ".pkgmeta"
+            pm_path.write_text(
+                'package-as: "OpenSummon" # main\n\n'
+                'move-folders: # mapping\n'
+                '  "OpenSummon/OpenSummon": "OpenSummon" # root\n\n'
+                'ignore: # skip\n'
+                '  - dist # build\n'
+                '  - "*.md" # docs\n',
+                encoding="utf-8",
+            )
+            pm = pkg.parse_pkgmeta(pm_path)
+            self.assertEqual(pm.package_as, "OpenSummon")
+            self.assertEqual(pm.move_folders, {"OpenSummon/OpenSummon": "OpenSummon"})
+            self.assertEqual(pm.ignore, ["dist", "*.md"])
+            self.assertTrue(pkg._matches_pkgmeta_ignore("README.md", pm.ignore))
+            self.assertTrue(pkg._matches_pkgmeta_ignore("docs/foo.md", pm.ignore))
+            self.assertFalse(pkg._matches_pkgmeta_ignore("Core/Init.lua", pm.ignore))
 
 
 if __name__ == "__main__":
