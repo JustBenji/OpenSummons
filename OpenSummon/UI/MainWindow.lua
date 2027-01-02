@@ -521,7 +521,7 @@ do
     if not ((mainHud and mainHud.postAdBtn) or (mageHud and mageHud.postAdBtn)) then return end
     local chat = AdapterHost.Get("chat")
     local cd = (chat and isFunc(chat.AdCooldownRemaining) and chat.AdCooldownRemaining()) or 0
-    local label = cd > 0 and formatWaitClock(cd) or (isGeneralAdChannel() and "Post ad General" or "Post ad Services")
+    local label = cd > 0 and formatWaitClock(cd) or (isGeneralAdChannel() and "Post Ad in General" or "Post Ad in Services")
     setPostAdBtnText(mainHud, label)
     setPostAdBtnText(mageHud, label)
   end
@@ -868,7 +868,7 @@ do
         end
       end
 
-      hud.wbBtn.text:SetText("Whisper: " .. (wbOn and "ON" or "OFF"))
+      hud.wbBtn.text:SetText("Whisper Services: " .. (wbOn and "ON" or "OFF"))
       ApplyButtonStyle(hud.wbBtn, wbOn and "primary" or "subtle")
       syncQuickRideBtn(hud.qrBtn, "QR: ON", "QR: OFF")
     end
@@ -935,13 +935,13 @@ do
   end
 
   local function postAdTipTitle()
-    return isGeneralAdChannel() and "Post ad General" or "Post ad Services"
+    return isGeneralAdChannel() and "Post Ad in General" or "Post Ad in Services"
   end
 
   local function postAdTipBody()
     return isGeneralAdChannel()
-      and "Post ad template to /General (10m anti-spam cooldown floor). You can switch to Services in Drive setup."
-      or "Post ad template to /Services (cooldown enforced). You can switch to General in Drive setup."
+      and "Post your ad to /General (10m anti-spam cooldown). Switch to Services in Settings -> Custom Messages -> Post Ad."
+      or "Post your ad to /Services (cooldown enforced). Switch to General in Settings -> Custom Messages -> Post Ad."
   end
 
   local function stopMiniDrag(reposition, isMage)
@@ -1144,12 +1144,12 @@ do
         "TOPLEFT", hud, 10, -100
       )
       hud.postAdBtn = anchorRel(
-        makeBtn(hud, "Post ad Services", 195, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
+        makeBtn(hud, "Post Ad in Services", 195, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
         "LEFT", hud.mageToggleBtn, "RIGHT", 6, 0
       )
     else
       hud.wbBtn = anchor(
-        makeBtn(hud, "Whisper: OFF", 144, 28, function()
+        makeBtn(hud, "Whisper Services: OFF", 158, 28, function()
           EnsureDB()
           getDriverDb().whisperBack = not getDriverDb().whisperBack
           refreshMiniHud()
@@ -1160,11 +1160,11 @@ do
               UI.RefreshSettings()
             end
           end
-        end, "subtle", "Whisper Back", "Opt-in auto-whisper for matching /Services demand (1x/player/hr, >=8s gap)."),
+        end, "subtle", "Whisper Services", "Watches /Services chat only. When a player posts 'WTB summon' for your destination, auto-whispers your price & keyword (1x/player/hr, >=8s gap). When they whisper your keyword back, OpenSummons queues/auto-invites them."),
         "TOPLEFT", hud, 10, -100
       )
       hud.qrBtn = anchorRel(
-        makeBtn(hud, "QR: OFF", 98, 28, function()
+        makeBtn(hud, "QR: OFF", 74, 28, function()
           EnsureDB()
           Driver.SetAcceptQuickRides(not (getDriverDb().acceptQuickRides == true))
         end, "subtle", "Quick Rides", qrEligibleTooltip),
@@ -1172,7 +1172,7 @@ do
       )
       enableDisabledMotion(hud.qrBtn)
       hud.postAdBtn = anchorRel(
-        makeBtn(hud, "Post ad Services", 142, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
+        makeBtn(hud, "Post Ad in Services", 152, 28, postAdClick, "default", postAdTipTitle, postAdTipBody),
         "LEFT", hud.qrBtn, "RIGHT", 6, 0
       )
     end
@@ -2368,11 +2368,6 @@ function UI.RefreshDrive()
 
   syncQuickRideBtn(panel.qrOptInBtn, "ON", "OFF")
   if panel.wbSetupBtn then setToggleVisual(panel.wbSetupBtn, ddb.whisperBack) end
-  if panel.adChannelBtn then
-    local isGen = Str(ddb.adChannel, "services"):lower() == "general"
-    panel.adChannelBtn.text:SetText(isGen and "General" or "Services")
-    ApplyButtonStyle(panel.adChannelBtn, isGen and "warn" or "default")
-  end
 
   local crew = Driver.CrewList()
   setShown(panel.crewEmptyLabel, #crew == 0)
@@ -2919,9 +2914,25 @@ end)()
     return (cleaned == "" and spec[5] == 1) and getDefaultText(spec) or cleaned
   end
 
+  local function readSavedAdChan()
+    EnsureDB()
+    return isGeneralAdChannel() and "general" or "services"
+  end
+
   local function readSavedTipPct()
     EnsureDB()
     return OS.ClampTipPct(getDriverDb() and getDriverDb().tipThresholdPct)
+  end
+
+  local function parseTipPctInput(raw)
+    if IsSecret(raw) then return nil end
+    local text = Str(raw, ""):match("^%s*(.-)%s*$") or ""
+    if text:lower() == "off" then return 0 end
+    local parsed = OS.OptNum(text)
+    if parsed ~= nil then
+      return max(0, min(500, floor(parsed + 0.5)))
+    end
+    return nil
   end
 
   local function readEditText()
@@ -2945,8 +2956,9 @@ end)()
   local function setTipBoxValue(pct)
     if modal then
       suppressTip = true
-      modal.tipPctBox:SetText(tostring(pct))
+      modal.tipPctBox:SetText(pct == 0 and "OFF" or tostring(pct))
       suppressTip = nil
+      if modal.tipPctUnit then setShown(modal.tipPctUnit, pct > 0) end
     end
   end
 
@@ -2982,10 +2994,9 @@ end)()
 
   local function flushTipPctInput()
     if not modal then return end
-    local raw = modal.tipPctBox:GetText()
-    local parsed = OS.OptNum(not IsSecret(raw) and Str(raw, "") or nil)
+    local parsed = parseTipPctInput(modal.tipPctBox:GetText())
     if parsed ~= nil then
-      modal._draftTipPct = max(0, min(500, floor(parsed + 0.5)))
+      modal._draftTipPct = parsed
     elseif modal._draftTipPct == nil then
       modal._draftTipPct = readSavedTipPct()
     end
@@ -3000,6 +3011,8 @@ end)()
     local activeSpec = TYPE_BY_ID[modal._activeId or "ad"] or TYPES[1]
     local draftTip = modal._draftTipPct ~= nil and modal._draftTipPct or readSavedTipPct()
     local savedTip = readSavedTipPct()
+    local draftAdChan = modal._draftAdChan or readSavedAdChan()
+    local savedAdChan = readSavedAdChan()
 
     for idx = 1, #TYPES do
       local spec = TYPES[idx]
@@ -3013,7 +3026,9 @@ end)()
       local saved = readSavedText(spec)
       local normDraft = Sanitize(rawDraft, spec[4])
       if normDraft == "" and spec[5] == 1 then normDraft = getDefaultText(spec) end
-      local isDirty = (normDraft ~= saved) or (spec[1] == "tipThanks" and draftTip ~= savedTip)
+      local isDirty = (normDraft ~= saved)
+        or (spec[1] == "tipThanks" and draftTip ~= savedTip)
+        or (spec[1] == "ad" and draftAdChan ~= savedAdChan)
       local titleTxt = (isSel and "|cfffef08a" or "|cfff8fafc") .. idx .. ". " .. spec[2]
         .. (isDirty and " |cfffbbf24*|r" or "") .. "|r"
       if btn._lt ~= titleTxt then
@@ -3024,7 +3039,9 @@ end)()
       if spec[5] == 0 then
         metaTxt = normDraft ~= "" and "|cff34d399Optional · ON|r" or "|cff94a3b8Optional · Off|r"
       elseif spec[1] == "tipThanks" then
-        metaTxt = draftTip > 0 and ("|cfffbbf24Tip >= +" .. draftTip .. "%|r") or "|cfffbbf24Any tip (>0c)|r"
+        metaTxt = draftTip > 0 and ("|cfffbbf24Tip >= +" .. draftTip .. "%|r") or "|cff94a3b8OFF|r"
+      elseif spec[1] == "ad" then
+        metaTxt = draftAdChan == "general" and "|cfffbbf24/General|r" or "|cff94a3b8/Services|r"
       else
         metaTxt = "|cff94a3b8" .. spec[8] .. "|r"
       end
@@ -3035,7 +3052,15 @@ end)()
     end
 
     for idx = 1, 5 do
-      ApplyButtonStyle(modal.tipPresetBtns[idx], draftTip == TIP_PRESETS[idx] and "gold" or "subtle")
+      local pct = TIP_PRESETS[idx]
+      local style = (pct == 0)
+        and (draftTip == 0 and "danger" or "subtle")
+        or (draftTip == pct and "gold" or "subtle")
+      ApplyButtonStyle(modal.tipPresetBtns[idx], style)
+    end
+    if modal.adServicesBtn and modal.adGeneralBtn then
+      ApplyButtonStyle(modal.adServicesBtn, draftAdChan ~= "general" and "primary" or "subtle")
+      ApplyButtonStyle(modal.adGeneralBtn, draftAdChan == "general" and "warn" or "subtle")
     end
 
     local activeRaw = drafts[activeSpec[1]] or ""
@@ -3043,6 +3068,13 @@ end)()
     local byteLen = #activeRaw
     if not maxFlash then
       modal.charCount:SetText((byteLen > activeSpec[4] and "|cfffb7185" or "|cff94a3b8") .. byteLen .. " / " .. activeSpec[4] .. "|r")
+    end
+
+    if activeSpec[1] == "tipThanks" and draftTip == 0 then
+      modal.previewSample:SetText("Tip Thanks is OFF")
+      modal.previewText:SetText("|cff94a3b8(Disabled — Tip Thanks is OFF; uses Driver Thanks)|r")
+      modal.previewNote:SetText("Tip Thanks is OFF · Pick 10%-100% or +5% to enable")
+      return
     end
 
     local ddb = getDriverDb()
@@ -3061,7 +3093,7 @@ end)()
         sampleHdr = "Example: +50s on Free"
       else
         samplePrice = basePrice
-        sampleTip = draftTip == 0 and 1000 or floor((basePrice * draftTip + 99) / 100)
+        sampleTip = floor((basePrice * draftTip + 99) / 100)
         samplePaid = basePrice + sampleTip
         sampleHdr = "Example: +" .. FormatMoney(sampleTip, "0c") .. " on " .. FormatMoney(basePrice, "0c")
       end
@@ -3098,8 +3130,7 @@ end)()
       if id == "tipThanks" then
         local triggerInfo = blankNotice
           or (basePrice == 0 and "Triggers on any tip (>0c) on Free"
-            or (draftTip == 0 and ("Triggers on any tip over " .. FormatMoney(basePrice, "0c") .. " (> 0%)")
-              or ("Triggers at " .. FormatMoney(samplePaid, "0c") .. " (+" .. draftTip .. "% over " .. FormatMoney(basePrice, "0c") .. ")")))
+            or ("Triggers at " .. FormatMoney(samplePaid, "0c") .. " (+" .. draftTip .. "% over " .. FormatMoney(basePrice, "0c") .. ")"))
         modal.previewNote:SetText(triggerInfo .. " · " .. renderedLen .. trimWarn)
       elseif id == "driverThanks" then
         modal.previewNote:SetText((blankNotice and (blankNotice .. " · ") or "Whisper · ") .. renderedLen .. trimWarn)
@@ -3126,6 +3157,9 @@ end)()
     savedTipPct = tipPct
     focusedTipPct = tipPct
     setTipBoxValue(tipPct)
+    local adChan = readSavedAdChan()
+    modal._draftAdChan = adChan
+    modal._savedAdChan = adChan
   end
 
   local function selectType(typeId, skipFlush)
@@ -3162,15 +3196,18 @@ end)()
     end
 
     local isTip = (spec[1] == "tipThanks")
+    local isAd = (spec[1] == "ad")
+    local hasSubCard = isTip or isAd
     setShown(modal.tipCard, isTip)
+    setShown(modal.adChannelCard, isAd)
     if isTip then setTipBoxValue(modal._draftTipPct) end
-    if previewIsTip ~= isTip then
-      previewIsTip = isTip
-      modal.previewCard:SetSize(392, isTip and 136 or 200)
-      repoint(modal.previewCard, "TOPLEFT", modal.editorCard, 12, isTip and -266 or -202)
-      modal.previewBubble:SetSize(372, isTip and 74 or 138)
-      repoint(modal.previewNote, "TOPLEFT", modal.previewCard, 10, isTip and -106 or -170)
-      anchor(modal.previewNote, "TOPRIGHT", modal.previewCard, -10, isTip and -106 or -170)
+    if previewIsTip ~= hasSubCard then
+      previewIsTip = hasSubCard
+      modal.previewCard:SetSize(392, hasSubCard and 136 or 200)
+      repoint(modal.previewCard, "TOPLEFT", modal.editorCard, 12, hasSubCard and -266 or -202)
+      modal.previewBubble:SetSize(372, hasSubCard and 74 or 138)
+      repoint(modal.previewNote, "TOPLEFT", modal.previewCard, 10, hasSubCard and -106 or -170)
+      anchor(modal.previewNote, "TOPRIGHT", modal.previewCard, -10, hasSubCard and -106 or -170)
     end
     refreshEditorVisuals()
   end
@@ -3243,6 +3280,8 @@ end)()
     blurInputsSafely()
     modal._drafts = nil
     modal._draftTipPct = nil
+    modal._draftAdChan = nil
+    modal._savedAdChan = nil
     savedSnapshot = nil
     focusedTipPct = nil
     maxFlash = nil
@@ -3276,6 +3315,11 @@ end)()
       setTipBoxValue(savedTip)
     end
     savedTipPct = savedTip
+    local savedAdChan = readSavedAdChan()
+    if modal._draftAdChan == modal._savedAdChan then
+      modal._draftAdChan = savedAdChan
+    end
+    modal._savedAdChan = savedAdChan
     local activeSpec = TYPE_BY_ID[activeId] or TYPES[1]
     if not editing and readEditText() ~= (drafts[activeSpec[1]] or "") then
       setEditText(drafts[activeSpec[1]] or "")
@@ -3364,10 +3408,9 @@ end)()
 
   local function onTipTextChanged(self)
     if suppressTip then return end
-    local raw = self:GetText()
-    local parsed = OS.OptNum(not IsSecret(raw) and Str(raw, "") or nil)
+    local parsed = parseTipPctInput(self:GetText())
     if parsed ~= nil then
-      modal._draftTipPct = max(0, min(500, floor(parsed + 0.5)))
+      modal._draftTipPct = parsed
       refreshEditorVisuals()
     end
   end
@@ -3421,10 +3464,16 @@ end)()
     modal._draftTipPct = tipPct
     savedTipPct = tipPct
     focusedTipPct = tipPct
+    local adChan = (modal._draftAdChan == "general") and "general" or "services"
+    getDriverDb().adChannel = adChan
+    modal._draftAdChan = adChan
+    modal._savedAdChan = adChan
     maxFlash = nil
     setEditText(drafts[modal._activeId or "ad"] or "")
     setTipBoxValue(tipPct)
+    updatePostAdButtons()
     UI.SyncCastButton()
+    if UI.activeTab == "drive" then UI.RefreshDrive() end
     UI.RefreshSettings()
     refreshEditorVisuals()
     Print("Custom messages saved.")
@@ -3453,6 +3502,7 @@ end)()
       drafts[spec[1]] = getDefaultText(spec)
     end
     modal._draftTipPct = 20
+    modal._draftAdChan = "services"
     focusedTipPct = 20
     maxFlash = nil
     setEditText(drafts[modal._activeId or "ad"] or "")
@@ -3508,18 +3558,22 @@ end)()
     tipPctBox:SetScript("OnEscapePressed", onTipEscapePressed)
     modal.tipPctBox = tipPctBox
 
-    makeClip(tipCard, "%", "GameFontHighlightSmall", 269, -10, nil, nil, -108)
+    modal.tipPctUnit = makeClip(tipCard, "%", "GameFontHighlightSmall", 269, -10, nil, nil, -108)
     modal.tipPlusBtn = anchor(
       makeBtn(tipCard, "+5%", 38, 20, onTipPlusClick, "default", "+5%", "Increase by 5%."),
       "TOPLEFT", tipCard, 288, -6
     )
-    makeClip(tipCard, "0-500%", "GameFontDisableSmall", 332, -10, nil, nil, -8)
+    makeClip(tipCard, "OFF-500%", "GameFontDisableSmall", 330, -10, nil, nil, -6)
     makeClip(tipCard, "Presets:", "GameFontDisableSmall", 10, -36, nil, nil, -326)
     modal.tipPresetBtns = {}
     for idx = 1, 5 do
       local pct = TIP_PRESETS[idx]
+      local label = pct == 0 and "OFF" or (pct .. "%")
+      local tipBody = pct == 0
+        and "Disable Tip Thanks (always use Driver Thanks)."
+        or ("Set tip threshold to " .. pct .. "%.")
       modal.tipPresetBtns[idx] = anchor(
-        makeBtn(tipCard, pct .. "%", PRESET_W[idx], 20, function() setDraftTipPct(pct) end, "subtle", pct .. "%", "Set tip threshold to " .. pct .. "%."),
+        makeBtn(tipCard, label, PRESET_W[idx], 20, function() setDraftTipPct(pct) end, "subtle", label, tipBody),
         "TOPLEFT", tipCard, PRESET_X[idx], -32
       )
     end
@@ -3527,9 +3581,31 @@ end)()
     modal.tipCard = tipCard
   end
 
+  local function wireAdChannelCard(editorCard)
+    local adCard = makeCard(editorCard, 392, 58, 12, -202, PALETTE.cardSubBg, PALETTE.stoneBorder)
+    makeClip(adCard, "Post Ad Channel:", "GameFontHighlightSmall", 10, -10, nil, nil, -230)
+    modal.adServicesBtn = anchor(
+      makeBtn(adCard, "Services", 102, 20, function()
+        modal._draftAdChan = "services"
+        refreshEditorVisuals()
+      end, "primary", "Post Ad in Services", "Send Post Ad to /Services (cooldown enforced)."),
+      "TOPLEFT", adCard, 174, -6
+    )
+    modal.adGeneralBtn = anchor(
+      makeBtn(adCard, "General", 102, 20, function()
+        modal._draftAdChan = "general"
+        refreshEditorVisuals()
+      end, "subtle", "Post Ad in General", "Send Post Ad to /General (10m cooldown & 60s cross-channel gap)."),
+      "TOPLEFT", adCard, 282, -6
+    )
+    makeClip(adCard, "Default: /Services. /General enforces a 10m cooldown & 60s gap.", "GameFontDisableSmall", 10, -36, nil, nil, -10)
+    adCard:Hide()
+    modal.adChannelCard = adCard
+  end
+
   local function wireFooterBtns()
     modal.saveBtn = anchor(
-      makeBtn(modal, "Save", 144, 26, onSaveClick, "primary", "Save", "Save all messages and tip threshold."),
+      makeBtn(modal, "Save", 144, 26, onSaveClick, "primary", "Save", "Save all messages, Post Ad channel, and tip threshold."),
       "BOTTOMLEFT", modal, 14, 12
     )
     modal.resetMsgBtn = anchorRel(
@@ -3537,7 +3613,7 @@ end)()
       "LEFT", modal.saveBtn, "RIGHT", 8, 0
     )
     modal.resetBtn = anchorRel(
-      makeBtn(modal, "Reset All", 144, 26, onResetAllClick, "subtle", "Reset All", "Reset all 7 drafts and tip % to defaults."),
+      makeBtn(modal, "Reset All", 144, 26, onResetAllClick, "subtle", "Reset All", "Reset all 7 drafts, Post Ad channel, and tip % to defaults."),
       "LEFT", modal.resetMsgBtn, "RIGHT", 8, 0
     )
     modal.closeBtn = anchor(
@@ -3590,6 +3666,7 @@ end)()
 
       wireEditorBox(editorCard)
       wireTipCard(editorCard)
+      wireAdChannelCard(editorCard)
 
       local previewCard = makeCard(editorCard, 392, 200, 12, -202, PALETTE.cardSubBg, PALETTE.stoneBorder)
       modal.previewHdr = makeClip(previewCard, "|cffc084fcLive Preview|r", "GameFontNormalSmall", 10, -8, nil, nil, -260)
@@ -5117,7 +5194,7 @@ local exitResizeMode
         "Summon: DemoRider", "Click or press keybind", nil,
         "|cffc084fc[SUM]|r |cff34d399AVAILABLE · Orgrimmar · 2g|r",
         "In group - click Summon", nil,
-        "Whisper: ON | QR: ON | Post ad Services",
+        "Whisper Services: ON | QR: ON | Post Ad in Services",
         "Pause · 12 Shards · Stop Service",
         "#1 |cff38bdf8[NORM]|r[|cff38bdf8OS|r] DemoRider · 2g · joined"
       )
@@ -5132,7 +5209,7 @@ local exitResizeMode
         "Invite DemoMage", "MageSS · Click to invite", "blue",
         "|cff38bdf8[MSS]|r |cff34d399AVAILABLE · Orgrimmar · FREE|r",
         "In group - waiting for MageSS scroll", OS.StepBar and OS.StepBar.MAGE_DRIVER_LABELS,
-        "MageSS: ON | Post ad Services",
+        "MageSS: ON | Post Ad in Services",
         "Pause · Resting · 3 Seats · Stop Service",
         "#1 |cff38bdf8[MageSS]|r[|cff38bdf8OS|r] DemoMage · FREE · joined"
       )
@@ -5627,23 +5704,14 @@ do
     )
     enableDisabledMotion(panel.qrOptInBtn)
 
-    makeClip(shiftCard, "Whisper back:", "GameFontHighlightSmall", 10, -126, nil, nil, -368)
+    makeClip(shiftCard, "Whisper Services:", "GameFontHighlightSmall", 10, -126, nil, nil, -352)
+    makeClip(shiftCard, "Auto-whisper /Services WTB posts", "GameFontDisableSmall", 116, -126, nil, nil, -92)
     panel.wbSetupBtn = anchor(
-      makeBtn(shiftCard, "OFF", 54, 20, function()
+      makeBtn(shiftCard, "OFF", 76, 20, function()
         EnsureDB()
         getDriverDb().whisperBack = not getDriverDb().whisperBack
         UI.RefreshDrive()
-      end, "subtle", "Whisper Back", "Opt-in auto-whisper to matching /Services demand (1x/player/hr, >=8s gap)."),
-      "TOPLEFT", shiftCard, 100, -122
-    )
-    makeClip(shiftCard, "Post Ad:", "GameFontHighlightSmall", 172, -125, nil, nil, -130)
-    panel.adChannelBtn = anchor(
-      makeBtn(shiftCard, "Services", 114, 20, function()
-        EnsureDB()
-        getDriverDb().adChannel = (Str(getDriverDb().adChannel, "services"):lower() == "general") and "services" or "general"
-        updatePostAdButtons()
-        UI.RefreshDrive()
-      end, "default", "Post Ad Channel", "Toggle Mini HUD Post Ad between /Services and /General (/General enforces a 10m anti-spam floor and 60s cross-channel gap)."),
+      end, "subtle", "Whisper Services", "Watches /Services chat only. When a player posts 'WTB summon' for your destination, auto-whispers your price & keyword (1x/player/hr, >=8s gap). When they whisper your keyword back, OpenSummons queues/auto-invites them."),
       "TOPRIGHT", shiftCard, -10, -122
     )
 
@@ -5986,7 +6054,7 @@ do
       end
     )
     panel.whisperBackBtn = addToggle(
-      1, -22, "Whisper-Back /Services", "Reply once/hr to matching public requests (opt-in).",
+      1, -22, "Whisper Services", "Watches /Services chat only. When a player posts 'WTB summon' for your destination, auto-whispers your price & keyword (1x/player/hr, >=8s gap). When they whisper your keyword back, OpenSummons queues/auto-invites them.",
       function() return not not getDriverDb().whisperBack end,
       function(val)
         getDriverDb().whisperBack = val

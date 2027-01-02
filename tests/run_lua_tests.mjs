@@ -11340,10 +11340,12 @@ const suites = [
           for _ in pairs(m.menuBtns or {}) do menuCount = menuCount + 1 end
           assert(menuCount == 7, "17v-1 expected 7 message-type menu buttons, got " .. tostring(menuCount))
           assert(type(m.SelectMessageType) == "function", "17v-1 m.SelectMessageType must be a function")
-          assert(m.editBox ~= nil and m.chipBtns ~= nil and m.tipCard ~= nil and m.previewCard ~= nil and m.previewText ~= nil and m.previewNote ~= nil,
-            "17v-1 split-modal widgets (editBox/chipBtns/tipCard/previewCard/previewText/previewNote) must exist")
+          assert(m.editBox ~= nil and m.chipBtns ~= nil and m.tipCard ~= nil and m.adChannelCard ~= nil and m.previewCard ~= nil and m.previewText ~= nil and m.previewNote ~= nil,
+            "17v-1 split-modal widgets (editBox/chipBtns/tipCard/adChannelCard/previewCard/previewText/previewNote) must exist")
           assert(m.tipMinusBtn ~= nil and m.tipPctBox ~= nil and m.tipPlusBtn ~= nil and m.tipPresetBtns ~= nil,
             "17v-1 tip threshold controls must exist inside tipCard")
+          assert(m.tipPresetBtns[1].text:GetText() == "OFF", "17v-1 0% tip preset must read 'OFF'")
+          assert(m.adServicesBtn ~= nil and m.adGeneralBtn ~= nil, "17v-1 adChannelCard buttons must exist")
           assert(m.saveBtn:GetWidth() == 144 and m.resetMsgBtn:GetWidth() == 144 and m.resetBtn:GetWidth() == 144 and m.closeBtn:GetWidth() == 152,
             "17v-1 footer widths must be 144/144/144/152")
 
@@ -11389,11 +11391,14 @@ const suites = [
             local tid, expChips = allTypes[i][1], allTypes[i][2]
             m.SelectMessageType(tid)
             if tid == "tipThanks" then
-              assert(m.tipCard:IsShown() and m.previewCard:GetHeight() == 136,
+              assert(m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.previewCard:GetHeight() == 136,
                 "17v-1 tipThanks must show tipCard and shrink previewCard to 136")
+            elseif tid == "ad" then
+              assert(m.adChannelCard:IsShown() and not m.tipCard:IsShown() and m.previewCard:GetHeight() == 136,
+                "17v-1 ad must show adChannelCard and shrink previewCard to 136")
             else
-              assert(not m.tipCard:IsShown() and m.previewCard:GetHeight() == 200,
-                "17v-1 " .. tid .. " must hide tipCard and expand previewCard to 200")
+              assert(not m.tipCard:IsShown() and not m.adChannelCard:IsShown() and m.previewCard:GetHeight() == 200,
+                "17v-1 " .. tid .. " must hide subcards and expand previewCard to 200")
             end
             local visChips = 0
             for ci = 1, #m.chipBtns do if m.chipBtns[ci]:IsShown() then visChips = visChips + 1 end end
@@ -11438,6 +11443,39 @@ const suites = [
           assert(m.editBox:GetText() == "")
           m.SelectMessageType("tipThanks")
           assert(m.editBox:GetText() == OS.DEFAULTS.driver.tipThanksText)
+
+          -- OFF (0%) tip preset disables Tip Thanks on both paid & free summons
+          m.tipPresetBtns[1]._scripts["OnClick"](m.tipPresetBtns[1])
+          assert(m.tipPctBox:GetText() == "OFF" and m.tipPresetBtns[1]._osVariant == "danger",
+            "17v-2 OFF tip preset must show 'OFF' in box and use 'danger' variant")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.tipThresholdPct == 0, "17v-2 Save after OFF preset must store tipThresholdPct=0")
+          assert(OS.Driver.TipInfo({ price = 20000, paidAmount = 30000 }).isTip == false,
+            "17v-2 tipThresholdPct=0 (OFF) must disable Tip Thanks on paid summons")
+          assert(OS.Driver.TipInfo({ price = 0, paidAmount = 5000 }).isTip == false,
+            "17v-2 tipThresholdPct=0 (OFF) must disable Tip Thanks on free summons")
+          assert(OS.Driver.TipInfo({ price = 20000, paidAmount = 30000 }, 20).isTip == true and
+            OS.Driver.TipInfo({ price = 0, paidAmount = 5000 }, 20).isTip == true,
+            "17v-2 tipThresholdPct=20 must still detect tips on paid and free summons")
+          m.tipPresetBtns[3]._scripts["OnClick"](m.tipPresetBtns[3])
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.tipThresholdPct == 20 and m.tipPctBox:GetText() == "20")
+
+          -- adChannel toggle in 1. Post Ad is transactional until Save and resets on Reset All
+          m.SelectMessageType("ad")
+          m.adGeneralBtn._scripts["OnClick"](m.adGeneralBtn)
+          assert(OS.db.driver.adChannel == "services", "17v-2 adChannel draft must not write DB before Save")
+          m.closeBtn._scripts["OnClick"](m.closeBtn)
+          assert(OS.db.driver.adChannel == "services", "17v-2 Close must discard unsaved adChannel draft")
+          UI.ToggleMessagesModal()
+          m.SelectMessageType("ad")
+          m.adGeneralBtn._scripts["OnClick"](m.adGeneralBtn)
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.adChannel == "general", "17v-2 Save must persist adChannel='general'")
+          m.resetBtn._scripts["OnClick"](m.resetBtn)
+          assert(OS.db.driver.adChannel == "general", "17v-2 Reset All must not write adChannel before Save")
+          m.saveBtn._scripts["OnClick"](m.saveBtn)
+          assert(OS.db.driver.adChannel == "services", "17v-2 Save after Reset All must restore adChannel='services'")
 
           -- Switching types stores drafts in m._drafts with 0 DB writes until Save; Save blurs & commits all 7
           local edits = {
@@ -16013,10 +16051,10 @@ const suites = [
           assert(OS.Driver.Open("Orgrimmar", 20000, 3) == "open")
           UI.SyncCastButton()
           local mh = UI.miniHud
-          assert(mh ~= nil and mh:IsShown() and mh.postAdBtn.text:GetText() == "Post ad Services",
-            "17y-4 Mini HUD postAdBtn must show 'Post ad Services' in Services mode, got " .. tostring(mh and mh.postAdBtn.text:GetText()))
-          assert(mh.postAdBtn._osTipBody():find("switch to General in Drive setup", 1, true) ~= nil,
-            "17y-4 Services Post ad tooltip must mention switching to General in Drive setup")
+          assert(mh ~= nil and mh:IsShown() and mh.postAdBtn.text:GetText() == "Post Ad in Services",
+            "17y-4 Mini HUD postAdBtn must show 'Post Ad in Services' in Services mode, got " .. tostring(mh and mh.postAdBtn.text:GetText()))
+          assert(mh.postAdBtn._osTipBody():find("Custom Messages", 1, true) ~= nil,
+            "17y-4 Services Post Ad tooltip must mention switching in Custom Messages")
 
           -- Post to /Services -> sends to channel 4, sets 300s Services cooldown when adCooldown=300
           OS.db.driver.adCooldown = 300
@@ -16028,11 +16066,14 @@ const suites = [
           assert(mh.postAdBtn.text:GetText() == "Wait 05:00",
             "17y-4 Mini HUD postAdBtn must display 'Wait 05:00' after Services post, got " .. tostring(mh.postAdBtn.text:GetText()))
 
-          -- Switch to General via Drive Setup adChannelBtn -> enforces >=60s cross-channel burst guard
-          UI.ShowTab("drive")
-          local dp = UI.panels.drive
-          dp.adChannelBtn._scripts["OnClick"](dp.adChannelBtn)
-          assert(OS.db.driver.adChannel == "general" and chat.GetAdChannel() == "general" and dp.adChannelBtn.text:GetText() == "General")
+          -- Switch to General via Custom Messages -> 1. Post Ad -> enforces >=60s cross-channel burst guard
+          UI.ToggleMessagesModal()
+          local mm = UI.messagesModal
+          mm.SelectMessageType("ad")
+          mm.adGeneralBtn._scripts["OnClick"](mm.adGeneralBtn)
+          mm.saveBtn._scripts["OnClick"](mm.saveBtn)
+          mm.closeBtn._scripts["OnClick"](mm.closeBtn)
+          assert(OS.db.driver.adChannel == "general" and chat.GetAdChannel() == "general")
           assert(chat.GeneralCooldownRemaining() == 60 and chat.AdCooldownRemaining() == 60,
             "17y-4 switching Services->General right after post must enforce 60s burst guard, got " .. tostring(chat.GeneralCooldownRemaining()))
           assert(mh.postAdBtn.text:GetText() == "Wait 01:00",
@@ -16040,14 +16081,14 @@ const suites = [
           local gOk0, gErr0, gRem0 = chat.PostAd()
           assert(gOk0 == false and gErr0 == "cooldown" and gRem0 == 60)
 
-          -- After 61s, cross-channel burst guard clears -> Mini HUD switches to "Post ad General"
+          -- After 61s, cross-channel burst guard clears -> Mini HUD switches to "Post Ad in General"
           MockState.epoch = MockState.epoch + 61
           MockState.time = MockState.time + 2
           OS.RunTickers()
-          assert(chat.GeneralCooldownRemaining() == 0 and mh.postAdBtn.text:GetText() == "Post ad General",
-            "17y-4 Mini HUD postAdBtn must switch to 'Post ad General' once ready, got " .. tostring(mh.postAdBtn.text:GetText()))
-          assert(mh.postAdBtn._osTipBody():find("switch to Services in Drive setup", 1, true) ~= nil,
-            "17y-4 General Post ad tooltip must mention switching to Services in Drive setup")
+          assert(chat.GeneralCooldownRemaining() == 0 and mh.postAdBtn.text:GetText() == "Post Ad in General",
+            "17y-4 Mini HUD postAdBtn must switch to 'Post Ad in General' once ready, got " .. tostring(mh.postAdBtn.text:GetText()))
+          assert(mh.postAdBtn._osTipBody():find("Custom Messages", 1, true) ~= nil,
+            "17y-4 General Post Ad tooltip must mention switching in Custom Messages")
 
           -- Post to /General -> posts formatted ad to channel 1, increments generalPosts, enforces >=600s floor despite adCooldown=300
           MockState.sentChat = {}
@@ -17442,12 +17483,16 @@ const suites = [
           OS.Driver.Open("Orgrimmar", 20000, 3)
           UI.SyncCastButton()
           local mh = UI.miniHud
-          assert(mh.wbBtn.text:GetText() == "Whisper: OFF" and mh.wbBtn._osVariant == "subtle",
-            "17y-5h Mini HUD Whisper OFF must use 'subtle' variant, got " .. tostring(mh.wbBtn._osVariant))
+          assert(mh.wbBtn.text:GetText() == "Whisper Services: OFF" and mh.wbBtn._osVariant == "subtle",
+            "17y-5h Mini HUD Whisper Services OFF must use 'subtle' variant, got " .. tostring(mh.wbBtn._osVariant))
+          assert(mh.wbBtn._osTipBody:find("/Services", 1, true) ~= nil
+            and mh.wbBtn._osTipBody:find("WTB summon", 1, true) ~= nil
+            and mh.wbBtn._osTipBody:find("keyword", 1, true) ~= nil,
+            "17y-5h Whisper Services tooltip must explain /Services, WTB summon, and keyword")
           OS.db.driver.whisperBack = true
           UI.SyncCastButton()
-          assert(mh.wbBtn.text:GetText() == "Whisper: ON" and mh.wbBtn._osVariant == "primary",
-            "17y-5h Mini HUD Whisper ON must use 'primary' variant, got " .. tostring(mh.wbBtn._osVariant))
+          assert(mh.wbBtn.text:GetText() == "Whisper Services: ON" and mh.wbBtn._osVariant == "primary",
+            "17y-5h Mini HUD Whisper Services ON must use 'primary' variant, got " .. tostring(mh.wbBtn._osVariant))
           OS.db.driver.whisperBack = false
           UI.SyncCastButton()
           assert(mh:GetHeight() == 214 and not mh.mageStatusText:IsShown() and mh.statusText:GetText():find("[SUM]", 1, true) ~= nil and mh.statusText:GetText():find("AVAILABLE · Orgrimmar · 2g", 1, true) ~= nil,

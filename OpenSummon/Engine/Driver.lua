@@ -155,7 +155,7 @@ function Driver.TipInfo(entry, thresholdPct)
     paid = paid,
     pct = thresholdPct,
     tip = tip,
-    isTip = tip > 0 and (agreed == 0 or tip * 100 >= agreed * thresholdPct),
+    isTip = thresholdPct > 0 and tip > 0 and (agreed == 0 or tip * 100 >= agreed * thresholdPct),
   }
 end
 
