@@ -42,30 +42,64 @@ EXPECTED_MEDIA = ("logo64.tga", "pin_drop.tga")
 EXPECTED_MANIFEST_COUNT = 24  # 1 .toc + 1 Bindings.xml + 20 .lua + 2 Media/*.tga
 FIXED_ZIP_DATE_TIME = (2020, 1, 1, 0, 0, 0)
 
-# Headroom thresholds for Pass 3 (string pooling) and Pass 4 (stdlib hoisting)
+# Headroom thresholds for Pass 3 (string/number pooling) and Pass 4 (stdlib/OS hoisting)
 HEADROOM_MAX_LOC = 170
 HEADROOM_MAX_UPS = 45
 ROLLBACK_MAX_LOC = 195
 ROLLBACK_MAX_LOCVARS = 195
 ROLLBACK_MAX_UV51 = 55
-ROLLBACK_MAX_STACK = 250
+ROLLBACK_MAX_STACK = 245
 
-# Safe nil pooling gate (Pass 3b): pooled only when nil is frequent and Proto headroom allows
+# Hard Lua 5.1 VM compiler ceilings (enforced whenever Fengari is available, even without --verify)
+LUA51_HARD_MAX_LOC = 200
+LUA51_HARD_MAX_UV51 = 60
+LUA51_HARD_MAX_STACK = 250
+
+# Safe nil pooling gate (Pass 3b): aligned with full-mode headroom (170 locals / 45 upvalues)
 NIL_POOL_MIN_REFS = 10
-NIL_POOL_MAX_LOC = 175
-NIL_POOL_MAX_UPS = 48
+NIL_POOL_MAX_LOC = HEADROOM_MAX_LOC
+NIL_POOL_MAX_UPS = HEADROOM_MAX_UPS
 # Single-table string pool (Pass 3 table mode) for files above the 45-upvalue headroom gate
 TABLE_POOL_MAX_LOCVARS = ROLLBACK_MAX_LOCVARS - 5
-# Consecutive `local` merging cap (names per merged statement)
+# Consecutive `local` merging & forward-declaration cap (names per merged statement)
 MERGE_LOCALS_MAX_NAMES = 50
-# Pass 4 OS.<Method> hoisting: pure Core/Init.lua utilities only (never Emit/Print/Debug, never Init itself)
-OS_HOIST_MIN_REFS = 3
+# Pass 4 OS.<Method> hoisting: verified read-only Core/Init.lua exports only.
+# Explicitly excludes Emit, Print, Debug, db, channelCap, GetChannelSlotStats, VERSION,
+# _suppressNotFoundUntil, _focusSoundPending, _focusAudioBusy, and RulesetCode.
+OS_HOIST_MIN_REFS = 2
 OS_HOIST_WHITELIST = frozenset({
-    "IsSecret", "Plain", "Str", "Num", "OptNum", "Sanitize", "CleanTpl", "Norm", "ShortName",
-    "Now", "Epoch", "After", "Every", "On", "RegisterEvent", "FormatMoney", "FormatTemplate",
-    "EnsureDB", "IsSelf", "PlayerFaction", "InCombat", "IsRestricted", "LowerUtf8", "TruncUtf8",
-    "Clamp", "ClampTipPct", "CanUseMageScroll",
+    # Immutable Core/Init.lua constants & static tables
+    "NAME", "DISPLAY_NAME", "PROTO", "SOUL_SHARD_ID", "LIMINAL_SCROLL_ID", "LIMINAL_SCROLL_SPELL",
+    "DEFAULTS", "ChannelOutbox", "SOUND_PRESETS", "SERVICES_BASES",
+    # Verified read-only Core/Init.lua utility functions (unconditionally defined at load time)
+    "IsSecret", "Plain", "Str", "Num", "OptNum", "Sanitize", "CleanTpl", "LowerUtf8", "TruncUtf8",
+    "FullName", "AltRealmlessKey", "CleanName", "Key", "IsSelf", "CompactTarget", "UnitFullNameKey",
+    "PlayerName", "PlayerRealm", "Split", "NewId", "Now", "Epoch", "CurrentHour",
+    "FormatMoney", "ParseMoney", "FormatTemplate",
+    "InCombat", "PlayerClassAndLevel", "IsQuickRideEligible", "IsRestricted", "PlayerFaction",
+    "ServerId", "PlayerIsDead", "PlayerInInstance", "PlayerOnTaxi", "PlayerIsAFK", "PlayerIsResting",
+    "ShardCount", "ParseRuleset", "DetectRuleset", "SameServerClaim", "NoteServerClaim",
+    "LearnSelfRulesetFromPeer", "NoteOtherRuleset", "IsOtherRuleset", "ClearOtherRuleset",
+    "RegisterPrefix", "IsTestMode", "SendAddonMsg", "ScanChanList", "HidePwd", "IsChanBlocked",
+    "NoteChannelCapHit", "GetChannelIdByName", "IsChannelDisabled", "ResolveAddonChan",
+    "GetChannelIdBySubstr", "CancelPendingLeave", "WasRecentOwnLeave", "AreServerChannelsReady",
+    "PushAddonChannelsBehindServer", "JoinChan", "LeaveChan", "NoteChanAct", "GetChanAct",
+    "ReadExternalAddonChannel", "MatchPlayerNotFound", "IsChannelCapMessage", "RefusalText",
+    "NoteAddonWhisper", "IsSuppressedNotFound", "HideAddonChannel",
+    "On", "ClampScale", "ClampTipPct", "EnsureDB", "RecordRide", "RecordSummon", "NotePeerVersion",
+    "RegisterEvent", "FireWowEvent", "Every", "After", "RunTickers",
+    "NormalizeSoundChannel", "PreviewSound", "PlayAlert", "GetAudioCVar", "SetAudioCVar",
+    "IsFocusSoundActive", "SyncFocusSound", "LiminalScrollStatus", "CanUseMageScroll",
+    "ScanImportStats", "ListImportSources", "ApplyImportedStats", "RecordDriverRide",
+    "RecordDriverTime", "GetDriverStats", "ResetDriverStats",
+    "IsAutoTradeBlocked", "ResetAutoTradeBlocked", "ClearAutoTradeGuard", "SafeInitiateTrade",
 })
+# Cross-file OS.<Module> tables hoisted ONLY in files loaded strictly after their defining file in .toc
+OS_MODULE_HOIST_WHITELIST = frozenset({
+    "Block", "Places", "FairSort", "TestMode", "AdapterHost", "Driver", "Rider",
+    "UITheme", "StepBar", "MinimapButton", "WorldMapPins", "MainWindow", "QuickBookMenu",
+})
+OS_ALL_HOIST_WHITELIST = OS_HOIST_WHITELIST | OS_MODULE_HOIST_WHITELIST
 
 LUA51_KEYWORDS = frozenset({
     "and", "break", "do", "else", "elseif", "end", "false", "for",
@@ -404,7 +438,12 @@ def tokenize_lua51(src: str) -> list[Token]:
                 if c == "\\":
                     if i + 1 >= n:
                         raise LuaSyntaxError(f"Unclosed string escape at line {start_line}:{col}")
-                    if src[i + 1] == "\n":
+                    esc = src[i + 1]
+                    if esc == "x" or esc == "z" or (esc == "u" and i + 2 < n and src[i + 2] == "{"):
+                        raise LuaSyntaxError(
+                            f"Lua 5.2+ string escape '\\{esc}' forbidden in Lua 5.1 at line {line}:{i - line_start + 1}"
+                        )
+                    if esc == "\n":
                         line += 1
                         line_start = i + 2
                     i += 2
@@ -432,7 +471,7 @@ def tokenize_lua51(src: str) -> list[Token]:
             tokens.append(Token(kind, word, line, col))
             continue
 
-        # Numbers (hex, float, decimal, exponent, leading-dot float .5)
+        # Numbers (Lua 5.1 hex integer, decimal, float, decimal exponent, leading-dot float .5)
         if _is_ascii_digit(ch) or (ch == "." and i + 1 < n and _is_ascii_digit(src[i + 1])):
             start = i
             if ch == "0" and i + 1 < n and src[i + 1] in ("x", "X"):
@@ -441,23 +480,17 @@ def tokenize_lua51(src: str) -> list[Token]:
                 while i < n and src[i] in "0123456789abcdefABCDEF":
                     i += 1
                     hex_digits += 1
+                # Reject Lua 5.2+ hex floats (0x1.8, 0x.8, 0x1.) while allowing Lua 5.1 '0x10.."b"'
                 if i < n and src[i] == "." and not (i + 1 < n and src[i + 1] == "."):
-                    i += 1
-                    while i < n and src[i] in "0123456789abcdefABCDEF":
-                        i += 1
-                        hex_digits += 1
+                    raise LuaSyntaxError(
+                        f"Lua 5.2+ hexadecimal float literal forbidden in Lua 5.1 at line {line}:{col}"
+                    )
                 if hex_digits == 0:
                     raise LuaSyntaxError(f"Malformed hex number at line {line}:{col}")
                 if i < n and src[i] in ("p", "P"):
-                    i += 1
-                    if i < n and src[i] in ("+", "-"):
-                        i += 1
-                    exp_digits = 0
-                    while i < n and _is_ascii_digit(src[i]):
-                        i += 1
-                        exp_digits += 1
-                    if exp_digits == 0:
-                        raise LuaSyntaxError(f"Malformed hex exponent at line {line}:{col}")
+                    raise LuaSyntaxError(
+                        f"Lua 5.2+ hexadecimal float exponent forbidden in Lua 5.1 at line {line}:{col}"
+                    )
             else:
                 while i < n and _is_ascii_digit(src[i]):
                     i += 1
@@ -543,6 +576,14 @@ class BoolRef:
 
 
 @dataclass
+class NumRef:
+    tok_idx: int
+    raw_text: str
+    func_id: int
+    func_ancestors: tuple[int, ...] = ()
+
+
+@dataclass
 class StdlibRef:
     start_idx: int
     end_idx: int  # exclusive
@@ -573,6 +614,18 @@ class LocalStat:
 
 
 @dataclass
+class LocalFuncStat:
+    """A `local function name(...) ... end` statement."""
+    local_idx: int
+    func_kw_idx: int
+    name_idx: int
+    end_idx: int  # exclusive, after 'end'
+    name: str
+    binding_id: int
+    scope_id: int
+
+
+@dataclass
 class AnalysisResult:
     tokens: list[Token]
     bindings: list[Binding]
@@ -589,6 +642,7 @@ class AnalysisResult:
     string_refs: list[StringRef]
     stdlib_refs: list[StdlibRef]
     bool_refs: list[BoolRef] = field(default_factory=list)
+    num_refs: list[NumRef] = field(default_factory=list)
     mutated_stdlib_roots: set[str] = field(default_factory=set)
     mutated_stdlib_members: set[str] = field(default_factory=set)
     all_stdlib_mutated: bool = False
@@ -596,12 +650,21 @@ class AnalysisResult:
     os_member_refs: list[OsMemberRef] = field(default_factory=list)
     # name -> list of enclosing non-chunk function chains of every write to OS.<name>
     os_written_names: dict[str, list[tuple[int, ...]]] = field(default_factory=dict)
+    # name -> list of (func_ancestors, is_unconditional) for direct OS.<name> writes
+    os_write_uncond: dict[str, list[bool]] = field(default_factory=dict)
+    os_alias_written_names: set[str] = field(default_factory=set)
+    other_table_written_fields: set[str] = field(default_factory=set)
+    rawset_written_keys: set[str] = field(default_factory=set)
     os_colon_names: set[str] = field(default_factory=set)
     os_dynamic_write: bool = False
+    chunk_has_os_guard: bool = False
     assigned_binding_ids: set[int] = field(default_factory=set)
     iife_func_ids: set[int] = field(default_factory=set)
     # Per block: ordered list of (start_idx, end_idx_excl, semi_idx or -1, LocalStat | None)
     block_stats: list[list[tuple[int, int, int, LocalStat | None]]] = field(default_factory=list)
+    # Per block: ordered list of (stat_index_in_block, LocalFuncStat)
+    block_local_funcs: list[list[tuple[int, LocalFuncStat]]] = field(default_factory=list)
+    scope_decl_name_counts: dict[tuple[int, str], int] = field(default_factory=dict)
 
 
 BINOP_PREC: dict[str, tuple[int, int]] = {
@@ -648,16 +711,24 @@ class Lua51Analyzer:
         self.string_refs: list[StringRef] = []
         self.stdlib_refs: list[StdlibRef] = []
         self.bool_refs: list[BoolRef] = []
+        self.num_refs: list[NumRef] = []
         self.mutated_stdlib_roots: set[str] = set()
         self.mutated_stdlib_members: set[str] = set()
         self.all_stdlib_mutated: bool = False
         self.os_member_refs: list[OsMemberRef] = []
         self.os_written_names: dict[str, list[tuple[int, ...]]] = defaultdict(list)
+        self.os_write_uncond: dict[str, list[bool]] = defaultdict(list)
+        self.os_alias_written_names: set[str] = set()
+        self.other_table_written_fields: set[str] = set()
+        self.rawset_written_keys: set[str] = set()
         self.os_colon_names: set[str] = set()
         self.os_dynamic_write: bool = False
+        self.chunk_has_os_guard: bool = False
         self.assigned_binding_ids: set[int] = set()
         self.iife_func_ids: set[int] = set()
         self.block_stats: list[list[tuple[int, int, int, LocalStat | None]]] = []
+        self.block_local_funcs: list[list[tuple[int, LocalFuncStat]]] = []
+        self.scope_decl_name_counts: dict[tuple[int, str], int] = defaultdict(int)
         self._last_funcexpr: tuple[int, int, int] | None = None  # (start, end_excl, func_id)
 
         # Scope stack: list of (scope_id, func_id, list[Binding])
@@ -667,7 +738,12 @@ class Lua51Analyzer:
         self._func_stack: list[int] = []
         self._in_catalog_depth = 0
         self._in_raw_global_depth = 0
+        self._conditional_depth = 0
+        self._os_binding_ids: set[int] = set()
+        self._addon_os_bid: int | None = None
+        self._rawset_binding_ids: set[int] = set()
         self._last_local_stat: LocalStat | None = None
+        self._last_local_func: LocalFuncStat | None = None
 
     def _cur(self) -> Token | None:
         return self.tokens[self.pos] if self.pos < self.n else None
@@ -800,13 +876,25 @@ class Lua51Analyzer:
         arg2_span: tuple[int, int],
     ) -> None:
         a1_s, a1_e = self._unwrap_parens(*arg1_span)
+        a2_s, a2_e = self._unwrap_parens(*arg2_span)
+        is_g_target = (
+            a1_e - a1_s == 1
+            and self.token_roles.get(a1_s) == ("GLOBAL", "_G")
+        )
+        # Track rawset(non-_G, key, val) for OS.<Method> hoisting soundness
+        if not is_g_target:
+            key_val = self._extract_static_string_key(a2_s, a2_e)
+            if key_val is None:
+                self.os_dynamic_write = True
+            else:
+                self.rawset_written_keys.add(key_val)
+
         if a1_e - a1_s != 1:
             return
         role = self.token_roles.get(a1_s)
         if role is None or role[0] != "GLOBAL":
             return
         target_name = str(role[1])
-        a2_s, a2_e = self._unwrap_parens(*arg2_span)
 
         if target_name == "_G":
             if a2_e - a2_s == 1 and self.tokens[a2_s].kind == "STRING":
@@ -841,6 +929,54 @@ class Lua51Analyzer:
             else:
                 self.mutated_stdlib_roots.add(target_name)
 
+    def _expr_is_os_alias(self, start: int, end: int) -> bool:
+        s, e = self._unwrap_parens(start, end)
+        if e - s == 1 and self.tokens[s].kind == "IDENT":
+            role = self.token_roles.get(s)
+            if role == ("GLOBAL", "OpenSummon"):
+                return True
+            if role is not None and role[0] == "REF" and int(role[1]) in self._os_binding_ids:
+                return True
+        if (
+            e - s == 3
+            and self.tokens[s].kind == "IDENT"
+            and self.tokens[s + 1].text == "."
+            and self.tokens[s + 2].kind == "IDENT"
+            and self.token_roles.get(s) == ("GLOBAL", "_G")
+            and self.tokens[s + 2].text == "OpenSummon"
+        ):
+            return True
+        return False
+
+    def _expr_is_rawset_alias(self, start: int, end: int) -> bool:
+        s, e = self._unwrap_parens(start, end)
+        if e - s == 1 and self.tokens[s].kind == "IDENT":
+            role = self.token_roles.get(s)
+            if role == ("GLOBAL", "rawset"):
+                return True
+            if role is not None and role[0] == "REF" and int(role[1]) in self._rawset_binding_ids:
+                return True
+        if (
+            e - s == 3
+            and self.tokens[s].kind == "IDENT"
+            and self.tokens[s + 1].text == "."
+            and self.tokens[s + 2].kind == "IDENT"
+            and self.token_roles.get(s) == ("GLOBAL", "_G")
+            and self.tokens[s + 2].text == "rawset"
+        ):
+            return True
+        return False
+
+    def _span_has_direct_os_ref(self, start: int, end: int) -> bool:
+        """Return True iff tokens[start:end] references OS as a value (e.g. type(OS), not OS), not OS.Field."""
+        for idx in range(start, end):
+            role = self.token_roles.get(idx)
+            if role is not None and role[0] == "REF" and int(role[1]) in self._os_binding_ids:
+                nxt = self.tokens[idx + 1].text if idx + 1 < end else ""
+                if nxt not in (".", ":", "["):
+                    return True
+        return False
+
     def _add_interference(self, b1: Binding, b2: Binding) -> None:
         if b1.id == b2.id:
             return
@@ -870,6 +1006,9 @@ class Lua51Analyzer:
         )
         self.bindings.append(b)
         blist.append(b)
+        self.scope_decl_name_counts[(sid, name)] += 1
+        if name == "OS" and not is_implicit_self:
+            self._os_binding_ids.add(b.id)
         if tok_idx >= 0:
             self.token_roles[tok_idx] = ("DECL", b.id)
         return b
@@ -952,23 +1091,33 @@ class Lua51Analyzer:
             string_refs=self.string_refs,
             stdlib_refs=self.stdlib_refs,
             bool_refs=self.bool_refs,
+            num_refs=self.num_refs,
             mutated_stdlib_roots=self.mutated_stdlib_roots,
             mutated_stdlib_members=self.mutated_stdlib_members,
             all_stdlib_mutated=self.all_stdlib_mutated,
             func_count=self._next_func_id,
             os_member_refs=self.os_member_refs,
             os_written_names=dict(self.os_written_names),
+            os_write_uncond=dict(self.os_write_uncond),
+            os_alias_written_names=self.os_alias_written_names,
+            other_table_written_fields=self.other_table_written_fields,
+            rawset_written_keys=self.rawset_written_keys,
             os_colon_names=self.os_colon_names,
             os_dynamic_write=self.os_dynamic_write,
+            chunk_has_os_guard=self.chunk_has_os_guard,
             assigned_binding_ids=self.assigned_binding_ids,
             iife_func_ids=self.iife_func_ids,
             block_stats=self.block_stats,
+            block_local_funcs=self.block_local_funcs,
+            scope_decl_name_counts=dict(self.scope_decl_name_counts),
         )
 
     def _parse_block(self, is_chunk: bool = False) -> None:
         stat_count = 0
         stats: list[tuple[int, int, int, LocalStat | None]] = []
+        lfuncs: list[tuple[int, LocalFuncStat]] = []
         self.block_stats.append(stats)
+        self.block_local_funcs.append(lfuncs)
         while self.pos < self.n:
             tok = self.tokens[self.pos]
             if not is_chunk and tok.kind == "KW" and tok.text in BLOCK_FOLLOW:
@@ -986,10 +1135,14 @@ class Lua51Analyzer:
 
             stat_start = self.pos
             self._last_local_stat = None
+            self._last_local_func = None
             is_last = self._parse_stat()
             local_info = self._last_local_stat
+            local_func = self._last_local_func
             self._last_local_stat = None
+            self._last_local_func = None
             stat_end = self.pos
+            stat_idx = len(stats)
             stat_count += 1
             semi_pos = -1
 
@@ -1012,6 +1165,8 @@ class Lua51Analyzer:
                 self.pos += 1
 
             stats.append((stat_start, stat_end, semi_pos, local_info))
+            if local_func is not None:
+                lfuncs.append((stat_idx, local_func))
 
             if is_last:
                 # Consume any trailing stray semicolons after laststat before block end
@@ -1065,12 +1220,22 @@ class Lua51Analyzer:
     def _parse_local_stat(self) -> None:
         local_idx = self._expect_text("local")
         if self._at_text("function"):
-            self._expect_text("function")
+            func_kw_idx = self._expect_text("function")
             name_idx = self._expect_ident()
             name = self.tokens[name_idx].text
             # Recursive binding: f enters current scope BEFORE its own parameters/body!
-            self._declare_group([(name, name_idx)])
+            created = self._declare_group([(name, name_idx)])
+            b = created[0]
             self._parse_funcbody(implicit_self=False)
+            self._last_local_func = LocalFuncStat(
+                local_idx=local_idx,
+                func_kw_idx=func_kw_idx,
+                name_idx=name_idx,
+                end_idx=self.pos,
+                name=name,
+                binding_id=b.id,
+                scope_id=b.scope_id,
+            )
             return
 
         decls: list[tuple[str, int]] = []
@@ -1115,7 +1280,27 @@ class Lua51Analyzer:
                         break
                     self.pos += 1
 
-        self._declare_group(decls)
+        created = self._declare_group(decls)
+        # Track 2nd chunk vararg binding (`local _, ns = ...`) regardless of identifier name
+        if (
+            self._cur_func_id() == 0
+            and len(created) >= 2
+            and len(expr_spans) == 1
+            and expr_spans[0][1] - expr_spans[0][0] == 1
+            and self.tokens[expr_spans[0][0]].text == "..."
+        ):
+            self._os_binding_ids.add(created[1].id)
+            if self._addon_os_bid is None:
+                self._addon_os_bid = created[1].id
+        # Track simple local aliases of OS / _G.OpenSummon and rawset / _G.rawset
+        for d_idx, (es, ee) in enumerate(expr_spans):
+            if d_idx >= len(created):
+                break
+            if self._expr_is_os_alias(es, ee):
+                self._os_binding_ids.add(created[d_idx].id)
+            if self._expr_is_rawset_alias(es, ee):
+                self._rawset_binding_ids.add(created[d_idx].id)
+
         if mergeable:
             self._last_local_stat = LocalStat(
                 start_idx=local_idx,
@@ -1150,8 +1335,26 @@ class Lua51Analyzer:
             has_call=False,
             lhs_chain=lhs_chain,
         )
-        if base_role[0] == "REF" and base_name == "OS" and len(lhs_chain) == 1:
-            self.os_written_names[str(lhs_chain[0][1])].append(self._cur_func_ancestors())
+        is_direct_os_write = (
+            base_role[0] == "REF"
+            and base_name == "OS"
+            and (self._addon_os_bid is None or int(base_role[1]) == self._addon_os_bid)
+            and len(lhs_chain) == 1
+        )
+        if is_direct_os_write:
+            fname = str(lhs_chain[0][1])
+            self.os_written_names[fname].append(self._cur_func_ancestors())
+            self.os_write_uncond[fname].append(self._conditional_depth == 0)
+        elif lhs_chain:
+            last_k = lhs_chain[-1][1]
+            if last_k is not None:
+                self.other_table_written_fields.add(last_k)
+                if (
+                    (base_role[0] == "REF" and int(base_role[1]) in self._os_binding_ids and len(lhs_chain) == 1)
+                    or (base_role == ("GLOBAL", "OpenSummon") and len(lhs_chain) == 1)
+                    or (base_role == ("GLOBAL", "_G") and len(lhs_chain) == 2 and lhs_chain[0][1] == "OpenSummon")
+                ):
+                    self.os_alias_written_names.add(last_k)
         self._parse_funcbody(implicit_self=has_colon)
 
     def _parse_funcbody(self, implicit_self: bool) -> None:
@@ -1179,43 +1382,62 @@ class Lua51Analyzer:
         self._pop_scope(pop_func=True)
 
     def _parse_if_stat(self) -> None:
+        at_chunk = self._cur_func_id() == 0
         self._expect_text("if")
+        cond_start = self.pos
         self._parse_exp()
+        if at_chunk and self._span_has_direct_os_ref(cond_start, self.pos):
+            self.chunk_has_os_guard = True
         self._expect_text("then")
-        self._push_scope()
-        self._parse_block()
-        self._pop_scope()
-        while self._at_text("elseif"):
-            self.pos += 1
-            self._parse_exp()
-            self._expect_text("then")
+        self._conditional_depth += 1
+        try:
             self._push_scope()
             self._parse_block()
             self._pop_scope()
-        if self._at_text("else"):
-            self.pos += 1
-            self._push_scope()
-            self._parse_block()
-            self._pop_scope()
-        self._expect_text("end")
+            while self._at_text("elseif"):
+                self.pos += 1
+                ec_start = self.pos
+                self._parse_exp()
+                if at_chunk and self._span_has_direct_os_ref(ec_start, self.pos):
+                    self.chunk_has_os_guard = True
+                self._expect_text("then")
+                self._push_scope()
+                self._parse_block()
+                self._pop_scope()
+            if self._at_text("else"):
+                self.pos += 1
+                self._push_scope()
+                self._parse_block()
+                self._pop_scope()
+            self._expect_text("end")
+        finally:
+            self._conditional_depth -= 1
 
     def _parse_while_stat(self) -> None:
         self._expect_text("while")
         self._parse_exp()
         self._expect_text("do")
-        self._push_scope()
-        self._parse_block()
-        self._expect_text("end")
-        self._pop_scope()
+        self._conditional_depth += 1
+        try:
+            self._push_scope()
+            self._parse_block()
+            self._expect_text("end")
+            self._pop_scope()
+        finally:
+            self._conditional_depth -= 1
 
     def _parse_repeat_stat(self) -> None:
         self._expect_text("repeat")
-        self._push_scope()
-        self._parse_block()
-        self._expect_text("until")
-        # CRITICAL Lua 5.1 rule: locals declared inside repeat body ARE in scope in until cond!
-        self._parse_exp()
-        self._pop_scope()
+        self._conditional_depth += 1
+        try:
+            self._push_scope()
+            self._parse_block()
+            self._expect_text("until")
+            # CRITICAL Lua 5.1 rule: locals declared inside repeat body ARE in scope in until cond!
+            self._parse_exp()
+            self._pop_scope()
+        finally:
+            self._conditional_depth -= 1
 
     def _parse_for_stat(self) -> None:
         self._expect_text("for")
@@ -1231,11 +1453,15 @@ class Lua51Analyzer:
                 self.pos += 1
                 self._parse_exp()
             self._expect_text("do")
-            self._push_scope()
-            self._declare_group([(first_name, first_idx)])
-            self._parse_block()
-            self._expect_text("end")
-            self._pop_scope()
+            self._conditional_depth += 1
+            try:
+                self._push_scope()
+                self._declare_group([(first_name, first_idx)])
+                self._parse_block()
+                self._expect_text("end")
+                self._pop_scope()
+            finally:
+                self._conditional_depth -= 1
         else:
             # Generic for: evaluate explist in OUTER scope, then bind vars in body scope
             decls: list[tuple[str, int]] = [(first_name, first_idx)]
@@ -1246,14 +1472,20 @@ class Lua51Analyzer:
             self._expect_text("in")
             self._parse_explist()
             self._expect_text("do")
-            self._push_scope()
-            self._declare_group(decls)
-            self._parse_block()
-            self._expect_text("end")
-            self._pop_scope()
+            self._conditional_depth += 1
+            try:
+                self._push_scope()
+                self._declare_group(decls)
+                self._parse_block()
+                self._expect_text("end")
+                self._pop_scope()
+            finally:
+                self._conditional_depth -= 1
 
     def _parse_return_stat(self) -> None:
         self._expect_text("return")
+        if self._cur_func_id() == 0 and self._conditional_depth > 0:
+            self.chunk_has_os_guard = True
         tok = self._cur()
         if tok is None:
             return
@@ -1293,37 +1525,76 @@ class Lua51Analyzer:
                     has_call=lhs_info["has_call"],
                     lhs_chain=lhs_info["lhs_chain"],
                 )
-                if lhs_info["base_bid"] is not None and not lhs_info["lhs_chain"] and not lhs_info["has_call"]:
+                lhs_chain = lhs_info["lhs_chain"]
+                has_call = lhs_info["has_call"]
+                if lhs_info["base_bid"] is not None and not lhs_chain and not has_call:
                     self.assigned_binding_ids.add(int(lhs_info["base_bid"]))
-                os_pending = lhs_info["os_pending"]
-                if os_pending is not None:
-                    self.os_written_names[os_pending.name].append(self._cur_func_ancestors())
-                os_bracket = lhs_info["os_bracket_pending"]
-                if os_bracket is not None:
-                    if os_bracket[1] is None:
+                is_direct_os_def = (
+                    lhs_info["is_direct_os_ident"]
+                    and not has_call
+                    and (self._addon_os_bid is None or lhs_info["base_bid"] == self._addon_os_bid)
+                    and len(lhs_chain) == 1
+                )
+                is_g_opensummon = (
+                    lhs_info["base_is_global"]
+                    and lhs_info["base_name"] == "_G"
+                    and not has_call
+                    and len(lhs_chain) == 2
+                    and lhs_chain[0][1] == "OpenSummon"
+                )
+                if is_direct_os_def:
+                    key = lhs_chain[0][1]
+                    if key is None:
                         self.os_dynamic_write = True
                     else:
-                        self.os_written_names[str(os_bracket[1])].append(self._cur_func_ancestors())
+                        self.os_written_names[str(key)].append(self._cur_func_ancestors())
+                        self.os_write_uncond[str(key)].append(self._conditional_depth == 0)
+                elif (lhs_info["is_os_write_base"] and not has_call and len(lhs_chain) == 1) or is_g_opensummon:
+                    key = lhs_chain[-1][1]
+                    if key is None:
+                        self.os_dynamic_write = True
+                    else:
+                        self.os_alias_written_names.add(str(key))
+                        self.other_table_written_fields.add(str(key))
+                elif lhs_chain:
+                    last_key = lhs_chain[-1][1]
+                    if last_key is not None:
+                        self.other_table_written_fields.add(str(last_key))
 
             # Protect OS.VERSION = "..." RHS string from Pass 3 string pooling
             is_os_version_rhs_indices = {
                 idx for idx, (_, _, lhs_info) in enumerate(lhs_list) if lhs_info["dotted_name"] == "OS.VERSION"
             }
+            rhs_spans: list[tuple[int, int]] = []
             rhs_idx = 0
             while True:
+                r_start = self.pos
                 if rhs_idx in is_os_version_rhs_indices and self._at_kind("STRING"):
                     self.protected_string_tokens.add(self.pos)
                     self.pos += 1
                     # Handle any trailing operators if someone wrote OS.VERSION = "0.5.2" .. ""
                     while self.pos < self.n and self.tokens[self.pos].text in BINOP_PREC:
                         self.pos += 1
+                        if self._at_kind("STRING"):
+                            self.protected_string_tokens.add(self.pos)
                         self._parse_exp()
                 else:
                     self._parse_exp()
+                rhs_spans.append((r_start, self.pos))
                 if not self._at_text(","):
                     break
                 self.pos += 1
                 rhs_idx += 1
+            # Propagate alias tracking for `alias = OS` / `rs = rawset` assignments
+            for idx_a, (_, _, lhs_info) in enumerate(lhs_list):
+                if idx_a >= len(rhs_spans):
+                    break
+                if lhs_info["base_bid"] is not None and not lhs_info["lhs_chain"] and not lhs_info["has_call"]:
+                    es, ee = rhs_spans[idx_a]
+                    if self._expr_is_os_alias(es, ee):
+                        self._os_binding_ids.add(int(lhs_info["base_bid"]))
+                    if self._expr_is_rawset_alias(es, ee):
+                        self._rawset_binding_ids.add(int(lhs_info["base_bid"]))
         else:
             # Non-assignment expression statement MUST be a function call in Lua 5.1!
             if not info["is_call"]:
@@ -1363,7 +1634,14 @@ class Lua51Analyzer:
                 break
             multret = False
             self.pos += 1
-            self._parse_exp(right_p)
+            is_short_circuit = op_tok.text in ("and", "or")
+            if is_short_circuit:
+                self._conditional_depth += 1
+            try:
+                self._parse_exp(right_p)
+            finally:
+                if is_short_circuit:
+                    self._conditional_depth -= 1
         return multret
 
     def _parse_simple_exp(self) -> bool:
@@ -1371,6 +1649,15 @@ class Lua51Analyzer:
         if tok is None:
             raise LuaSyntaxError("Unexpected EOF in simple expression")
         if tok.kind == "NUMBER":
+            if self._in_catalog_depth == 0 and self._in_raw_global_depth == 0:
+                self.num_refs.append(
+                    NumRef(
+                        tok_idx=self.pos,
+                        raw_text=tok.text,
+                        func_id=self._cur_func_id(),
+                        func_ancestors=self._cur_func_ancestors(),
+                    )
+                )
             self.pos += 1
             return False
         if tok.kind == "STRING":
@@ -1425,7 +1712,8 @@ class Lua51Analyzer:
         base_bid: int | None = None
         os_pending: OsMemberRef | None = None
         os_bracket_pending: tuple[bool, str | None] | None = None
-        is_os_base = False
+        is_direct_os_ident = False
+        is_os_write_base = False
         pending_iife: int | None = None
 
         if tok.text == "(":
@@ -1436,23 +1724,32 @@ class Lua51Analyzer:
             self._parse_exp()
             rp_idx = self._expect_text(")")
             last_suffix_kind = "paren"
-            if self._last_funcexpr == (lp_idx + 1, rp_idx, fid_before):
+            if (
+                self._last_funcexpr == (lp_idx + 1, rp_idx, fid_before)
+                and self._conditional_depth == 0
+                and all(fid in self.iife_func_ids for fid in self._cur_func_ancestors())
+            ):
                 pending_iife = fid_before
-            # Preserve callee identity for parenthesized callees like (P), ((load)), (_G.rawget)
+            # Preserve callee identity & OS/rawset alias identity across parens: (P), ((load)), (OS), (rawset)
             in_s, in_e = self._unwrap_parens(lp_idx + 1, rp_idx)
             if in_e > in_s:
-                inner = self.tokens[in_s:in_e]
-                if len(inner) == 1 and inner[0].kind == "IDENT":
-                    last_ident_name = inner[0].text
-                elif (
-                    len(inner) >= 3
-                    and len(inner) % 2 == 1
-                    and all(
-                        (inner[k].kind == "IDENT" if k % 2 == 0 else inner[k].text == ".")
-                        for k in range(len(inner))
-                    )
-                ):
-                    last_ident_name = inner[-1].text
+                if self._expr_is_os_alias(in_s, in_e):
+                    is_os_write_base = True
+                if self._expr_is_rawset_alias(in_s, in_e):
+                    last_ident_name = "rawset"
+                else:
+                    inner = self.tokens[in_s:in_e]
+                    if len(inner) == 1 and inner[0].kind == "IDENT":
+                        last_ident_name = inner[0].text
+                    elif (
+                        len(inner) >= 3
+                        and len(inner) % 2 == 1
+                        and all(
+                            (inner[k].kind == "IDENT" if k % 2 == 0 else inner[k].text == ".")
+                            for k in range(len(inner))
+                        )
+                    ):
+                        last_ident_name = inner[-1].text
         elif tok.kind == "IDENT":
             role = self._resolve_ident(self.pos)
             base_name = tok.text
@@ -1460,7 +1757,12 @@ class Lua51Analyzer:
             base_is_global = role[0] == "GLOBAL"
             if role[0] == "REF":
                 base_bid = int(role[1])
-                is_os_base = base_name == "OS"
+                is_direct_os_ident = base_name == "OS"
+                is_os_write_base = base_bid in self._os_binding_ids
+                if base_bid in self._rawset_binding_ids:
+                    last_ident_name = "rawset"
+            elif role == ("GLOBAL", "OpenSummon"):
+                is_os_write_base = True
             dotted_parts = [tok.text]
             last_suffix_kind = "ident"
             self.pos += 1
@@ -1498,7 +1800,7 @@ class Lua51Analyzer:
                 self._mark_field(fld_idx)
                 fld_name = self.tokens[fld_idx].text
                 last_ident_name = fld_name
-                if not saw_suffix and is_os_base and base_bid is not None:
+                if not saw_suffix and is_direct_os_ident and base_bid is not None:
                     os_pending = OsMemberRef(
                         start_idx=base_start,
                         end_idx=self.pos,
@@ -1537,7 +1839,7 @@ class Lua51Analyzer:
                 self._parse_exp()
                 key_end = self.pos
                 self._expect_text("]")
-                if not saw_suffix and is_os_base:
+                if not saw_suffix and is_os_write_base:
                     os_bracket_pending = (True, self._extract_static_string_key(key_start, key_end))
                 if not has_call:
                     lhs_chain.append(("bracket", self._extract_static_string_key(key_start, key_end)))
@@ -1553,7 +1855,7 @@ class Lua51Analyzer:
                 meth_idx = self._expect_ident()
                 self._mark_field(meth_idx)
                 callee_name = self.tokens[meth_idx].text
-                if not saw_suffix and is_os_base:
+                if not saw_suffix and is_os_write_base:
                     self.os_colon_names.add(callee_name)
                 last_ident_name = None
                 self._parse_funcargs(callee_name=callee_name, is_raw_global_call=False)
@@ -1608,6 +1910,8 @@ class Lua51Analyzer:
             "base_bid": base_bid,
             "os_pending": os_pending,
             "os_bracket_pending": os_bracket_pending,
+            "is_direct_os_ident": is_direct_os_ident,
+            "is_os_write_base": is_os_write_base,
         }
 
     def _parse_funcargs(self, callee_name: str | None, is_raw_global_call: bool) -> None:
@@ -2483,16 +2787,188 @@ def pass2c_merge_locals(src: str, is_places_file: bool = False) -> str:
 
 
 # -----------------------------------------------------------------------------
+# Pass 2d: forward-declare `local function` groups (`local a,b` + `a=function`)
+# -----------------------------------------------------------------------------
+
+def _find_fwd_decl_groups(
+    tokens: list[Token],
+    analysis: AnalysisResult,
+    mode: str = "block",
+) -> list[list[LocalFuncStat]]:
+    """Collect safe `local function` forward-declaration groups per block.
+
+    mode == 'block': groups block-scoped `local function` statements skipping duplicate block
+    names, PRESERVE_NAMES, and any function whose name appears as a non-FIELD identifier
+    between the group's first declaration and its own declaration. Singletons are included only
+    when immediately preceded by a mergeable `LocalStat` (so pass2c merges them cleanly).
+    mode == 'run': restricts groups to immediately adjacent `local function` statements.
+    """
+    if mode == "none":
+        return []
+    roles = analysis.token_roles
+    counts = analysis.scope_decl_name_counts
+    groups: list[list[LocalFuncStat]] = []
+
+    for stats, lfuncs in zip(analysis.block_stats, analysis.block_local_funcs):
+        eligible = [
+            (si, lf)
+            for si, lf in lfuncs
+            if lf.name not in PRESERVE_NAMES and counts.get((lf.scope_id, lf.name), 0) == 1
+        ]
+        if not eligible:
+            continue
+
+        def can_merge_with_prior_local(si0: int, lf0: LocalFuncStat) -> bool:
+            if si0 <= 0:
+                return False
+            _, prev_end, prev_semi, prev_info = stats[si0 - 1]
+            if prev_info is None:
+                return False
+            if (prev_semi + 1 if prev_semi >= 0 else prev_end) != lf0.local_idx:
+                return False
+            if len(prev_info.expr_spans) > len(prev_info.name_idxs):
+                return False
+            if any(tokens[t].text in PRESERVE_NAMES for t in prev_info.name_idxs):
+                return False
+            if prev_info.expr_spans and prev_info.last_multret:
+                return False
+            if len(prev_info.name_idxs) + 1 > MERGE_LOCALS_MAX_NAMES:
+                return False
+            return True
+
+        used = [False] * len(eligible)
+        for i in range(len(eligible)):
+            if used[i]:
+                continue
+            si0, lf0 = eligible[i]
+            group: list[LocalFuncStat] = [lf0]
+            group_indices = [i]
+            last_si = si0
+            t0 = lf0.local_idx
+
+            for j in range(i + 1, len(eligible)):
+                if used[j]:
+                    continue
+                if len(group) >= MERGE_LOCALS_MAX_NAMES:
+                    break
+                sij, lfj = eligible[j]
+                if mode == "run" and sij != last_si + 1:
+                    break
+                # Skip if any non-FIELD token in [t0, lfj.local_idx) matches lfj.name
+                has_pre_ref = False
+                for k in range(t0, lfj.local_idx):
+                    tk = tokens[k]
+                    if tk.kind == "IDENT" and tk.text == lfj.name:
+                        r = roles.get(k)
+                        if r is None or r[0] != "FIELD":
+                            has_pre_ref = True
+                            break
+                if has_pre_ref:
+                    if mode == "run":
+                        break
+                    continue
+                group.append(lfj)
+                group_indices.append(j)
+                last_si = sij
+
+            if len(group) >= 2 or can_merge_with_prior_local(si0, lf0):
+                groups.append(group)
+                for idx_u in group_indices:
+                    used[idx_u] = True
+            else:
+                used[i] = True
+
+    return groups
+
+
+def pass2d_fwd_decl_local_funcs(
+    src: str,
+    is_places_file: bool = False,
+    mode: str = "block",
+) -> str:
+    """Forward-declare `local function` groups (`local a,b` + `a=function`) with binding proof."""
+    if is_places_file or mode == "none":
+        return src
+    tokens = tokenize_lua51(src)
+    analysis = analyze_lua51(tokens, is_places_file=False)
+    groups = _find_fwd_decl_groups(tokens, analysis, mode=mode)
+    if not groups:
+        return src
+
+    insert_before: dict[int, str] = {}
+    drop_indices: set[int] = set()
+    replace_text: dict[int, str] = {}
+    replace_kind: dict[int, str] = {}
+    hoisted_bids: dict[int, str] = {}
+
+    for grp in groups:
+        insert_before[grp[0].local_idx] = "local " + ",".join(lf.name for lf in grp)
+        for lf in grp:
+            drop_indices.add(lf.local_idx)
+            replace_text[lf.func_kw_idx] = lf.name
+            replace_kind[lf.func_kw_idx] = "IDENT"
+            replace_text[lf.name_idx] = "=function"
+            replace_kind[lf.name_idx] = "OP"
+            hoisted_bids[lf.binding_id] = lf.name
+
+    emitted = emit_token_stream(
+        tokens,
+        drop_indices=drop_indices,
+        replace_text=replace_text,
+        replace_kind=replace_kind,
+        lparen_guards=analysis.statement_lparen_guards,
+        newline_before=analysis.catalog_close_braces,
+        insert_before=insert_before,
+    )
+
+    # Binding-graph proof: exact binding count, exact global/field multisets, and exact +1 LHS ref per hoisted func
+    if "\r" in emitted:
+        raise MinifierIsomorphismError("Emitted Lua contains CR byte(s) in pass2d")
+    try:
+        new_tokens = tokenize_lua51(emitted)
+        new_analysis = analyze_lua51(new_tokens, is_places_file=False)
+    except LuaSyntaxError as exc:
+        raise MinifierIsomorphismError(f"Re-parse failed in pass2d: {exc}") from exc
+    if len(new_analysis.bindings) != len(analysis.bindings):
+        raise MinifierIsomorphismError(
+            f"pass2d binding count mismatch: {len(analysis.bindings)} vs {len(new_analysis.bindings)}"
+        )
+    orig_globals = Counter(r[1] for r in analysis.token_roles.values() if r[0] == "GLOBAL")
+    new_globals = Counter(r[1] for r in new_analysis.token_roles.values() if r[0] == "GLOBAL")
+    if orig_globals != new_globals:
+        raise MinifierIsomorphismError("pass2d altered GLOBAL reference counts")
+    orig_fields = Counter(r[1] for r in analysis.token_roles.values() if r[0] == "FIELD")
+    new_fields = Counter(r[1] for r in new_analysis.token_roles.values() if r[0] == "FIELD")
+    if orig_fields != new_fields:
+        raise MinifierIsomorphismError("pass2d altered FIELD token counts")
+    orig_sig = Counter(
+        (b.orig_name, b.is_implicit_self, len(b.ref_tok_indices) + (1 if b.id in hoisted_bids else 0))
+        for b in analysis.bindings
+    )
+    new_sig = Counter(
+        (b.orig_name, b.is_implicit_self, len(b.ref_tok_indices))
+        for b in new_analysis.bindings
+    )
+    if orig_sig != new_sig:
+        raise MinifierIsomorphismError("pass2d binding signature mismatch")
+    return emitted
+
+
+# -----------------------------------------------------------------------------
 # Exact per-function Lua 5.1 upvalue accounting (Fengari Proto pre-order == parser func ids)
 # -----------------------------------------------------------------------------
 
-def _uv_capacity(analysis: AnalysisResult, stats: dict | None) -> dict[int, int]:
+def _uv_capacity(
+    analysis: AnalysisResult,
+    stats: dict | None,
+    uv_ceiling: int = ROLLBACK_MAX_UV51,
+) -> dict[int, int]:
     """Remaining uv51 capacity per function id (exact when Fengari upsList matches the parse)."""
     lst = stats.get("upsList") if stats else None
     if isinstance(lst, list) and analysis.func_count > 0 and len(lst) == analysis.func_count:
-        return {fid: ROLLBACK_MAX_UV51 - int(u) for fid, u in enumerate(lst)}
-    max_ups = int(stats.get("maxUps", ROLLBACK_MAX_UV51)) if stats else ROLLBACK_MAX_UV51
-    base = max(0, ROLLBACK_MAX_UV51 - 3 - max_ups)
+        return {fid: max(0, uv_ceiling - int(u)) for fid, u in enumerate(lst)}
+    max_ups = int(stats.get("maxUps", uv_ceiling)) if stats else uv_ceiling
+    base = max(0, uv_ceiling - 3 - max_ups)
     return defaultdict(lambda: base)
 
 
@@ -2538,7 +3014,7 @@ def _decl_join(decl: str, body: str) -> str:
 
 
 def _pass3_mode(stats: dict | None) -> str | None:
-    """'full' (bools/nil/locals/table) within 170/45 headroom, 'table' (single _S table) above 45 uv."""
+    """'full' (bools/nil/locals/nums/table) within 170/45 headroom, 'table' (single _S table) above 45 uv."""
     if _fengari_has_headroom(stats):
         return "full"
     if (
@@ -2546,7 +3022,8 @@ def _pass3_mode(stats: dict | None) -> str | None:
         and stats.get("compile_ok")
         and stats["envLocVars"] == 0
         and stats["maxLoc"] <= HEADROOM_MAX_LOC
-        and stats["maxLocVars"] <= TABLE_POOL_MAX_LOCVARS
+        and stats["maxLocVars"] < TABLE_POOL_MAX_LOCVARS
+        and stats["maxUps"] <= ROLLBACK_MAX_UV51
     ):
         return "table"
     return None
@@ -2559,7 +3036,7 @@ def _build_pass3_candidate_with_count(
     allow_overflow: bool = True,
     table_only: bool = False,
 ) -> tuple[str | None, int]:
-    """Build a Pass 3 string/bool/nil-pooled candidate and return (code, hoisted_local_count).
+    """Build a Pass 3 string/number/bool/nil-pooled candidate and return (code, hoisted_local_count).
 
     table_only packs every profitable repeated string into ONE local table (1 local + at most
     1 upvalue per function) for files whose upvalue pressure blocks individual locals.
@@ -2578,6 +3055,12 @@ def _build_pass3_candidate_with_count(
         if ref.tok_idx in analysis.protected_string_tokens:
             continue
         by_lit[ref.raw_text].append(ref)
+
+    # Group non-zero repeated numeric constants (never pool 0* for SetAlpha(0) & audit safety)
+    by_num: dict[str, list[NumRef]] = defaultdict(list)
+    for nref in analysis.num_refs:
+        if len(nref.raw_text) >= 3 and not _ZERO_NUM_RE.match(nref.raw_text):
+            by_num[nref.raw_text].append(nref)
 
     existing_idents = {t.text for t in tokens if t.kind == "IDENT"}
     temp_counter = 0
@@ -2616,7 +3099,7 @@ def _build_pass3_candidate_with_count(
 
     leftover_strings: list[tuple[str, list[StringRef]]] = []
     if not table_only:
-        # 1. Keyword pooling: false/true (>= 8 B net) and safe nil (uninitialized local, gated)
+        # 1. Keyword pooling: false/true (>= 8 B net) and safe nil (uninitialized local, gated at 170/45)
         kw_refs: dict[str, list[BoolRef]] = defaultdict(list)
         for bref in analysis.bool_refs:
             kw_refs[bref.kw].append(bref)
@@ -2632,7 +3115,10 @@ def _build_pass3_candidate_with_count(
                 continue
             vname = next_temp("__os_s")
             accepted, newly = tracker.take(vname, b_list)
-            decl_cost = 2 if bkw == "nil" else len(bkw) + 3
+            if bkw == "nil" and len(accepted) < NIL_POOL_MIN_REFS:
+                tracker.undo(vname, newly)
+                continue
+            decl_cost = (2 if decl_names else 8) if bkw == "nil" else (len(bkw) + 3)
             if (len(bkw) - 1) * len(accepted) - decl_cost < 8:
                 tracker.undo(vname, newly)
                 continue
@@ -2647,47 +3133,69 @@ def _build_pass3_candidate_with_count(
                 replace_kind[bref.tok_idx] = "IDENT"
             used_locs += 1
 
-        # 2. Individual string locals ranked by net savings (2-char minified name assumption)
-        ranked_strings: list[tuple[int, str, list[StringRef]]] = []
+        # 2. Individual string & non-zero number locals ranked together by net savings (2-char alias gate)
+        ranked_items: list[tuple[int, str, str, list]] = []
         for raw_lit, refs in by_lit.items():
             if len(refs) < 2:
                 continue
             lit_len = len(raw_lit)
             savings = (lit_len - 2) * len(refs) - bare_penalty(refs) - (lit_len + 4)
             if savings >= 4:
-                ranked_strings.append((savings, raw_lit, refs))
-        ranked_strings.sort(key=lambda item: (-item[0], item[1]))
+                ranked_items.append((savings, "S", raw_lit, refs))
+        for raw_num, nrefs in by_num.items():
+            if len(nrefs) < 2:
+                continue
+            num_len = len(raw_num)
+            savings = (num_len - 2) * len(nrefs) - (num_len + 4)
+            if savings >= 2:
+                ranked_items.append((savings, "N", raw_num, nrefs))
+        ranked_items.sort(key=lambda item: (-item[0], item[1], item[2]))
 
         indiv_cap = loc_budget - used_locs
         if max_candidates is not None:
             indiv_cap = min(indiv_cap, max(0, max_candidates - used_locs))
-        need_overflow_slot = allow_overflow and len(ranked_strings) > indiv_cap + 1 and indiv_cap >= 2
+        ranked_str_count = sum(1 for item in ranked_items if item[1] == "S")
+        need_overflow_slot = allow_overflow and ranked_str_count > indiv_cap + 1 and indiv_cap >= 2
         indiv_limit = indiv_cap - (1 if need_overflow_slot else 0)
 
         indiv_chosen = 0
-        ranked_set: set[str] = set()
-        for _, raw_lit, refs in ranked_strings:
-            ranked_set.add(raw_lit)
+        ranked_str_set: set[str] = set()
+        for _, kind_tag, raw_lit, refs in ranked_items:
+            if kind_tag == "S":
+                ranked_str_set.add(raw_lit)
             if indiv_chosen < indiv_limit:
                 vname = next_temp("__os_s")
                 accepted, newly = tracker.take(vname, refs)
                 lit_len = len(raw_lit)
-                if (lit_len - 2) * len(accepted) - bare_penalty(accepted) - (lit_len + 4) >= 4:
-                    decl_names.append(vname)
-                    decl_exprs.append(raw_lit)
-                    expected_refs[vname] = len(accepted)
-                    replace_string_refs(accepted, vname)
-                    indiv_chosen += 1
-                    used_locs += 1
-                    acc_ids = {id(r) for r in accepted}
-                    rest = [r for r in refs if id(r) not in acc_ids]
-                    if rest:
-                        leftover_strings.append((raw_lit, rest))
-                    continue
+                if kind_tag == "S":
+                    if (lit_len - 2) * len(accepted) - bare_penalty(accepted) - (lit_len + 4) >= 4:
+                        decl_names.append(vname)
+                        decl_exprs.append(raw_lit)
+                        expected_refs[vname] = len(accepted)
+                        replace_string_refs(accepted, vname)
+                        indiv_chosen += 1
+                        used_locs += 1
+                        acc_ids = {id(r) for r in accepted}
+                        rest = [r for r in refs if id(r) not in acc_ids]
+                        if rest:
+                            leftover_strings.append((raw_lit, rest))
+                        continue
+                else:
+                    if (lit_len - 2) * len(accepted) - (lit_len + 4) >= 2:
+                        decl_names.append(vname)
+                        decl_exprs.append(raw_lit)
+                        expected_refs[vname] = len(accepted)
+                        for nref in accepted:
+                            replace_text[nref.tok_idx] = vname
+                            replace_kind[nref.tok_idx] = "IDENT"
+                        indiv_chosen += 1
+                        used_locs += 1
+                        continue
                 tracker.undo(vname, newly)
-            leftover_strings.append((raw_lit, refs))
+            if kind_tag == "S":
+                leftover_strings.append((raw_lit, refs))
         for raw_lit, refs in by_lit.items():
-            if raw_lit not in ranked_set and len(refs) >= 2:
+            if raw_lit not in ranked_str_set and len(refs) >= 2:
                 leftover_strings.append((raw_lit, refs))
     else:
         leftover_strings = [(lit, refs) for lit, refs in by_lit.items() if len(refs) >= 2]
@@ -2822,7 +3330,9 @@ def pass3_string_pooling(
 
 
 def _os_hoist_site(tokens: list[Token], analysis: AnalysisResult) -> tuple[int, int] | None:
-    """Return (insert_idx, OS binding id) when the chunk starts with `local <a>, OS = ...`."""
+    """Return (insert_idx, OS binding id) when chunk starts with `local <a>, OS = ...` and has no OS guard."""
+    if analysis.chunk_has_os_guard:
+        return None
     if not analysis.block_stats or not analysis.block_stats[0]:
         return None
     s_start, s_end, semi, info = analysis.block_stats[0][0]
@@ -2853,7 +3363,7 @@ def _build_pass4_candidate_with_count(
     tokens = tokenize_lua51(src)
     analysis = analyze_lua51(tokens, is_places_file=False)
 
-    # OS.<Method> hoisting site: right after `local _, OS = ...` (never before OS is bound)
+    # OS.<Method> hoisting site: right after `local _, OS = ...` (never above OS guards or rebinds)
     os_site: tuple[int, int] | None = None
     if os_names:
         site = _os_hoist_site(tokens, analysis)
@@ -2884,8 +3394,9 @@ def _build_pass4_candidate_with_count(
             if (
                 oref.binding_id != os_site[1]
                 or oref.name not in os_names
-                or oref.name not in OS_HOIST_WHITELIST
+                or oref.name not in OS_ALL_HOIST_WHITELIST
                 or oref.name in analysis.os_written_names
+                or oref.name in analysis.os_alias_written_names
                 or oref.name in analysis.os_colon_names
                 or oref.start_idx < min_start
             ):
@@ -2909,7 +3420,11 @@ def _build_pass4_candidate_with_count(
     if cap <= 0:
         return None, 0
 
-    tracker = _UvTracker(_uv_capacity(analysis, headroom_stats))
+    # Cap Pass 4 at HEADROOM_MAX_UPS (45) whenever the file starts <= 45 upvalues so Pass 4
+    # never pushes WuberBridge.lua / Driver.lua over 45 uv and starves Pass 3 full-mode pooling.
+    start_max_ups = int(headroom_stats.get("maxUps", ROLLBACK_MAX_UV51))
+    p4_uv_ceiling = HEADROOM_MAX_UPS if start_max_ups <= HEADROOM_MAX_UPS else ROLLBACK_MAX_UV51
+    tracker = _UvTracker(_uv_capacity(analysis, headroom_stats, uv_ceiling=p4_uv_ceiling))
     existing_idents = {t.text for t in tokens if t.kind == "IDENT"}
     counter = 0
     chosen: list[tuple[str, str, list[tuple[int, int, tuple[int, ...]]]]] = []
@@ -3037,95 +3552,92 @@ def pass4_stdlib_hoisting(
     return candidate
 
 
-def compute_os_hoist_names(sources: dict[str, str]) -> dict[str, frozenset[str]]:
-    """Per-file whitelisted OS.<Method> names safe to hoist (batch-wide, Core/Init.lua-anchored).
+def compute_os_hoist_names(
+    sources: dict[str, str],
+    load_order: list[str] | None = None,
+) -> dict[str, frozenset[str]]:
+    """Per-file whitelisted OS.<Method>/<Module> names safe to hoist (batch-wide, TOC load-order).
 
-    A name qualifies only if Core/Init.lua defines it at load time (top level, do-blocks or
-    immediately-invoked functions) and NO file writes it afterwards (via OS.<name>, function
-    OS.<name>, any other `<x>.<name> =` / `function <x>.<name>`, or rawset(<non-_G>, "<name>", v)),
-    and no non-Init file performs a dynamic OS[<expr>] / rawset(<non-_G>, <expr>, v) write.
-    Core/Init.lua and Core/Places.lua never hoist.
+    * Core/Init.lua exports (OS_HOIST_WHITELIST) qualify ONLY in files loaded strictly AFTER
+      Core/Init.lua, when unconditionally defined at Init load time (top level, do-blocks, or
+      unconditional top-level IIFEs).
+    * Cross-file module tables (OS_MODULE_HOIST_WHITELIST) qualify ONLY in files loaded strictly
+      AFTER their single defining file, when unconditionally defined at load time.
+    * Any mutation via OS, non-OS vararg alias, local alias, parenthesized (OS)[k], multi-LHS
+      (`ns.Now, x = ...`), any other table field write (`x.Name = ...` / `function x.Name`),
+      or `(rawset)(non-_G, ...)` blocks that name; any dynamic `OS[k]` / `(OS)[k]` / dynamic
+      `rawset(non-_G, k, v)` in ANY file (including Core/Init.lua) disables hoisting batch-wide.
     """
-    init_rel = next((r for r in sources if r.replace("\\", "/").endswith("Core/Init.lua")), None)
-    if init_rel is None:
+    order = [r for r in (load_order if load_order is not None else list(sources.keys())) if r in sources]
+    init_idx = next((i for i, r in enumerate(order) if r.replace("\\", "/").endswith("Core/Init.lua")), None)
+    if init_idx is None:
         return {}
-    analyses: dict[str, tuple[list[Token], AnalysisResult]] = {}
-    for rel, src in sources.items():
-        toks = tokenize_lua51(src)
-        analyses[rel] = (toks, analyze_lua51(toks, is_places_file=_is_places_path(rel)))
+    init_rel = order[init_idx]
 
-    _, init_an = analyses[init_rel]
-    defined: set[str] = set()
-    for name in OS_HOIST_WHITELIST:
-        chains = init_an.os_written_names.get(name)
-        if chains and all(all(fid in init_an.iife_func_ids for fid in chain) for chain in chains):
-            defined.add(name)
+    analyses: dict[str, AnalysisResult] = {}
+    for rel in order:
+        toks = tokenize_lua51(sources[rel])
+        analyses[rel] = analyze_lua51(toks, is_places_file=_is_places_path(rel))
 
+    # Any dynamic OS[k] / (OS)[k] / ns[k] / rawset(non-_G, dynamic) in ANY file (incl. Init.lua) aborts
     blocked: set[str] = set()
-    for rel, (toks, an) in analyses.items():
-        is_init = rel == init_rel
-        if not is_init:
-            if an.os_dynamic_write:
-                return {}
-            blocked |= set(an.os_written_names)
-        # Any write of a whitelisted field through another table/alias (conservative token scan)
-        for idx, tok in enumerate(toks):
-            if tok.kind != "IDENT" or tok.text not in OS_HOIST_WHITELIST:
-                continue
-            role = an.token_roles.get(idx)
-            if role is None or role[0] != "FIELD":
-                continue
-            via_os = (
-                idx >= 2
-                and toks[idx - 1].text in (".", ":")
-                and toks[idx - 2].text == "OS"
-                and an.token_roles.get(idx - 2, ("",))[0] == "REF"
-            )
-            nxt = toks[idx + 1].text if idx + 1 < len(toks) else ""
-            is_write = nxt == "="
-            if not is_write and nxt == "(":
-                k = idx - 1
-                while k >= 1 and toks[k].text in (".", ":") and toks[k - 1].kind == "IDENT":
-                    k -= 2
-                is_write = k >= 0 and toks[k].text == "function"
-            if is_write and not (is_init and via_os):
-                blocked.add(tok.text)
-        # rawset(<table>, <key>, v) on any table other than _G may write an OS field
-        n_toks = len(toks)
-        for idx, tok in enumerate(toks):
-            if not (tok.kind == "IDENT" and tok.text == "rawset" and idx + 1 < n_toks and toks[idx + 1].text == "("):
-                continue
-            depth = 0
-            args: list[list[Token]] = [[]]
-            for j in range(idx + 1, n_toks):
-                t = toks[j]
-                if t.text in ("(", "{", "["):
-                    depth += 1
-                    if depth == 1:
-                        continue
-                elif t.text in (")", "}", "]"):
-                    depth -= 1
-                    if depth == 0:
-                        break
-                elif t.text == "," and depth == 1:
-                    args.append([])
-                    continue
-                args[-1].append(t)
-            first = [t.text for t in args[0] if t.text not in ("(", ")")]
-            if first == ["_G"]:
-                continue
-            key = args[1] if len(args) > 1 else []
-            key_val = _decode_simple_lua_string(key[0].text) if len(key) == 1 and key[0].kind == "STRING" else None
-            if key_val is None:
-                return {}  # dynamic rawset key on a non-_G table: disable OS hoisting batch-wide
-            if key_val in OS_HOIST_WHITELIST:
-                blocked.add(key_val)
+    for rel in order:
+        an = analyses[rel]
+        if an.os_dynamic_write:
+            return {}
+        blocked |= an.os_alias_written_names
+        blocked |= an.other_table_written_fields
+        blocked |= an.rawset_written_keys
 
-    allowed = frozenset(defined - blocked)
-    return {
-        rel: (frozenset() if rel == init_rel or _is_places_path(rel) else allowed)
-        for rel in sources
-    }
+    def is_unconditional_load_def(an: AnalysisResult, name: str) -> bool:
+        chains = an.os_written_names.get(name)
+        unconds = an.os_write_uncond.get(name)
+        if not chains or not unconds or len(chains) != len(unconds):
+            return False
+        return all(
+            u and all(fid in an.iife_func_ids for fid in chain)
+            for chain, u in zip(chains, unconds)
+        )
+
+    # 1. Core/Init.lua read-only exports (must not be written in any other file)
+    init_an = analyses[init_rel]
+    init_exports: set[str] = set()
+    other_direct_writes: set[str] = set()
+    for rel in order:
+        if rel != init_rel:
+            other_direct_writes |= set(analyses[rel].os_written_names)
+    for name in OS_HOIST_WHITELIST:
+        if (
+            name not in blocked
+            and name not in other_direct_writes
+            and is_unconditional_load_def(init_an, name)
+        ):
+            init_exports.add(name)
+
+    # 2. Cross-file module exports (must be defined unconditionally in exactly ONE file)
+    module_def_idx: dict[str, int] = {}
+    for name in OS_MODULE_HOIST_WHITELIST:
+        if name in blocked:
+            continue
+        writers = [i for i, r in enumerate(order) if name in analyses[r].os_written_names]
+        if len(writers) == 1:
+            di = writers[0]
+            if is_unconditional_load_def(analyses[order[di]], name):
+                module_def_idx[name] = di
+
+    result: dict[str, frozenset[str]] = {}
+    for idx, rel in enumerate(order):
+        if rel == init_rel or _is_places_path(rel):
+            result[rel] = frozenset()
+            continue
+        allowed: set[str] = set()
+        if idx > init_idx:
+            allowed |= init_exports
+        for mod_name, di in module_def_idx.items():
+            if idx > di:
+                allowed.add(mod_name)
+        result[rel] = frozenset(allowed)
+    return result
 
 
 def _verify_raw_global_calls_single_line(src: str) -> None:
@@ -3194,10 +3706,24 @@ def _is_places_path(rel: str) -> bool:
     return rel.replace("\\", "/").endswith("Core/Places.lua")
 
 
-def _base_passes(src: str, is_places: bool) -> str:
-    """Passes 1, 2, 2b (concat fold) and 2c (local merge): Fengari-independent, proof-checked."""
+def _fengari_within_lua51_hard_limits(stats: dict | None) -> bool:
+    """Return True iff Fengari Proto stats satisfy WoW Lua 5.1 hard VM compiler limits."""
+    if not stats or not stats.get("compile_ok"):
+        return False
+    return (
+        stats["maxLoc"] <= LUA51_HARD_MAX_LOC
+        and stats["maxUps"] <= LUA51_HARD_MAX_UV51
+        and stats["maxStack"] <= LUA51_HARD_MAX_STACK
+        and stats["envLocVars"] == 0
+    )
+
+
+def _base_passes(src: str, is_places: bool, fwd_decl_mode: str = "block") -> str:
+    """Passes 1, 2d (local function fwd-decl), 2c (local merge), 2 (alpha-rename), 2b (concat fold), 2c."""
     s1 = pass1_strip_and_punct(src, is_places_file=is_places)
-    s2 = pass2_alpha_rename(s1, is_places_file=is_places)
+    s1d = pass2d_fwd_decl_local_funcs(s1, is_places_file=is_places, mode=fwd_decl_mode)
+    s1m = pass2c_merge_locals(s1d, is_places_file=is_places)
+    s2 = pass2_alpha_rename(s1m, is_places_file=is_places)
     s2b = pass2b_fold_string_concat(s2, is_places_file=is_places)
     return pass2c_merge_locals(s2b, is_places_file=is_places)
 
@@ -3214,61 +3740,108 @@ def minify_lua_source(
     minify_lua_batch computes it via compute_os_hoist_names. Default: disabled.
     """
     is_places = _is_places_path(rel_posix)
-    base = _base_passes(src, is_places)
-    # Pass 4 (stdlib + OS hoisting) runs BEFORE Pass 3 (string/bool/nil pooling)
+    base = _base_passes(src, is_places, fwd_decl_mode="block")
+    if use_fengari:
+        st_b_res = probe_fengari_batch({"chunk.lua": base})
+        st_b = st_b_res.get("chunk.lua") if st_b_res else None
+        if st_b is not None and (st_b["maxLoc"] > HEADROOM_MAX_LOC or not _fengari_within_rollback_limits(st_b)):
+            alt_base = _base_passes(src, is_places, fwd_decl_mode="run")
+            st_a_res = probe_fengari_batch({"chunk.lua": alt_base})
+            st_a = st_a_res.get("chunk.lua") if st_a_res else None
+            if st_a is not None and st_a["maxLoc"] < st_b["maxLoc"]:
+                base = alt_base
+
+    # Pass 4 (stdlib + OS hoisting) runs BEFORE Pass 3 (string/number/bool/nil pooling)
     s4 = pass4_stdlib_hoisting(base, is_places_file=is_places, use_fengari=use_fengari, os_names=os_hoist_names)
     s3 = pass3_string_pooling(s4, is_places_file=is_places, use_fengari=use_fengari)
     s3m = pass2c_merge_locals(s3, is_places_file=is_places) if s3 != base else s3
     s5 = pass5_bare_calls_and_recolor(s3m, is_places_file=is_places)
     # Keep smaller of base vs hoisted Pass 5 if Passes 3/4 did not save bytes after re-coloring
-    if s3 != base:
+    hoisted = s3 != base
+    if hoisted:
         s5_no_hoist = pass5_bare_calls_and_recolor(base, is_places_file=is_places)
         if len(s5_no_hoist.encode("utf-8")) < len(s5.encode("utf-8")):
-            return s5_no_hoist
+            s5 = s5_no_hoist
+            hoisted = False
+
+    if use_fengari:
+        label = rel_posix or "chunk.lua"
+        fin_res = probe_fengari_batch({label: s5})
+        if fin_res is not None:
+            st = fin_res.get(label)
+            if not st or not st.get("compile_ok"):
+                raise MinifierError(f"Fengari compile error in minified {label}: {st.get('error') if st else 'probe failed'}")
+            if hoisted and not _fengari_within_rollback_limits(st):
+                s5 = pass5_bare_calls_and_recolor(base, is_places_file=is_places)
+                hoisted = False
+                fb_res = probe_fengari_batch({label: s5})
+                st = fb_res.get(label) if fb_res else None
+                if not st or not st.get("compile_ok"):
+                    raise MinifierError(f"Fengari compile error in fallback {label}: {st.get('error') if st else 'probe failed'}")
+            if not _fengari_within_lua51_hard_limits(st):
+                raise MinifierError(f"Minified {label} exceeds Lua 5.1 compiler limits: {st}")
     return s5
 
 
 def minify_lua_batch(
     sources: dict[str, str],
     use_fengari: bool = True,
+    load_order: list[str] | None = None,
 ) -> dict[str, str]:
     """Run all minifier passes across a dict of {rel_posix: src} using batched Fengari probes."""
-    # Passes 1, 2, 2b, 2c on every file
+    # Passes 1, 2d, 2c, 2, 2b, 2c on every file
     base: dict[str, str] = {}
     for rel, src in sources.items():
-        base[rel] = _base_passes(src, _is_places_path(rel))
+        base[rel] = _base_passes(src, _is_places_path(rel), fwd_decl_mode="block")
 
-    os_map = compute_os_hoist_names(base)
-
-    # Pass 4 (stdlib + pure OS.<Method> hoisting) FIRST so large files never starve it
-    p4 = dict(base)
+    stats_base: dict[str, dict] | None = None
     if use_fengari:
         stats_base = probe_fengari_batch(base)
         if stats_base is not None:
-            p4_cands: dict[str, str] = {}
-            for rel, code in base.items():
-                if _is_places_path(rel):
-                    continue
-                st = stats_base.get(rel)
-                if _pass3_mode(st) is not None:
-                    cand = _build_pass4_candidate(code, st, os_names=os_map.get(rel))
-                    if cand is not None:
-                        p4_cands[rel] = cand
-            if p4_cands:
-                stats_p4 = probe_fengari_batch(p4_cands) or {}
-                for rel, cand in p4_cands.items():
-                    if _fengari_within_rollback_limits(stats_p4.get(rel)):
-                        p4[rel] = cand
-                    else:
-                        p4[rel] = pass4_stdlib_hoisting(
-                            base[rel],
-                            is_places_file=False,
-                            headroom_stats=stats_base.get(rel),
-                            use_fengari=True,
-                            os_names=os_map.get(rel),
-                        )
+            # If block-mode local function fwd-decl pushed a file above 170 locals, fall back to run-mode
+            run_cands: dict[str, str] = {}
+            for rel, st in stats_base.items():
+                if st.get("compile_ok") and (st["maxLoc"] > HEADROOM_MAX_LOC or not _fengari_within_rollback_limits(st)):
+                    alt = _base_passes(sources[rel], _is_places_path(rel), fwd_decl_mode="run")
+                    if alt != base[rel]:
+                        run_cands[rel] = alt
+            if run_cands:
+                run_stats = probe_fengari_batch(run_cands) or {}
+                for rel, alt in run_cands.items():
+                    rst = run_stats.get(rel)
+                    if rst and rst.get("compile_ok") and rst["maxLoc"] < stats_base[rel]["maxLoc"]:
+                        base[rel] = alt
+                        stats_base[rel] = rst
 
-    # Pass 3 (string/bool/nil pooling + single-table string pool) on the Pass 4 output
+    os_map = compute_os_hoist_names(base, load_order=load_order)
+
+    # Pass 4 (stdlib + pure OS.<Method>/<Module> hoisting) FIRST so large files never starve it
+    p4 = dict(base)
+    if use_fengari and stats_base is not None:
+        p4_cands: dict[str, str] = {}
+        for rel, code in base.items():
+            if _is_places_path(rel):
+                continue
+            st = stats_base.get(rel)
+            if _pass3_mode(st) is not None:
+                cand = _build_pass4_candidate(code, st, os_names=os_map.get(rel))
+                if cand is not None:
+                    p4_cands[rel] = cand
+        if p4_cands:
+            stats_p4 = probe_fengari_batch(p4_cands) or {}
+            for rel, cand in p4_cands.items():
+                if _fengari_within_rollback_limits(stats_p4.get(rel)):
+                    p4[rel] = cand
+                else:
+                    p4[rel] = pass4_stdlib_hoisting(
+                        base[rel],
+                        is_places_file=False,
+                        headroom_stats=stats_base.get(rel),
+                        use_fengari=True,
+                        os_names=os_map.get(rel),
+                    )
+
+    # Pass 3 (string/number/bool/nil pooling + single-table string pool) on the Pass 4 output
     p3 = dict(p4)
     if use_fengari:
         stats_p4_all = probe_fengari_batch(p4)
@@ -3311,7 +3884,7 @@ def minify_lua_batch(
                 final = alt
         out[rel] = final
 
-    # Final batch Fengari verification on emitted minified Lua (auto-fallback to un-hoisted Pass 5)
+    # Final batch Fengari verification on emitted minified Lua (auto-fallback + hard Lua 5.1 limit enforcement)
     if use_fengari:
         final_stats = probe_fengari_batch(out)
         if final_stats is not None:
@@ -3319,11 +3892,16 @@ def minify_lua_batch(
             for rel, st in final_stats.items():
                 if not st.get("compile_ok"):
                     raise MinifierError(f"Fengari compile error in minified {rel}: {st.get('error')}")
-                if not _fengari_within_rollback_limits(st) and p3[rel] != base[rel]:
-                    is_places = _is_places_path(rel)
-                    fb = pass5_bare_calls_and_recolor(base[rel], is_places_file=is_places)
-                    out[rel] = fb
-                    fallbacks[rel] = fb
+                if not _fengari_within_rollback_limits(st):
+                    if p3[rel] != base[rel]:
+                        is_places = _is_places_path(rel)
+                        fb = pass5_bare_calls_and_recolor(base[rel], is_places_file=is_places)
+                        out[rel] = fb
+                        fallbacks[rel] = fb
+                    elif not _fengari_within_lua51_hard_limits(st):
+                        raise MinifierError(
+                            f"Minified {rel} exceeds Lua 5.1 compiler limits: {st}"
+                        )
             if fallbacks:
                 fb_stats = probe_fengari_batch(fallbacks)
                 if fb_stats is not None:
@@ -3332,7 +3910,7 @@ def minify_lua_batch(
                             raise MinifierError(
                                 f"Fengari compile error in fallback {rel}: {st.get('error')}"
                             )
-                        if not _fengari_within_rollback_limits(st):
+                        if not _fengari_within_lua51_hard_limits(st):
                             raise MinifierError(
                                 f"Fallback output for {rel} still exceeds Lua 5.1 limits: {st}"
                             )
@@ -3681,7 +4259,7 @@ def stage_package(
     if skip_minify:
         out_lua = raw_lua
     else:
-        out_lua = minify_lua_batch(raw_lua, use_fengari=use_fengari)
+        out_lua = minify_lua_batch(raw_lua, use_fengari=use_fengari, load_order=lua_rels)
 
     per_file_bytes: dict[str, int] = {}
     out_lua_bytes = 0

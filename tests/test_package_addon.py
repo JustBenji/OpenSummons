@@ -808,17 +808,19 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
         min_few = self.assert_runtime_parity(few, expected=[True, True, 3])
         self.assertEqual(len(re.findall(r"\bnil\b", min_few)), 6)
 
-        # Headroom gate: maxLoc <= 175 and maxUps <= 48 (builder-level, no Fengari)
+        # Headroom gate: maxLoc <= 170 and maxUps <= 45 (aligned with full-mode headroom)
+        self.assertEqual(pkg.NIL_POOL_MAX_LOC, pkg.HEADROOM_MAX_LOC)
+        self.assertEqual(pkg.NIL_POOL_MAX_UPS, pkg.HEADROOM_MAX_UPS)
         gate_src = pkg.pass2_alpha_rename(pkg.pass1_strip_and_punct(
             "local t = {}\n" + "\n".join(f"t[{i}] = nil" for i in range(1, 13)) + "\nreturn #t, t[1] == nil"
         ))
         base_stats = {"compile_ok": True, "maxLoc": 10, "maxLocVars": 10, "maxUps": 0, "maxStack": 10, "envLocVars": 0}
-        cand_ok, count_ok = pkg._build_pass3_candidate_with_count(gate_src, dict(base_stats, maxUps=48))
+        cand_ok, count_ok = pkg._build_pass3_candidate_with_count(gate_src, dict(base_stats, maxUps=45))
         self.assertIsNotNone(cand_ok)
         self.assertEqual(count_ok, 1)
         self.assertEqual(len(re.findall(r"\bnil\b", cand_ok)), 0)
         self.assertEqual(run_lua_in_fengari(cand_ok), run_lua_in_fengari(gate_src))
-        for bad in (dict(base_stats, maxUps=49), dict(base_stats, maxLoc=176, maxLocVars=176)):
+        for bad in (dict(base_stats, maxUps=46), dict(base_stats, maxLoc=171, maxLocVars=171)):
             cand_bad, _ = pkg._build_pass3_candidate_with_count(gate_src, bad)
             self.assertIsNone(cand_bad, f"nil pooled despite gate {bad}")
 
@@ -1064,6 +1066,236 @@ return a, b, c, light(1), light(4), light(7), OS.VERSION, rg
         self.assertIsNone(tracker.try_ref("z", (1, 2)))
         tracker.undo("x", [1])
         self.assertEqual(tracker.try_ref("y", (1,)), [1])
+
+    def test_27_os_hoist_p1_mutation_guard_and_load_order_fixes(self) -> None:
+        # Dead entries removed; live helpers included; mutable/test-hooked entries excluded
+        for dead in ("Clamp", "Norm", "ShortName"):
+            self.assertNotIn(dead, pkg.OS_HOIST_WHITELIST)
+        for live in ("IsTestMode", "ClampScale", "Key", "CleanName", "AltRealmlessKey"):
+            self.assertIn(live, pkg.OS_HOIST_WHITELIST)
+        for excluded in (
+            "Emit", "db", "channelCap", "GetChannelSlotStats", "VERSION",
+            "_suppressNotFoundUntil", "_focusSoundPending", "RulesetCode",
+        ):
+            self.assertNotIn(excluded, pkg.OS_HOIST_WHITELIST)
+
+        init_src = (
+            "local _, OS = ...\n"
+            "function OS.Now() return 1 end\n"
+            "function OS.Str(v) return tostring(v) end\n"
+            "function OS.On(e, fn) end\n"
+            "function OS.Plain(v) return v end\n"
+        )
+        reader_src = (
+            "local _, OS = ...\n"
+            "local function f() return OS.Now() + OS.Now() + OS.Now() + OS.Now() end\n"
+            "OS._run = f\n"
+            "return f\n"
+        )
+
+        # P1-1a: non-OS vararg multi-LHS mutation `ns.Now, x = fn, 1` must block OS.Now hoisting
+        mut_multi = (
+            "local _, ns = ...\n"
+            "local x\n"
+            "ns.Now, x = function() return 99 end, 1\n"
+            "return OS and OS._run and OS._run() or ns._run()\n"
+        )
+        batch_multi = {"Core/Init.lua": init_src, "Adapters/B.lua": reader_src, "Adapters/A.lua": mut_multi}
+        names_multi = pkg.compute_os_hoist_names(batch_multi)
+        self.assertNotIn("Now", names_multi["Adapters/B.lua"])
+        self.assertIn("Str", names_multi["Adapters/B.lua"])
+        out_multi = pkg.minify_lua_batch(batch_multi, use_fengari=True)
+        self.assertEqual(
+            run_chunks_with_shared_os([init_src, reader_src, mut_multi]),
+            [396],
+        )
+        self.assertEqual(
+            run_chunks_with_shared_os([out_multi["Core/Init.lua"], out_multi["Adapters/B.lua"], out_multi["Adapters/A.lua"]]),
+            [396],
+        )
+
+        # P1-1b: (OS)[k], ns["Now"], (rawset)(...), aliased rawset, and Core/Init.lua dynamic OS[k]
+        self.assertEqual(
+            pkg.compute_os_hoist_names({
+                "Core/Init.lua": init_src,
+                "Adapters/X.lua": "local _, OS = ...\nlocal k = 'Now'\n(OS)[k] = function() return 2 end\n",
+            }),
+            {},
+        )
+        self.assertEqual(
+            pkg.compute_os_hoist_names({
+                "Core/Init.lua": init_src + "local function dyn(k, v) OS[k] = v end\n",
+                "Adapters/X.lua": reader_src,
+            }),
+            {},
+        )
+        names_br = pkg.compute_os_hoist_names({
+            "Core/Init.lua": init_src,
+            "Adapters/X.lua": 'local _, ns = ...\nns["Now"] = function() return 3 end\n',
+        })
+        self.assertNotIn("Now", names_br["Adapters/X.lua"])
+        names_prs = pkg.compute_os_hoist_names({
+            "Core/Init.lua": init_src,
+            "Adapters/X.lua": 'local _, OS = ...\n(rawset)(OS, "Now", function() return 4 end)\n',
+        })
+        self.assertNotIn("Now", names_prs["Adapters/X.lua"])
+        names_ars = pkg.compute_os_hoist_names({
+            "Core/Init.lua": init_src,
+            "Adapters/X.lua": 'local _, OS = ...\nlocal rs = rawset\nrs(OS, "Str", tostring)\n',
+        })
+        self.assertNotIn("Str", names_ars["Adapters/X.lua"])
+        self.assertIn("Now", names_ars["Adapters/X.lua"])
+
+        # Table constructor keys `{ On = true, Plain = 1 }` must NOT falsely block OS.On / OS.Plain
+        names_tbl = pkg.compute_os_hoist_names({
+            "Core/Init.lua": init_src,
+            "Adapters/X.lua": "local _, OS = ...\nlocal cfg = { On = true, Plain = 1 }\nreturn cfg\n",
+        })
+        self.assertIn("On", names_tbl["Adapters/X.lua"])
+        self.assertIn("Plain", names_tbl["Adapters/X.lua"])
+
+        # P1-2: Never hoist OS.<Method> above chunk-top `if type(OS) ~= "table" then return end`
+        guarded_src = (
+            'local _, OS = ...\n'
+            'if type(OS) ~= "table" then return "guarded" end\n'
+            'return OS.Now() + OS.Now() + OS.Now() + OS.Now()\n'
+        )
+        out_guarded = pkg.minify_lua_batch(
+            {"Core/Init.lua": init_src, "Adapters/G.lua": guarded_src},
+            use_fengari=True,
+        )
+        gm = out_guarded["Adapters/G.lua"]
+        # Invoking with 0 args (OS == nil) must return "guarded", never crash indexing nil OS!
+        self.assertEqual(run_lua_in_fengari(gm), ["guarded"])
+        self.assertEqual(run_chunks_with_shared_os([out_guarded["Core/Init.lua"], gm]), [4])
+
+        # P1-3: Strict .toc load-order enforcement (Init exports & cross-file modules)
+        ordered = {
+            "Core/PreInit.lua": "local _, OS = ...\nreturn OS.Now, OS.Now, OS.Now\n",
+            "Core/Init.lua": init_src,
+            "Core/TestMode.lua": "local _, OS = ...\nOS.TestMode = {}\nreturn OS.Driver, OS.Driver\n",
+            "Engine/Driver.lua": "local _, OS = ...\nOS.Driver = {}\nreturn OS.Now\n",
+            "Adapters/Native.lua": "local _, OS = ...\nreturn OS.Driver, OS.Driver, OS.Driver, OS.Now\n",
+        }
+        ord_names = pkg.compute_os_hoist_names(ordered, load_order=list(ordered.keys()))
+        self.assertEqual(ord_names["Core/PreInit.lua"], frozenset())
+        self.assertEqual(ord_names["Core/Init.lua"], frozenset())
+        self.assertIn("Now", ord_names["Core/TestMode.lua"])
+        self.assertNotIn("Driver", ord_names["Core/TestMode.lua"])  # Driver loads AFTER TestMode!
+        self.assertNotIn("Driver", ord_names["Engine/Driver.lua"])  # Defining file never hoists itself
+        self.assertIn("Driver", ord_names["Adapters/Native.lua"])  # Loads strictly after Driver.lua
+        self.assertIn("TestMode", ord_names["Adapters/Native.lua"])
+
+    def test_28_lua51_reject_hex_floats_52_escapes_stack_and_60uv_limit(self) -> None:
+        self.assertEqual(pkg.ROLLBACK_MAX_STACK, 245)
+
+        # Reject exponent-less and exponent Lua 5.2+ hex floats
+        for bad_hex in ("local a = 0x1.8", "local a = 0x1.", "local a = 0x.8", "local a = 0x1p2", "local a = 0x1.8p-1"):
+            with self.assertRaises(pkg.LuaSyntaxError, msg=f"Should reject Lua 5.2+ hex float: {bad_hex}"):
+                pkg.tokenize_lua51(bad_hex)
+
+        # Reject Lua 5.2+/5.3+ short-string escapes
+        for bad_esc in ('local s = "\\x41"', 'local s = "\\u{41}"', 'local s = "a\\z   b"'):
+            with self.assertRaises(pkg.LuaSyntaxError, msg=f"Should reject Lua 5.2+ escape: {bad_esc}"):
+                pkg.tokenize_lua51(bad_esc)
+
+        # Input with > 60 upvalues (compiles in Fengari 5.3, fatal in WoW Lua 5.1) MUST raise MinifierError
+        ups62 = "\n".join(f"local u{i} = {i}" for i in range(62))
+        sum62 = " + ".join(f"u{i}" for i in range(62))
+        bad_uv_src = f"{ups62}\nlocal function f() return {sum62} end\nreturn f()\n"
+        with self.assertRaises(pkg.MinifierError):
+            pkg.minify_lua_source(bad_uv_src, use_fengari=True)
+        with self.assertRaises(pkg.MinifierError):
+            pkg.minify_lua_batch({"Core/Bad.lua": bad_uv_src}, use_fengari=True)
+
+    def test_29_pass4_uv_cap_45_preserves_pass3_full_mode(self) -> None:
+        # Start at 36 upvalues (<= 45) with 15 hoistable stdlib calls + repeated true/false/strings.
+        # Uncapped Pass 4 would push maxUps to 51 (> 45) and downgrade Pass 3 from "full" to "table"!
+        ups36 = "\n".join(f"local u{i} = {i}" for i in range(36))
+        sum36 = " + ".join(f"u{i}" for i in range(36))
+        stdlib_calls = "\n".join([
+            "  r = r + math.floor(1.5) + math.floor(2.5) + math.floor(3.5) + math.floor(4.5)",
+            "  r = r + math.ceil(1.1) + math.ceil(2.1) + math.ceil(3.1) + math.ceil(4.1)",
+            "  r = r + math.max(1, 2) + math.max(2, 3) + math.max(3, 4) + math.max(4, 5)",
+            "  r = r + math.min(1, 2) + math.min(2, 3) + math.min(3, 4) + math.min(4, 5)",
+            "  r = r + math.abs(-1) + math.abs(-2) + math.abs(-3) + math.abs(-4)",
+            "  r = r + math.sqrt(4) + math.sqrt(9) + math.sqrt(16) + math.sqrt(25)",
+            "  r = r + #string.format('%d', 1) + #string.format('%d', 2) + #string.format('%d', 3)",
+            "  r = r + #string.lower('A') + #string.lower('B') + #string.lower('C') + #string.lower('D')",
+            "  r = r + #string.upper('a') + #string.upper('b') + #string.upper('c') + #string.upper('d')",
+            "  r = r + #string.sub('ab', 1, 1) + #string.sub('cd', 1, 1) + #string.sub('ef', 1, 1)",
+            "  r = r + #string.gsub('a', 'a', 'b') + #string.gsub('a', 'a', 'b') + #string.gsub('a', 'a', 'b')",
+            "  r = r + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1)",
+            "  r = r + (tonumber('1') or 0) + (tonumber('2') or 0) + (tonumber('3') or 0) + (tonumber('4') or 0)",
+            "  r = r + #tostring(1) + #tostring(2) + #tostring(3) + #tostring(4) + #tostring(5)",
+        ])
+        bools = "\n".join("  b = (i == 1) and true or false; b = true; b = false" for _ in range(10))
+        src = (
+            f"{ups36}\n"
+            "local function work(i)\n"
+            f"  local r = {sum36}\n"
+            f"{stdlib_calls}\n"
+            "  local b\n"
+            f"{bools}\n"
+            "  return r, b\n"
+            "end\n"
+            "return work(1)\n"
+        )
+        base = pkg._base_passes(src, is_places=False)
+        st_base = pkg.probe_fengari_batch({"w.lua": base})["w.lua"]
+        self.assertEqual(st_base["maxUps"], 36)
+        p4_cand = pkg._build_pass4_candidate(base, st_base)
+        self.assertIsNotNone(p4_cand)
+        st_p4 = pkg.probe_fengari_batch({"w.lua": p4_cand})["w.lua"]
+        self.assertLessEqual(st_p4["maxUps"], pkg.HEADROOM_MAX_UPS, st_p4)
+        self.assertEqual(pkg._pass3_mode(st_p4), "full")
+        minified = self.assert_runtime_parity(src)
+        self.assertEqual(len(re.findall(r"\bfalse\b", minified)), 1)
+
+    def test_30_pass2d_fwd_decl_local_funcs_and_numeric_constant_pooling(self) -> None:
+        # pass2d: groups multiple local functions, merges singleton with prior local, skips duplicate & pre-decl ref
+        src_fd = """
+        local base = 10
+        local function f1(x) return x + base end
+        local function f2(x) return f1(x) * 2 end
+        local function outer()
+          local before
+          local function h() return 2 end
+          before = g
+          local function g() return h() end
+          return before, g()
+        end
+        local function dup()
+          local function d() return 1 end
+          local r1 = d()
+          local function d() return 2 end
+          return r1 + d()
+        end
+        g = 77
+        return f2(5), dup(), outer()
+        """
+        out_fd = pkg.pass2d_fwd_decl_local_funcs(pkg.pass1_strip_and_punct(src_fd))
+        self.assertIn("local f1,f2,outer,dup f1=function(", out_fd)
+        # g has a pre-decl ref (`before = g`) after `local function h()` -> MUST NOT hoist g above `before = g`!
+        self.assertIn("local function g()", out_fd)
+        # d is declared twice in same block -> both stay `local function`
+        self.assertEqual(out_fd.count("local function d()"), 2)
+        self.assert_runtime_parity(src_fd, expected=[30, 3, 77, 2])
+
+        # Numeric constant pooling (non-zero repeated literals pooled; 0* never pooled; 1000 stays integer)
+        src_num = """
+        local function calc(x)
+          local a = math.min(2147483647, x) + math.min(2147483647, x + 1) + math.min(2147483647, x + 2)
+          local b = math.min(999999999, x) + math.min(999999999, x + 1) + math.min(999999999, x + 2)
+          local z = 0 + 0 + 0 + 0 + 0 + 0 + 0.00 + 0.00 + 0.00
+          return a, b, z, tostring(1000), math.type(1000)
+        end
+        return calc(5)
+        """
+        min_num = self.assert_runtime_parity(src_num, expected=[18, 18, 0.0, "1000", "integer"])
+        self.assertEqual(min_num.count("2147483647"), 1, min_num)
+        self.assertEqual(min_num.count("999999999"), 1, min_num)
+        self.assertGreaterEqual(min_num.count("0.00"), 3, min_num)
 
 
 class TestPackagerAndDeterministicZip(unittest.TestCase):
