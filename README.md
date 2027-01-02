@@ -53,7 +53,7 @@ python tests\fairness_audit.py                                    # Source-mode 
 node tests\run_lua_tests.mjs --limits-only                        # Extended 17n Lua 5.1 VM ceiling checks
 node tests\run_lua_tests.mjs                                      # Full Fengari Lua 5.1 unit & multi-client integration suite
 python -m unittest tests\test_package_addon.py                    # Packager minifier unit tests
-python scripts\package_addon.py --check --strict-budget --verify  # Release-mode budget (<600 KiB via --release-budget) + 17n verification
+python scripts\package_addon.py --check --strict-budget --verify  # Release-mode budget (<640 KiB via --release-budget) + 17n verification
 ```
 
 ## License
