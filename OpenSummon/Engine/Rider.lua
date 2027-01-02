@@ -1656,7 +1656,7 @@ function Rider.OpenTradeWithDriver()
     end
   end
   if not isFn(InitiateTrade) then return false, "unavailable" end
-  -- Manual trade click clears any blocked auto-trade guard before initiating the trade window.
+  -- Resets tradeGuardAt = 0 (the 0.5s attribution window), not tradeBlocked, before manual InitiateTrade.
   if isFn(OS.ClearAutoTradeGuard) then OS.ClearAutoTradeGuard() end
   if not pcall(InitiateTrade, unitToken) then return false, "trade_failed" end
   return true

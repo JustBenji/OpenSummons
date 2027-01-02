@@ -1298,13 +1298,152 @@ return a, b, c, light(1), light(4), light(7), OS.VERSION, rg
         self.assertGreaterEqual(min_num.count("0.00"), 3, min_num)
 
     def test_31_os_hoist_whitelist_excludes_monkey_patched_methods(self) -> None:
-        forbidden = {"ClearAutoTradeGuard", "PlayAlert", "NewId", "Split", "Emit", "Print"}
+        forbidden = {
+            "ClearAutoTradeGuard",
+            "PlayAlert",
+            "NewId",
+            "Split",
+            "Emit",
+            "Print",
+            "Debug",
+            "_focusAudioBusy",
+        }
         self.assertTrue(
             pkg.OS_HOIST_WHITELIST.isdisjoint(forbidden),
             f"Unexpected monkey-patched methods in OS_HOIST_WHITELIST: {pkg.OS_HOIST_WHITELIST & forbidden}",
         )
         for name in sorted(forbidden):
             self.assertNotIn(name, pkg.OS_HOIST_WHITELIST)
+
+    def test_32_pass4_loc_budget_preserves_pass3_mode_and_load_order_hardening(self) -> None:
+        # 1. Full mode: 155 chunk locals + 22 hoistable stdlib calls (> 170 if uncapped) + bools/strings.
+        # Capping Pass 4 loc_budget at HEADROOM_MAX_LOC (170) keeps _pass3_mode == "full".
+        base_locals = "\n".join(f"local v{i} = {i}" for i in range(155))
+        stdlib_calls = "\n".join([
+            "local r = v154",
+            "r = r + math.floor(1.5) + math.floor(2.5) + math.floor(3.5) + math.floor(4.5)",
+            "r = r + math.ceil(1.1) + math.ceil(2.1) + math.ceil(3.1) + math.ceil(4.1)",
+            "r = r + math.max(1, 2) + math.max(2, 3) + math.max(3, 4) + math.max(4, 5)",
+            "r = r + math.min(1, 2) + math.min(2, 3) + math.min(3, 4) + math.min(4, 5)",
+            "r = r + math.abs(-1) + math.abs(-2) + math.abs(-3) + math.abs(-4)",
+            "r = r + math.sqrt(4) + math.sqrt(9) + math.sqrt(16) + math.sqrt(25)",
+            "r = r + math.floor(math.sin(0) + math.sin(0) + math.sin(0) + math.sin(0))",
+            "r = r + math.floor(math.cos(0) + math.cos(0) + math.cos(0) + math.cos(0))",
+            "r = r + #string.format('%d', 1) + #string.format('%d', 2) + #string.format('%d', 3)",
+            "r = r + #string.lower('A') + #string.lower('B') + #string.lower('C') + #string.lower('D')",
+            "r = r + #string.upper('a') + #string.upper('b') + #string.upper('c') + #string.upper('d')",
+            "r = r + #string.sub('ab', 1, 1) + #string.sub('cd', 1, 1) + #string.sub('ef', 1, 1)",
+            "r = r + #string.gsub('a', 'a', 'b') + #string.gsub('a', 'a', 'b') + #string.gsub('a', 'a', 'b')",
+            "r = r + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1)",
+            "r = r + #string.char(65) + #string.char(66) + #string.char(67) + #string.char(68)",
+            "r = r + string.byte('A') + string.byte('B') + string.byte('C') + string.byte('D')",
+            "r = r + (string.find('abc', 'b') or 0) + (string.find('abc', 'b') or 0) + (string.find('abc', 'b') or 0)",
+            "r = r + #(string.match('abc', 'b') or '') + #(string.match('abc', 'b') or '') + #(string.match('abc', 'b') or '')",
+            "r = r + (tonumber('1') or 0) + (tonumber('2') or 0) + (tonumber('3') or 0) + (tonumber('4') or 0)",
+            "r = r + #tostring(1) + #tostring(2) + #tostring(3) + #tostring(4) + #tostring(5)",
+            "r = r + #type(1) + #type(2) + #type(3) + #type(4) + #type(5) + #type(6)",
+            "local t = {} table.insert(t, 1) table.insert(t, 2) table.insert(t, 3) table.insert(t, 4)",
+            "r = r + #table.concat(t, ',') + #table.concat(t, ',') + #table.concat(t, ',')",
+        ])
+        bools = "\n".join("b = (r > 0) and true or false; b = true; b = false" for _ in range(10))
+        src_full = f"{base_locals}\n{stdlib_calls}\nlocal b\n{bools}\nreturn r, b\n"
+        base_full = pkg._base_passes(src_full, is_places=False)
+        st_full = pkg.probe_fengari_batch({"f.lua": base_full})["f.lua"]
+        self.assertEqual(pkg._pass3_mode(st_full), "full")
+        p4_full, p4_full_cnt = pkg._build_pass4_candidate_with_count(base_full, st_full)
+        self.assertIsNotNone(p4_full)
+        self.assertEqual(
+            p4_full_cnt,
+            pkg.HEADROOM_MAX_LOC - max(st_full["maxLoc"], st_full["maxLocVars"]),
+        )
+        st_p4_full = pkg.probe_fengari_batch({"f.lua": p4_full})["f.lua"]
+        self.assertLessEqual(st_p4_full["maxLoc"], pkg.HEADROOM_MAX_LOC, st_p4_full)
+        self.assertLessEqual(st_p4_full["maxLocVars"], pkg.HEADROOM_MAX_LOC, st_p4_full)
+        self.assertEqual(pkg._pass3_mode(st_p4_full), "full")
+        min_full = self.assert_runtime_parity(src_full)
+        self.assertEqual(len(re.findall(r"\bfalse\b", min_full)), 1)
+
+        # 2. Table mode: maxUps == 50 (> 45) and maxLoc == 165 with 10 hoistable stdlib calls.
+        # Uncapped Pass 4 would push maxLoc to 175 (> 170) and drop _pass3_mode to None!
+        tbl_locals = "\n".join(f"local v{i} = {i}" for i in range(163))
+        sum50 = " + ".join(f"v{i}" for i in range(50))
+        tbl_stdlib = "\n".join([
+            "local r = v162",
+            "r = r + math.floor(1.5) + math.floor(2.5) + math.floor(3.5) + math.floor(4.5)",
+            "r = r + math.ceil(1.1) + math.ceil(2.1) + math.ceil(3.1) + math.ceil(4.1)",
+            "r = r + math.max(1, 2) + math.max(2, 3) + math.max(3, 4) + math.max(4, 5)",
+            "r = r + math.min(1, 2) + math.min(2, 3) + math.min(3, 4) + math.min(4, 5)",
+            "r = r + math.abs(-1) + math.abs(-2) + math.abs(-3) + math.abs(-4)",
+            "r = r + math.sqrt(4) + math.sqrt(9) + math.sqrt(16) + math.sqrt(25)",
+            "r = r + #string.lower('A') + #string.lower('B') + #string.lower('C') + #string.lower('D')",
+            "r = r + #string.upper('a') + #string.upper('b') + #string.upper('c') + #string.upper('d')",
+            "r = r + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1) + #string.rep('x', 1)",
+            "r = r + #tostring(1) + #tostring(2) + #tostring(3) + #tostring(4) + #tostring(5)",
+        ])
+        src_tbl = (
+            f"{tbl_locals}\n{tbl_stdlib}\n"
+            f"local function heavy() return {sum50} end\n"
+            "local function light()\n"
+            "  local t = {}\n"
+            '  t[1] = "pass4_table_mode_preserved_alpha"\n'
+            '  t[2] = "pass4_table_mode_preserved_alpha"\n'
+            '  t[3] = "pass4_table_mode_preserved_beta"\n'
+            '  t[4] = "pass4_table_mode_preserved_beta"\n'
+            "  return t[1], t[2], t[3], t[4]\n"
+            "end\n"
+            "return r, heavy(), light()\n"
+        )
+        base_tbl = pkg._base_passes(src_tbl, is_places=False)
+        st_tbl = pkg.probe_fengari_batch({"t.lua": base_tbl})["t.lua"]
+        self.assertEqual(pkg._pass3_mode(st_tbl), "table", st_tbl)
+        p4_tbl, p4_tbl_cnt = pkg._build_pass4_candidate_with_count(base_tbl, st_tbl)
+        self.assertIsNotNone(p4_tbl)
+        self.assertLessEqual(p4_tbl_cnt, pkg.HEADROOM_MAX_LOC - st_tbl["maxLoc"])
+        st_p4_tbl = pkg.probe_fengari_batch({"t.lua": p4_tbl})["t.lua"]
+        self.assertLessEqual(st_p4_tbl["maxLoc"], pkg.HEADROOM_MAX_LOC, st_p4_tbl)
+        self.assertLess(st_p4_tbl["maxLocVars"], pkg.TABLE_POOL_MAX_LOCVARS, st_p4_tbl)
+        self.assertEqual(pkg._pass3_mode(st_p4_tbl), "table", st_p4_tbl)
+        min_tbl = self.assert_runtime_parity(src_tbl)
+        self.assertEqual(min_tbl.count("pass4_table_mode_preserved_alpha"), 1, min_tbl)
+        self.assertEqual(min_tbl.count("pass4_table_mode_preserved_beta"), 1, min_tbl)
+
+        # Boundary: maxLocVars == TABLE_POOL_MAX_LOCVARS - 1 leaves the last slot for Pass 3 _S table
+        at_edge = {
+            "compile_ok": True,
+            "envLocVars": 0,
+            "maxLoc": 120,
+            "maxLocVars": pkg.TABLE_POOL_MAX_LOCVARS - 1,
+            "maxUps": 50,
+        }
+        self.assertEqual(pkg._pass3_mode(at_edge), "table")
+        self.assertEqual(pkg._build_pass4_candidate_with_count(base_tbl, at_edge), (None, 0))
+
+        # 3. compute_os_hoist_names(..., load_order=None) never hoists OS_MODULE_HOIST_WHITELIST
+        #    and partial load_order still scans omitted files in sources for mutations.
+        init_src = "local _, OS = ...\nfunction OS.Now() return 1 end\nfunction OS.Str(v) return tostring(v) end\n"
+        ordered = {
+            "Core/Init.lua": init_src,
+            "Core/TestMode.lua": "local _, OS = ...\nOS.TestMode = {}\nreturn OS.Now\n",
+            "Engine/Driver.lua": "local _, OS = ...\nOS.Driver = {}\nreturn OS.Now\n",
+            "Adapters/Native.lua": "local _, OS = ...\nreturn OS.Driver, OS.TestMode, OS.Now\n",
+        }
+        no_order = pkg.compute_os_hoist_names(ordered, load_order=None)
+        self.assertIn("Now", no_order["Adapters/Native.lua"])
+        self.assertNotIn("Driver", no_order["Adapters/Native.lua"])
+        self.assertNotIn("TestMode", no_order["Adapters/Native.lua"])
+
+        with_order = pkg.compute_os_hoist_names(ordered, load_order=list(ordered.keys()))
+        self.assertIn("Driver", with_order["Adapters/Native.lua"])
+        self.assertIn("TestMode", with_order["Adapters/Native.lua"])
+
+        # Omitted file mutating OS.Now / OS.Driver must still block them and map to frozenset()
+        extra_mut = dict(ordered, **{"Adapters/Extra.lua": "local _, OS = ...\nOS.Now = function() return 2 end\nOS.Driver = {}\n"})
+        partial = pkg.compute_os_hoist_names(extra_mut, load_order=list(ordered.keys()))
+        self.assertEqual(partial["Adapters/Extra.lua"], frozenset())
+        self.assertNotIn("Now", partial["Adapters/Native.lua"])
+        self.assertNotIn("Driver", partial["Adapters/Native.lua"])
+        self.assertIn("Str", partial["Adapters/Native.lua"])
+        self.assertIn("TestMode", partial["Adapters/Native.lua"])
 
 
 class TestPackagerAndDeterministicZip(unittest.TestCase):

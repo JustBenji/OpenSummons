@@ -63,7 +63,7 @@ end
 -- ==== Bridge Factory ====
 
 function OS.CreateWuberCompatBridge(cfg)
-  -- Hot non-whitelisted OS helpers bound once per bridge (matches frozen load-time capture).
+  -- Hot OS helpers bound once per bridge (9/10 are in OS_HOIST_WHITELIST; only RulesetCode is not).
   local isTestMode = OS.IsTestMode
   local getChanId = OS.GetChannelIdByName
   local hideChan = OS.HideAddonChannel
@@ -624,7 +624,7 @@ function OS.CreateWuberCompatBridge(cfg)
     emitNetworksChanged()
   end
 
-  -- Forward declarations for mutually recursive walk/lock/probe helpers.
+  -- Forward declarations for mutually recursive walk/lock/connect helpers.
   local ensureWalkJoined
   local armLockTimeout
   local advanceWalkSlot

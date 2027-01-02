@@ -2,8 +2,10 @@
 """Policy, ToS-safety, TOC/orphan, Bindings XML, Places alias, and size audit for OpenSummon."""
 
 import argparse
+import os
 from pathlib import Path
 import re
+import stat
 import struct
 import sys
 import xml.etree.ElementTree as ET
@@ -121,7 +123,7 @@ LONG_BRACKET_OPEN = re.compile(r"\[(=*)\[")
 SHORT_COMMENT_END = re.compile(r"[\r\n]")
 LUA_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 LUA_NUMBER_RE = re.compile(
-    r"0[xX][0-9a-fA-F]*(?:\.[0-9a-fA-F]*)?(?:[pP][+-]?\d+)?"
+    r"0[xX](?:[0-9a-fA-F]+\.(?!\.)[0-9a-fA-F]*|\.[0-9a-fA-F]+|[0-9a-fA-F]+)(?:[pP][+-]?\d+)?"
     r"|(?:\d+\.\d+|\d+\.(?!\.)|\.\d+|\d+)(?:[eE][+-]?\d+)?"
 )
 LUA_WS_RE = re.compile(r"[ \t\f\v\r\n]+")
@@ -155,16 +157,29 @@ def _display_path(path: Path) -> str:
         return str(path)
 
 
+def _is_symlink_or_junction(path: Path) -> bool:
+    """Return True if path is a POSIX/Windows symlink or NTFS directory junction/reparse point."""
+    if path.is_symlink() or os.path.islink(path):
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    attrs = getattr(st, "st_file_attributes", 0)
+    return bool(reparse and (attrs & reparse))
+
+
 def _has_symlink_component(base: Path, target: Path) -> bool:
-    """Return True if target or any intermediate component below base is a symlink."""
+    """Return True if target or any intermediate component below base is a symlink/junction."""
     try:
         rel_parts = target.relative_to(base).parts
     except ValueError:
-        return target.is_symlink()
+        return _is_symlink_or_junction(target)
     cur = base
     for part in rel_parts:
         cur = cur / part
-        if cur.is_symlink():
+        if _is_symlink_or_junction(cur):
             return True
     return False
 
@@ -528,14 +543,49 @@ def check_lua_51_keywords(path: Path, code: str) -> list[str]:
         errs.append(f"{path.name}: Lua 5.3+ bitwise OR '|' found")
     if re.search(r"~(?!=)", code):
         errs.append(f"{path.name}: Lua 5.3+ bitwise operator '~' found")
-    if re.search(r"\b0[xX][0-9a-fA-F]*(?:\.[0-9a-fA-F]*)?[pP]", code):
+    if re.search(
+        r"\b0[xX](?:[0-9a-fA-F]*\.(?!\.)[0-9a-fA-F]*(?:[pP][+-]?\d+)?|[0-9a-fA-F]+[pP])",
+        code,
+    ):
         errs.append(f"{path.name}: Lua 5.2+ hexadecimal float literal found")
+    if re.search(r"\b0[xX](?![0-9a-fA-F]|\.(?!\.))", code):
+        errs.append(f"{path.name}: malformed bare hexadecimal literal '0x' found")
     if re.search(r";\s*;", code):
         errs.append(f"{path.name}: Lua 5.2+ empty statement ';;' found")
     for pat, desc in LUA_52_53_STDLIB_PATTERNS:
         if pat.search(code):
             errs.append(f"{path.name}: {desc} found")
     return errs
+
+
+def _ends_lua_51_callable_expr(tokens: list[tuple[str, str, int, int]], idx: int) -> bool:
+    """Return True if tokens[idx] ends a Lua 5.1 primaryexp (including bare string/table calls)."""
+    cur = idx
+    while cur >= 0:
+        kind, text = tokens[cur][0], tokens[cur][1]
+        if kind == "word":
+            return text not in LUA_51_KEYWORDS
+        if kind == "punct" and text in (")", "]"):
+            return True
+        if kind == "string":
+            cur -= 1
+            continue
+        if kind == "punct" and text == "}":
+            depth = 1
+            j = cur - 1
+            while j >= 0 and depth > 0:
+                if tokens[j][0] == "punct":
+                    if tokens[j][1] == "}":
+                        depth += 1
+                    elif tokens[j][1] == "{":
+                        depth -= 1
+                j -= 1
+            if depth != 0:
+                return False
+            cur = j
+            continue
+        return False
+    return False
 
 
 def _check_lua_51_tokens(label: str, tokens: list[tuple[str, str, int, int]]) -> list[str]:
@@ -572,10 +622,7 @@ def _check_lua_51_tokens(label: str, tokens: list[tuple[str, str, int, int]]) ->
 
         if not reported_ambig and idx > 0 and kind == "punct" and text == "(":
             pk, pt, _psl, pel = tokens[idx - 1]
-            if start_line > pel and (
-                (pk == "word" and pt not in LUA_51_KEYWORDS)
-                or (pk == "punct" and pt in (")", "]"))
-            ):
+            if start_line > pel and _ends_lua_51_callable_expr(tokens, idx - 1):
                 is_func_header = False
                 if pk == "word":
                     j = idx - 1
@@ -950,8 +997,8 @@ def audit_lua_source(label: str, raw: str, rel_posix: str = "") -> list[str]:
 
 def check_bindings_xml(bindings_path: Path, toc_rel_set: set[str]) -> tuple[list[str], int]:
     errs: list[str] = []
-    if bindings_path.is_symlink():
-        return ["Bindings.xml must not be a symlink"], 0
+    if _is_symlink_or_junction(bindings_path):
+        return ["Bindings.xml must not be a symlink/junction"], 0
     if not bindings_path.exists():
         return [f"Missing {_display_path(bindings_path)}"], 0
     if "Bindings.xml" in toc_rel_set:
@@ -990,15 +1037,15 @@ def check_bindings_xml(bindings_path: Path, toc_rel_set: set[str]) -> tuple[list
 
 def check_media(media_dir: Path) -> tuple[list[str], int, int]:
     errs: list[str] = []
-    if media_dir.is_symlink():
-        return ["Media directory must not be a symlink"], 0, 0
+    if _is_symlink_or_junction(media_dir):
+        return ["Media directory must not be a symlink/junction"], 0, 0
     if not media_dir.exists():
         return [f"Missing media directory {_display_path(media_dir)}"], 0, 0
     media_resolved = media_dir.resolve()
     tga_files: list[Path] = []
     for p in sorted(media_dir.iterdir()):
-        if p.is_symlink():
-            errs.append(f"Media/{p.name}: symlink is not allowed")
+        if _is_symlink_or_junction(p):
+            errs.append(f"Media/{p.name}: symlink/junction is not allowed")
             continue
         if p.is_file() and p.suffix.lower() == ".tga":
             if not p.resolve().is_relative_to(media_resolved):
@@ -1078,8 +1125,8 @@ def main(argv: list[str] | None = None) -> int:
 
     errors: list[str] = []
 
-    if toc_path.is_symlink():
-        print(f"FAIL: TOC must not be a symlink: {toc_path}")
+    if _is_symlink_or_junction(toc_path):
+        print(f"FAIL: TOC must not be a symlink/junction: {toc_path}")
         return 1
     if not toc_path.exists():
         print(f"FAIL: missing TOC {toc_path}")
@@ -1094,8 +1141,8 @@ def main(argv: list[str] | None = None) -> int:
         errors.append("OpenSummon.toc missing ## Version:")
 
     init_ver = ""
-    if init_lua.is_symlink():
-        errors.append("Core/Init.lua must not be a symlink")
+    if _has_symlink_component(addon_dir, init_lua):
+        errors.append("Core/Init.lua must not be or traverse a symlink/junction")
     elif init_lua.exists():
         init_raw_bytes = init_lua.read_bytes()
         if init_raw_bytes.startswith(UTF8_BOM):
@@ -1154,7 +1201,7 @@ def main(argv: list[str] | None = None) -> int:
 
         candidate = addon_dir / rel
         if _has_symlink_component(addon_dir, candidate):
-            errors.append(f"OpenSummon.toc entry is or traverses a symlink: {rel}")
+            errors.append(f"OpenSummon.toc entry is or traverses a symlink/junction: {rel}")
             reported_toc_bad.add(rel)
             continue
 
@@ -1169,26 +1216,39 @@ def main(argv: list[str] | None = None) -> int:
             reported_toc_bad.add(rel)
 
     lua_files: list[Path] = []
-    for p in sorted(addon_dir.rglob("*")):
-        rel_p = p.relative_to(addon_dir).as_posix()
-        if p.is_symlink():
-            errors.append(f"Symlink not allowed inside addon directory: {rel_p}")
-            continue
-        if p.is_dir():
-            continue
-        if p.suffix.lower() == ".lua":
-            if not p.resolve().is_relative_to(addon_dir):
-                errors.append(f"Lua file resolves outside addon directory: {rel_p}")
+    for dirpath, dirnames, filenames in os.walk(addon_dir, followlinks=False):
+        cur_dir = Path(dirpath)
+        dirnames.sort()
+        filenames.sort()
+        kept_dirs: list[str] = []
+        for dname in dirnames:
+            dpath = cur_dir / dname
+            if _is_symlink_or_junction(dpath):
+                rel_d = dpath.relative_to(addon_dir).as_posix()
+                errors.append(f"Symlink/junction not allowed inside addon directory: {rel_d}")
                 continue
-            if p.suffix != ".lua":
-                errors.append(f"Lua file must use lowercase .lua extension: {rel_p}")
-            lua_files.append(p)
-        elif rel_p in ("OpenSummon.toc", "Bindings.xml"):
-            continue
-        elif rel_p.startswith("Media/") and "/" not in rel_p[len("Media/"):] and p.suffix.lower() == ".tga":
-            continue
-        else:
-            errors.append(f"Unexpected file inside addon directory: {rel_p}")
+            kept_dirs.append(dname)
+        dirnames[:] = kept_dirs
+        for fname in filenames:
+            p = cur_dir / fname
+            rel_p = p.relative_to(addon_dir).as_posix()
+            if _is_symlink_or_junction(p):
+                errors.append(f"Symlink/junction not allowed inside addon directory: {rel_p}")
+                continue
+            if p.suffix.lower() == ".lua":
+                if not p.resolve().is_relative_to(addon_dir):
+                    errors.append(f"Lua file resolves outside addon directory: {rel_p}")
+                    continue
+                if p.suffix != ".lua":
+                    errors.append(f"Lua file must use lowercase .lua extension: {rel_p}")
+                lua_files.append(p)
+            elif rel_p in ("OpenSummon.toc", "Bindings.xml"):
+                continue
+            elif rel_p.startswith("Media/") and "/" not in rel_p[len("Media/"):] and p.suffix.lower() == ".tga":
+                continue
+            else:
+                errors.append(f"Unexpected file inside addon directory: {rel_p}")
+    lua_files.sort()
 
     disk_lua_rel = {lf.relative_to(addon_dir).as_posix() for lf in lua_files}
     for orphan in sorted(disk_lua_rel - toc_rel_set):
@@ -1210,8 +1270,11 @@ def main(argv: list[str] | None = None) -> int:
             stripped_code_bytes += utf8_len(strip_lua_source_for_size(raw))
         errors.extend(audit_lua_source(rel_posix, raw, rel_posix))
 
-    places_in_lua_files = any(lf.resolve() == places_lua.resolve() for lf in lua_files) if places_lua.exists() else False
-    errors.extend(check_places_collisions(places_lua, check_bom=not places_in_lua_files))
+    if _has_symlink_component(addon_dir, places_lua):
+        errors.append("Core/Places.lua must not be or traverse a symlink/junction")
+    else:
+        places_in_lua_files = any(lf.resolve() == places_lua.resolve() for lf in lua_files) if places_lua.exists() else False
+        errors.extend(check_places_collisions(places_lua, check_bom=not places_in_lua_files))
     media_errs, media_count, media_bytes = check_media(media_dir)
     errors.extend(media_errs)
 

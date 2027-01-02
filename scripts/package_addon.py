@@ -481,7 +481,7 @@ def tokenize_lua51(src: str) -> list[Token]:
                 while i < n and src[i] in "0123456789abcdefABCDEF":
                     i += 1
                     hex_digits += 1
-                # Reject Lua 5.2+ hex floats (0x1.8, 0x.8, 0x1.) while allowing Lua 5.1 '0x10.."b"'
+                # Reject Lua 5.2+ hex floats (0x1.8, 0x.8, 0x1., 0x1p2/0x1P-2) and empty 0x, while allowing Lua 5.1 '0x10.."b"'
                 if i < n and src[i] == "." and not (i + 1 < n and src[i + 1] == "."):
                     raise LuaSyntaxError(
                         f"Lua 5.2+ hexadecimal float literal forbidden in Lua 5.1 at line {line}:{col}"
@@ -3414,7 +3414,22 @@ def _build_pass4_candidate_with_count(
         return None, 0
     ranked.sort(key=lambda item: (-item[0], item[1]))
 
-    loc_budget = max(0, ROLLBACK_MAX_LOC - 5 - max(headroom_stats["maxLoc"], headroom_stats["maxLocVars"]))
+    # Cap Pass 4 locals to preserve the incoming _pass3_mode tier ("full" <= 170/170;
+    # "table" maxLoc <= 170 and maxLocVars < TABLE_POOL_MAX_LOCVARS) so Pass 4 never
+    # downgrades Pass 3 from "full" to "table" or disables Pass 3 altogether.
+    start_mode = _pass3_mode(headroom_stats)
+    if start_mode == "full":
+        loc_budget = max(0, HEADROOM_MAX_LOC - max(headroom_stats["maxLoc"], headroom_stats["maxLocVars"]))
+    elif start_mode == "table":
+        loc_budget = max(
+            0,
+            min(
+                HEADROOM_MAX_LOC - headroom_stats["maxLoc"],
+                TABLE_POOL_MAX_LOCVARS - 1 - headroom_stats["maxLocVars"],
+            ),
+        )
+    else:
+        loc_budget = 0
     cap = min(loc_budget, len(ranked))
     if max_candidates is not None:
         cap = min(cap, max_candidates)
@@ -3562,28 +3577,30 @@ def compute_os_hoist_names(
     * Core/Init.lua exports (OS_HOIST_WHITELIST) qualify ONLY in files loaded strictly AFTER
       Core/Init.lua, when unconditionally defined at Init load time (top level, do-blocks, or
       unconditional top-level IIFEs).
-    * Cross-file module tables (OS_MODULE_HOIST_WHITELIST) qualify ONLY in files loaded strictly
-      AFTER their single defining file, when unconditionally defined at load time.
+    * Cross-file module tables (OS_MODULE_HOIST_WHITELIST) qualify ONLY when an explicit
+      ``load_order`` is supplied, in files loaded strictly AFTER their single defining file,
+      when unconditionally defined at load time (never inferred from dict iteration order).
     * Any mutation via OS, non-OS vararg alias, local alias, parenthesized (OS)[k], multi-LHS
       (`ns.Now, x = ...`), any other table field write (`x.Name = ...` / `function x.Name`),
-      or `(rawset)(non-_G, ...)` blocks that name; any dynamic `OS[k]` / `(OS)[k]` / dynamic
-      `rawset(non-_G, k, v)` in ANY file (including Core/Init.lua) disables hoisting batch-wide.
+      or `(rawset)(non-_G, ...)` in ANY file in ``sources`` blocks that name; any dynamic
+      `OS[k]` / `(OS)[k]` / dynamic `rawset(non-_G, k, v)` in ANY file (including Core/Init.lua)
+      disables hoisting batch-wide.
     """
-    order = [r for r in (load_order if load_order is not None else list(sources.keys())) if r in sources]
+    raw_order = load_order if load_order is not None else list(sources.keys())
+    order = list(dict.fromkeys(r for r in raw_order if r in sources))
     init_idx = next((i for i, r in enumerate(order) if r.replace("\\", "/").endswith("Core/Init.lua")), None)
     if init_idx is None:
         return {}
     init_rel = order[init_idx]
 
     analyses: dict[str, AnalysisResult] = {}
-    for rel in order:
-        toks = tokenize_lua51(sources[rel])
+    for rel, src in sources.items():
+        toks = tokenize_lua51(src)
         analyses[rel] = analyze_lua51(toks, is_places_file=_is_places_path(rel))
 
     # Any dynamic OS[k] / (OS)[k] / ns[k] / rawset(non-_G, dynamic) in ANY file (incl. Init.lua) aborts
     blocked: set[str] = set()
-    for rel in order:
-        an = analyses[rel]
+    for an in analyses.values():
         if an.os_dynamic_write:
             return {}
         blocked |= an.os_alias_written_names
@@ -3600,13 +3617,13 @@ def compute_os_hoist_names(
             for chain, u in zip(chains, unconds)
         )
 
-    # 1. Core/Init.lua read-only exports (must not be written in any other file)
+    # 1. Core/Init.lua read-only exports (must not be written in any other file in sources)
     init_an = analyses[init_rel]
     init_exports: set[str] = set()
     other_direct_writes: set[str] = set()
-    for rel in order:
+    for rel, an in analyses.items():
         if rel != init_rel:
-            other_direct_writes |= set(analyses[rel].os_written_names)
+            other_direct_writes |= set(an.os_written_names)
     for name in OS_HOIST_WHITELIST:
         if (
             name not in blocked
@@ -3615,21 +3632,23 @@ def compute_os_hoist_names(
         ):
             init_exports.add(name)
 
-    # 2. Cross-file module exports (must be defined unconditionally in exactly ONE file)
+    # 2. Cross-file module exports (requires explicit TOC load_order; must be defined
+    # unconditionally in exactly ONE file across the entire batch)
     module_def_idx: dict[str, int] = {}
-    for name in OS_MODULE_HOIST_WHITELIST:
-        if name in blocked:
-            continue
-        writers = [i for i, r in enumerate(order) if name in analyses[r].os_written_names]
-        if len(writers) == 1:
-            di = writers[0]
-            if is_unconditional_load_def(analyses[order[di]], name):
-                module_def_idx[name] = di
+    if load_order is not None:
+        order_idx = {r: i for i, r in enumerate(order)}
+        for name in OS_MODULE_HOIST_WHITELIST:
+            if name in blocked:
+                continue
+            writers = [r for r, an in analyses.items() if name in an.os_written_names]
+            if len(writers) == 1 and writers[0] in order_idx:
+                di = order_idx[writers[0]]
+                if is_unconditional_load_def(analyses[order[di]], name):
+                    module_def_idx[name] = di
 
-    result: dict[str, frozenset[str]] = {}
+    result: dict[str, frozenset[str]] = {rel: frozenset() for rel in sources}
     for idx, rel in enumerate(order):
         if rel == init_rel or _is_places_path(rel):
-            result[rel] = frozenset()
             continue
         allowed: set[str] = set()
         if idx > init_idx:

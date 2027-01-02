@@ -83,8 +83,8 @@ Reduce local/upvalue counts strictly in this order:
 - **Module header:** Begin every TOC module with `local _, OS = ...`.
 - **Naming:**
   - `PascalCase` — exported modules, public `OS.*` functions, and submodule methods (`OS.FairSort.SortLocations`).
-  - `camelCase` — local variables, parameters, and private local functions (`activeRide`, `parseCopper`).
-  - `UPPER_SNAKE_CASE` — module constants and immutable lookup tables (`MAX_SIGHTINGS`, `QUEUE_TIMEOUT`).
+  - `camelCase` — local variables, parameters, and private local functions (`activeRide`, `parseStrictCopper`, `parsePriceInput`).
+  - `UPPER_SNAKE_CASE` — module constants and immutable lookup tables (`GENERAL_MIN_COOLDOWN`, `EXCLUDE_WORDS`, `STAGE_RANK`).
   - `_prefix` — internal fields/hooks (preserve every live hook in Section 8 verbatim).
 - **Section banners & comments:** Use `-- ==== Section Name ====` for major module divisions. Comments explain *why* (WoW Forever quirks, protocol guarantees, combat-lockdown constraints, fairness invariants), not what the next line mechanically executes.
 - **Version parity:** `## Version:` in `OpenSummon/OpenSummon.toc` must match `OS.VERSION` in `OpenSummon/Core/Init.lua`.
@@ -147,10 +147,10 @@ Test suites (`tests/run_lua_tests.mjs`, diagnostic probes) and cross-module call
 |---|---|---|
 | `Core/Init.lua` | `OS.VERSION`, `_G.OpenSummon`, `OpenSummonDB._osDefaultsApplied`, `OS._focusSoundPending`, `OS._focusAudioBusy`, `OS._suppressNotFoundUntil`, `OS.db.stats._focusAudioBackup`, `__OS_TEST_ERRORS` | `run_lua_tests.mjs`, `UI/MainWindow.lua` |
 | `Core/Places.lua` | Catalog entry fields `key`, `name`, `kind`, `zone`, `aliases`, `_n`, `_z`, `_zoneStrip` | `Engine/Rider.lua`, `Engine/AdapterHost.lua` |
-| `Engine/AdapterHost.lua` | Local upvalues **`hv`** (haystack version) and **`hc`** (haystack cache) inside `OS.SmarterFilter` (inspected via `debug.getupvalue`) | `sf_t1_smarter_filter.mjs`, `package_addon.py` |
+| `Engine/AdapterHost.lua` | Local upvalues **`hv`** (haystack version) and **`hc`** (haystack cache) inside `OS.SmarterFilter` (inspected via `debug.getupvalue`) | `tests/parity_v052b.mjs`, `sf_t1_smarter_filter.mjs` (untracked), `package_addon.py` |
 | `Engine/Driver.lua` | `Driver._bgKick`, `_atAsked` (`.id`, `.came`), `_IsBgFree`, `_PumpBgFree`, `_FinishBgFree`, `_FlushBgKick`, `_openSince`, `_pendTrade`, `ScanRoster`, `lastCompleted`, `lastCompletedSum`, `lastCompletedMss`; entry flags `_statRec`, `_recCopper`, `_atOpened`, `_atAt`, `_atTries`, `_qrRestricted`, `_suOkSent`, `_testMode`, `thanked` | `Core/TestMode.lua`, `run_lua_tests.mjs`, driver probes |
 | `Engine/Rider.lua` | `Rider._atTimer`, `_as`, `_es`, `Rider.active._atOpened`/`_atAt`/`_atTries`, `paidQrPrice`, `_arrivedLocal`, `_needLanded` | `run_lua_tests.mjs`, autotrade probes |
-| `Adapters/WuberBridge.lua` / `Adapters/WyftBridge.lua` | **`wb._wd`**, **`wy._wd`** (`F._wd`), `F._sw`; **`OS._wuberScan`** top-level keys `{a, b, c, f, l, r, s, t, x}` and per-channel bucket keys `{n, md, mn, od, on, pr, pn, sm, p, j, d, c, r}` | `run_lua_tests.mjs`, Wuber/Wyft probes |
+| `Adapters/WuberBridge.lua` / `Adapters/WyftBridge.lua` | **`wb._wd`**, **`wy._wd`** (`adapter._wd`), `adapter._sw`; **`OS._wuberScan`** top-level keys `{a, b, c, f, l, r, s, t, x}` and per-channel bucket keys `{n, md, mn, od, on, pr, pn, sm, p, j, d, c, r}` | `run_lua_tests.mjs`, Wuber/Wyft probes |
 | `UI/Theme.lua` | **`btn._osWowBtn.{L, M, R, H}`** *(owned by `UI/Theme.lua`, not `WuberBridge.lua`)*; `._osAccent`, `._osDimmed`, `._osAttention`, `._osAnimDriver`, `._osBgFill`, `._osClassicCard`, `._osHeader`, `._osChrome._accent`, `._osGlowReady`, `._osHoverRim` (`nil` on glow buttons), `._osPressReady`, `._osPressed`, `._osVariant`, `._osWowTab`, `._osSolidTexInit`, `._osBackdropSpec`, `._osLogoTex` | `run_lua_tests.mjs`, `UI/MainWindow.lua`, split-HUD probes |
 | `UI/StepBar.lua` | `stepBar.currentStep` | `run_lua_tests.mjs`, split-HUD probes |
 | `UI/MinimapButton.lua` | `._osLogoTex`, `._osMmHl`, `._osMmRing`, frame `OpenSummonMinimapButton` | `run_lua_tests.mjs` |

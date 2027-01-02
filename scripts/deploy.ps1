@@ -18,13 +18,75 @@ function Normalize-PathText([string]$PathValue) {
     return $p.TrimEnd('\')
 }
 
+function Expand-Win32LongPath([string]$ExistingPath) {
+    if (-not ("OpenSummonDeployNativePath" -as [type])) {
+        Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class OpenSummonDeployNativePath {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathName(string lpszShortPath, StringBuilder lpszLongPath, uint cchBuffer);
+
+    public static string GetLongPath(string path) {
+        if (string.IsNullOrEmpty(path)) {
+            return path;
+        }
+        uint required = GetLongPathName(path, null, 0);
+        if (required == 0) {
+            return path;
+        }
+        StringBuilder sb = new StringBuilder((int)required);
+        uint written = GetLongPathName(path, sb, required);
+        if (written == 0 || written >= required) {
+            return path;
+        }
+        return sb.ToString();
+    }
+}
+"@ -ErrorAction Stop
+    }
+    return [OpenSummonDeployNativePath]::GetLongPath($ExistingPath)
+}
+
 function Resolve-CanonicalPath([string]$PathValue) {
     $clean = Normalize-PathText $PathValue
     if ([string]::IsNullOrWhiteSpace($clean)) {
         return ""
     }
     $unresolved = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($clean)
-    return Normalize-PathText $unresolved
+    $full = Normalize-PathText ([System.IO.Path]::GetFullPath($unresolved))
+
+    # Walk up to the deepest existing ancestor so 8.3 short segments (e.g. FERNAN~1, PROGRA~2)
+    # are expanded even when the target leaf or intermediate folders do not exist yet.
+    $tail = New-Object System.Collections.Generic.Stack[string]
+    $cursor = $full
+    while (-not [string]::IsNullOrWhiteSpace($cursor) -and -not (Test-Path -LiteralPath $cursor)) {
+        $parent = [System.IO.Path]::GetDirectoryName($cursor)
+        if ([string]::IsNullOrWhiteSpace($parent) -or [string]::Equals($parent, $cursor, [System.StringComparison]::OrdinalIgnoreCase)) {
+            break
+        }
+        $tail.Push([System.IO.Path]::GetFileName($cursor))
+        $cursor = Normalize-PathText $parent
+    }
+
+    $expanded = $cursor
+    if (-not [string]::IsNullOrWhiteSpace($cursor) -and (Test-Path -LiteralPath $cursor)) {
+        $expanded = [System.IO.Path]::GetFullPath($cursor)
+        if ($expanded.IndexOf('~') -ge 0) {
+            try {
+                $expanded = Expand-Win32LongPath $expanded
+            } catch {
+                # Fall back to .NET GetFullPath if P/Invoke compilation is restricted.
+            }
+        }
+    }
+
+    while ($tail.Count -gt 0) {
+        $expanded = [System.IO.Path]::Combine($expanded, $tail.Pop())
+    }
+    return Normalize-PathText $expanded
 }
 
 function Test-IsSameOrChildPath([string]$Candidate, [string]$Base) {
@@ -65,7 +127,7 @@ if ($Packaged -and $HasExplicitSourceDir) {
     throw "Cannot combine -Packaged and -SourceDir. Pass either -Packaged (uses dist\OpenSummon) or -SourceDir <path>."
 }
 
-$RepoRoot = Normalize-PathText (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).ProviderPath
+$RepoRoot = Resolve-CanonicalPath (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).ProviderPath
 $DefaultPackagedDir = Normalize-PathText (Join-Path $RepoRoot "dist\OpenSummon")
 if ($HasExplicitSourceDir) {
     $SourceDir = Normalize-PathText $SourceDir
@@ -81,7 +143,7 @@ if (-not (Test-Path -LiteralPath $SourceDir -PathType Container)) {
     }
     throw "Source folder missing: $SourceDir"
 }
-$SourceDir = Normalize-PathText (Resolve-Path -LiteralPath $SourceDir).ProviderPath
+$SourceDir = Resolve-CanonicalPath (Resolve-Path -LiteralPath $SourceDir).ProviderPath
 
 $TocPath = Join-Path $SourceDir "OpenSummon.toc"
 $BindingsSrc = Join-Path $SourceDir "Bindings.xml"
@@ -114,8 +176,8 @@ if ($TargetLeaf -ne "OpenSummon") {
     throw "TargetDir must end with \OpenSummon to avoid deleting unrelated files: $CanonicalTarget"
 }
 
-$ResolvedParent = Normalize-PathText (Resolve-Path -LiteralPath $AddOnsParent).ProviderPath
-$TargetDir = Normalize-PathText (Join-Path $ResolvedParent $TargetLeaf)
+$ResolvedParent = Resolve-CanonicalPath (Resolve-Path -LiteralPath $AddOnsParent).ProviderPath
+$TargetDir = Resolve-CanonicalPath (Join-Path $ResolvedParent $TargetLeaf)
 
 if ((Test-IsSameOrChildPath $TargetDir $RepoRoot) -or (Test-IsSameOrChildPath $RepoRoot $TargetDir)) {
     throw "TargetDir cannot equal, be an ancestor of, or be a descendant of the OpenSummon repository root ($RepoRoot): $TargetDir"
@@ -190,7 +252,7 @@ foreach ($rel in $TocLuaFiles) {
     if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) {
         throw "Missing TOC-listed source file: $srcFile"
     }
-    $resolvedSrcFile = Normalize-PathText (Resolve-Path -LiteralPath $srcFile).ProviderPath
+    $resolvedSrcFile = Resolve-CanonicalPath (Resolve-Path -LiteralPath $srcFile).ProviderPath
     if (-not (Test-IsSameOrChildPath $resolvedSrcFile $SourceDir)) {
         throw "TOC entry resolves outside SourceDir: $rel"
     }
