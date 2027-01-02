@@ -711,12 +711,19 @@ class TestMinifierAdversarialFixtures(unittest.TestCase):
         min_qraw = self.assert_runtime_parity(src_qraw, expected=["ok", 27])
         self.assertIn('_G.rawget(_G,"ChatFrame"', min_qraw)
 
-        # P2-2 / E06 / E41: token-aware rawget/rawset(_G, ...) check ignores string literals and long brackets
+        # P2-2 / E06 / E41 + P2 #6: token-aware rawget/rawset(_G, ...) check ignores string literals
+        # and ')' inside single-line long brackets, while rejecting inter-token and intra-token newlines
         self.assert_runtime_parity('local s = [=[rawget(_G, "a\nb")]=]; return s', expected=['rawget(_G, "a\nb")'])
-        self.assert_runtime_parity('rawset(_G, "a\\nb", 55)\nreturn rawget(_G, [[a\nb]])', expected=[55])
-        self.assert_runtime_parity('rawset(_G, ")\\nx", 88)\nreturn rawget(_G, [[)\nx]])', expected=[88])
+        self.assert_runtime_parity('rawset(_G, "a\\nb", 55)\nreturn rawget(_G, "a\\nb")', expected=[55])
+        self.assert_runtime_parity('rawset(_G, ")x", 88)\nreturn rawget(_G, [[)x]])', expected=[88])
         with self.assertRaises(pkg.MinifierError):
             pkg._verify_raw_global_calls_single_line('return rawget(\n_G,\n"k")')
+        with self.assertRaises(pkg.MinifierError):
+            pkg._verify_raw_global_calls_single_line('return rawget(_G, [[)x]]\n)')
+        with self.assertRaises(pkg.MinifierError):
+            pkg.minify_lua_source('rawset(_G, "a\\nb", 55)\nreturn rawget(_G, [[a\nb]])', use_fengari=True)
+        with self.assertRaises(pkg.MinifierError):
+            pkg.minify_lua_source('rawset(_G, ")\\nx", 88)\nreturn rawget(_G, [[)\nx]])', use_fengari=True)
 
         # E03: (P)("hello") and ((P))("hello") keep parens
         src_paren_p = 'local function P(x) return x end\nreturn (P)("hello"), ((P))("world")'
@@ -1444,6 +1451,143 @@ return a, b, c, light(1), light(4), light(7), OS.VERSION, rg
         self.assertNotIn("Driver", partial["Adapters/Native.lua"])
         self.assertIn("Str", partial["Adapters/Native.lua"])
         self.assertIn("TestMode", partial["Adapters/Native.lua"])
+
+    def test_33_short_circuit_table_arg_multiline_rawglobal_os_version_vararg(self) -> None:
+        # 1. P1 #1: Short-circuit `and`/`or` right-hand operands after `{...}` in _parse_funcargs
+        #    and in OS.VERSION RHS tail must increment _conditional_depth so dead IIFE OS.* defs
+        #    are NEVER marked unconditionally defined or hoisted into downstream files.
+        init_src = (
+            "local _, OS = ...\n"
+            "local function sink(x) return x end\n"
+            'sink({} or (function() function OS.FormatMoney(v) return "dead_fm:" .. tostring(v) end end)())\n'
+            'sink({} and (function() function OS.Now() return -1 end end)())\n'
+            'sink({} == nil and (function() function OS.Key(s) return "dead_key:" .. s end end)())\n'
+            'OS.VERSION = "0.5.2" or (function() function OS.Trim(s) return "dead_trim:" .. s end end)()\n'
+            'OS.VERSION = "0.5.2" and (function() function OS.Plain(s) return "dead_plain:" .. s end end)()\n'
+            "function OS.Str(v) return tostring(v) end\n"
+        )
+        use_src = (
+            "local _, OS = ...\n"
+            "local function run()\n"
+            '  return OS.FormatMoney(1) .. "|" .. OS.FormatMoney(2) .. "|" '
+            '.. OS.Trim("a") .. "|" .. OS.Trim("b") .. "|" '
+            ".. OS.Str(3) .. \"|\" .. OS.Str(4)\n"
+            "end\n"
+            "OS.RunCheck = run\n"
+        )
+        late_src = (
+            "local _, OS = ...\n"
+            'local raw = rawset\n'
+            'raw(OS, "FormatMoney", function(v) return "live_fm:" .. tostring(v) end)\n'
+            'raw(OS, "Trim", function(s) return "live_trim:" .. s end)\n'
+            "return OS.RunCheck()\n"
+        )
+        # Check static hoist map on the 2-file pair (Core/Init.lua -> Engine/Use.lua) BEFORE late_src
+        hoist_2 = pkg.compute_os_hoist_names(
+            {"Core/Init.lua": init_src, "Engine/Use.lua": use_src},
+            load_order=["Core/Init.lua", "Engine/Use.lua"],
+        )
+        for cond_name in ("FormatMoney", "Now", "Key", "Trim", "Plain"):
+            self.assertNotIn(
+                cond_name,
+                hoist_2["Engine/Use.lua"],
+                f"Short-circuited/conditional OS.{cond_name} was falsely hoisted!",
+            )
+        self.assertIn("Str", hoist_2["Engine/Use.lua"])
+
+        # Runtime Fengari parity: even if FormatMoney/Trim are installed dynamically after Use.lua
+        # loads (without tripping static write blockers in Use.lua), minified output must not hoist nil!
+        batch_sources = {"Core/Init.lua": init_src, "Engine/Use.lua": use_src}
+        minified_batch = pkg.minify_lua_batch(
+            batch_sources,
+            use_fengari=True,
+            load_order=["Core/Init.lua", "Engine/Use.lua"],
+        )
+        expected_run = ["live_fm:1|live_fm:2|live_trim:a|live_trim:b|3|4"]
+        orig_res = run_chunks_with_shared_os([init_src, use_src, late_src])
+        min_res = run_chunks_with_shared_os([
+            minified_batch["Core/Init.lua"],
+            minified_batch["Engine/Use.lua"],
+            late_src,
+        ])
+        self.assertEqual(orig_res, expected_run)
+        self.assertEqual(min_res, orig_res)
+
+        # Bare-call paren strip must still keep parens on `sink({} or other)`
+        binop_tbl_src = (
+            "local function sink(x) return type(x) end\n"
+            "return sink({} or 123)\n"
+        )
+        min_binop_tbl = self.assert_runtime_parity(binop_tbl_src, expected=["table"])
+        self.assertIn("({}or 123)", min_binop_tbl)
+
+        # 2. P2 #6: _verify_raw_global_calls_single_line rejects intra-token newlines inside
+        #    multiline [[...]] / [=[...]=] long strings and escaped-newline short strings.
+        multiline_cases = [
+            'rawset(_G, [[BINDING_NAME_CLICK\nA]], "val")\n',
+            'local x = rawget(_G, [=[ChatFrame\n1]=])\nreturn x\n',
+            'rawset(_G, "BINDING_NAME_CLICK\\\nA", "val")\n',
+        ]
+        for bad_src in multiline_cases:
+            with self.assertRaises(pkg.MinifierError, msg=f"Direct check missed newline in: {bad_src!r}"):
+                pkg._verify_raw_global_calls_single_line(bad_src)
+            with self.assertRaises(pkg.MinifierError, msg=f"Minifier missed newline in: {bad_src!r}"):
+                pkg.minify_lua_source(bad_src, use_fengari=True)
+
+        # Valid single-line rawset with escaped `\n` (2 ASCII chars, no real newline) still passes
+        valid_esc_src = (
+            'rawset(_G, "BINDING_NAME_CLICK OpenSummonCastButton:LeftButton", "line1\\nline2")\n'
+            'return _G["BINDING_NAME_CLICK OpenSummonCastButton:LeftButton"]\n'
+        )
+        pkg._verify_raw_global_calls_single_line(valid_esc_src)
+        self.assert_runtime_parity(valid_esc_src, expected=["line1\nline2"])
+
+        # 3. P2 #7a: Parenthesized OS.VERSION = ("0.5.2") (and nested/compound forms) are protected
+        #    in protected_string_tokens and never pooled or concat-folded.
+        ver_paren_src = (
+            "local OS = {}\n"
+            'OS.VERSION = ("0.5.2")\n'
+            'local a = "0.5.2"\n'
+            'local b = "0.5.2"\n'
+            'local c = "0.5.2"\n'
+            'local d = "0.5.2"\n'
+            'local e = "0.5.2"\n'
+            'local f = "0.5.2"\n'
+            "return OS.VERSION, a, b, c, d, e, f\n"
+        )
+        toks_vp = pkg.tokenize_lua51(ver_paren_src)
+        an_vp = pkg.analyze_lua51(toks_vp)
+        ver_str_idxs = [i for i, t in enumerate(toks_vp) if t.kind == "STRING" and t.text == '"0.5.2"']
+        self.assertIn(ver_str_idxs[0], an_vp.protected_string_tokens)
+        self.assertNotIn(ver_str_idxs[1], an_vp.protected_string_tokens)
+        min_vp = self.assert_runtime_parity(ver_paren_src, expected=["0.5.2"] * 7)
+        self.assertIn('OS.VERSION=("0.5.2")', min_vp)
+        # Other repeated occurrences were still pooled into a single literal alongside OS.VERSION
+        self.assertEqual(min_vp.count('"0.5.2"'), 2, min_vp)
+
+        # Nested parens & parenthesized concat on OS.VERSION stay protected from Pass 2b & Pass 3
+        ver_nested_src = (
+            "local OS = {}\n"
+            'OS.VERSION = (("0." .. "5.2"))\n'
+            'local x = "0." .. "5.2"\n'
+            "return OS.VERSION, x\n"
+        )
+        min_vn = self.assert_runtime_parity(ver_nested_src, expected=["0.5.2", "0.5.2"])
+        self.assertIn('OS.VERSION=(("0.".."5.2"))', min_vn)
+
+        # 4. P2 #7b: needs_space separates '...' before '..' (and leading-dot numbers) so
+        #    `... .. "x"` never collapses into `....."x"`.
+        self.assertTrue(pkg.needs_space("OP", "...", "OP", ".."))
+        self.assertTrue(pkg.needs_space("OP", "...", "NUMBER", ".5"))
+        vararg_src = (
+            "local function join(...)\n"
+            '  return ... .. "x"\n'
+            "end\n"
+            'return join("a", "b")\n'
+        )
+        min_vararg = self.assert_runtime_parity(vararg_src, expected=["ax"])
+        self.assertNotIn(".....", min_vararg)
+        self.assertIn('... .."x"', min_vararg)
 
 
 class TestPackagerAndDeterministicZip(unittest.TestCase):

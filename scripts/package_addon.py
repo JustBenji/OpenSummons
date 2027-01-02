@@ -739,6 +739,7 @@ class Lua51Analyzer:
         self._func_stack: list[int] = []
         self._in_catalog_depth = 0
         self._in_raw_global_depth = 0
+        self._in_os_version_depth = 0
         self._conditional_depth = 0
         self._os_binding_ids: set[int] = set()
         self._addon_os_bid: int | None = None
@@ -1057,7 +1058,7 @@ class Lua51Analyzer:
         self.token_roles[tok_idx] = ("FIELD", self.tokens[tok_idx].text)
 
     def _record_string(self, tok_idx: int, is_bare_arg: bool) -> None:
-        if self._in_catalog_depth > 0 or self._in_raw_global_depth > 0:
+        if self._in_catalog_depth > 0 or self._in_raw_global_depth > 0 or self._in_os_version_depth > 0:
             self.protected_string_tokens.add(tok_idx)
             return
         self.string_refs.append(
@@ -1562,7 +1563,7 @@ class Lua51Analyzer:
                     if last_key is not None:
                         self.other_table_written_fields.add(str(last_key))
 
-            # Protect OS.VERSION = "..." RHS string from Pass 3 string pooling
+            # Protect OS.VERSION = "..." (including parenthesized/compound RHS) from Pass 2b/3
             is_os_version_rhs_indices = {
                 idx for idx, (_, _, lhs_info) in enumerate(lhs_list) if lhs_info["dotted_name"] == "OS.VERSION"
             }
@@ -1570,17 +1571,14 @@ class Lua51Analyzer:
             rhs_idx = 0
             while True:
                 r_start = self.pos
-                if rhs_idx in is_os_version_rhs_indices and self._at_kind("STRING"):
-                    self.protected_string_tokens.add(self.pos)
-                    self.pos += 1
-                    # Handle any trailing operators if someone wrote OS.VERSION = "0.5.2" .. ""
-                    while self.pos < self.n and self.tokens[self.pos].text in BINOP_PREC:
-                        self.pos += 1
-                        if self._at_kind("STRING"):
-                            self.protected_string_tokens.add(self.pos)
-                        self._parse_exp()
-                else:
+                in_os_ver = rhs_idx in is_os_version_rhs_indices
+                if in_os_ver:
+                    self._in_os_version_depth += 1
+                try:
                     self._parse_exp()
+                finally:
+                    if in_os_ver:
+                        self._in_os_version_depth -= 1
                 rhs_spans.append((r_start, self.pos))
                 if not self._at_text(","):
                     break
@@ -1613,6 +1611,28 @@ class Lua51Analyzer:
             count += 1
         return count
 
+    def _parse_binop_tail(self, min_prec: int = 1) -> bool:
+        """Parse trailing binary operators with precedence >= min_prec; return True if any consumed."""
+        consumed = False
+        while self.pos < self.n:
+            op_tok = self.tokens[self.pos]
+            if op_tok.text not in BINOP_PREC:
+                break
+            left_p, right_p = BINOP_PREC[op_tok.text]
+            if left_p < min_prec:
+                break
+            consumed = True
+            self.pos += 1
+            is_short_circuit = op_tok.text in ("and", "or")
+            if is_short_circuit:
+                self._conditional_depth += 1
+            try:
+                self._parse_exp(right_p)
+            finally:
+                if is_short_circuit:
+                    self._conditional_depth -= 1
+        return consumed
+
     def _parse_exp(self, min_prec: int = 1) -> bool:
         """Parse an expression; return True iff it is a bare multi-value call or '...'."""
         tok = self._cur()
@@ -1626,23 +1646,8 @@ class Lua51Analyzer:
         else:
             multret = bool(self._parse_simple_exp())
 
-        while self.pos < self.n:
-            op_tok = self.tokens[self.pos]
-            if op_tok.text not in BINOP_PREC:
-                break
-            left_p, right_p = BINOP_PREC[op_tok.text]
-            if left_p < min_prec:
-                break
+        if self._parse_binop_tail(min_prec):
             multret = False
-            self.pos += 1
-            is_short_circuit = op_tok.text in ("and", "or")
-            if is_short_circuit:
-                self._conditional_depth += 1
-            try:
-                self._parse_exp(right_p)
-            finally:
-                if is_short_circuit:
-                    self._conditional_depth -= 1
         return multret
 
     def _parse_simple_exp(self) -> bool:
@@ -1940,11 +1945,8 @@ class Lua51Analyzer:
                         a1_start = self.pos
                         single_table_close = self._parse_table_constructor()
                         # Check if the table is followed by an operator (e.g. {} or x)
-                        if self.pos < self.n and self.tokens[self.pos].text in BINOP_PREC:
+                        if self._parse_binop_tail():
                             single_table_close = None
-                            while self.pos < self.n and self.tokens[self.pos].text in BINOP_PREC:
-                                self.pos += 1
-                                self._parse_exp()
                         arg_spans.append((a1_start, self.pos))
                         while self._at_text(","):
                             single_table_close = None
@@ -2101,8 +2103,8 @@ def needs_space(prev_kind: str, prev_text: str, curr_kind: str, curr_text: str) 
     # Number followed by '.', '..', '...' (1..x would lex as 1. followed by .x!)
     if prev_kind == "NUMBER" and curr_text.startswith("."):
         return True
-    # '.' or '..' followed by '.' or leading-dot number (.5)
-    if prev_text in (".", "..") and curr_text.startswith("."):
+    # '.', '..', or '...' followed by '.', '..', '...', or leading-dot number (.5)
+    if prev_text in (".", "..", "...") and curr_text.startswith("."):
         return True
     # '[' followed by '[' or '=' (e.g. t[ [[x]] ] would lex as long string [[[x]]]!)
     if prev_text == "[" and (curr_text.startswith("[") or curr_text.startswith("=")):
@@ -3661,7 +3663,7 @@ def compute_os_hoist_names(
 
 
 def _verify_raw_global_calls_single_line(src: str) -> None:
-    """Verify every rawget/rawset(_G, ...) call has zero inter-token newlines (token-aware)."""
+    """Verify every rawget/rawset(_G, ...) call has zero inter-token or intra-token newlines (token-aware)."""
     toks = tokenize_lua51(src)
     n = len(toks)
     i = 0
@@ -3686,7 +3688,11 @@ def _verify_raw_global_calls_single_line(src: str) -> None:
                             depth -= 1
                             if depth == 0:
                                 for k in range(i + 1, j + 1):
-                                    if toks[k].line != toks[k - 1].end_line:
+                                    if (
+                                        toks[k].line != toks[k - 1].end_line
+                                        or toks[k].end_line != toks[k].line
+                                        or "\n" in toks[k].text
+                                    ):
                                         raise MinifierError(
                                             "rawget/rawset(_G, ...) call spanned multiple lines"
                                         )
