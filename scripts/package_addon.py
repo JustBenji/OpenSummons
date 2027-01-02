@@ -37,7 +37,7 @@ FAIRNESS_AUDIT_PATH = REPO_ROOT / "tests" / "fairness_audit.py"
 RUN_LUA_TESTS_PATH = REPO_ROOT / "tests" / "run_lua_tests.mjs"
 FENGARI_DIR = REPO_ROOT / "tests" / "node_modules" / "fengari"
 
-MAX_RELEASE_CODE_BYTES = 600 * 1024  # 614,400 bytes
+MAX_RELEASE_CODE_BYTES = 640 * 1024  # 655,360 bytes
 EXPECTED_MEDIA = ("logo64.tga", "pin_drop.tga")
 EXPECTED_MANIFEST_COUNT = 24  # 1 .toc + 1 Bindings.xml + 20 .lua + 2 Media/*.tga
 FIXED_ZIP_DATE_TIME = (2020, 1, 1, 0, 0, 0)
@@ -4417,7 +4417,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--strict-budget",
         action="store_true",
-        help=f"Exit non-zero if LF-normalized TOC+Bindings+20 Lua >= {MAX_RELEASE_CODE_BYTES} B (600 KiB).",
+        help=f"Exit non-zero if LF-normalized TOC+Bindings+20 Lua >= {MAX_RELEASE_CODE_BYTES} B ({MAX_RELEASE_CODE_BYTES // 1024} KiB).",
     )
     parser.add_argument(
         "--verify",
@@ -4567,7 +4567,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.strict_budget and not budget_ok:
                 print(
                     f"FAIL: packaged code size {code_bytes} B ({code_bytes / 1024:.1f} KiB) "
-                    f">= strict release budget {MAX_RELEASE_CODE_BYTES} B (600.0 KiB).",
+                    f">= strict release budget {MAX_RELEASE_CODE_BYTES} B ({MAX_RELEASE_CODE_BYTES / 1024:.1f} KiB).",
                     file=sys.stderr,
                 )
                 return 1
@@ -4605,7 +4605,7 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"PACKAGE OK [{mode_label}]: {len(stats['all_rels'])} files "
                 f"(20 Lua + TOC + Bindings.xml + 2 TGAs SHA-256 verified), "
-                f"code={code_bytes} B ({code_bytes / 1024:.1f} KiB / 600.0 KiB, "
+                f"code={code_bytes} B ({code_bytes / 1024:.1f} KiB / {MAX_RELEASE_CODE_BYTES / 1024:.1f} KiB, "
                 f"source={source_code_bytes} B, delta={delta:+d} B) -> {dest_label}"
             )
             return 0

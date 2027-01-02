@@ -55,7 +55,7 @@ jobs:
         run: python3 scripts/package_addon.py --check --strict-budget --verify
 
   # Strategy A (default): ship readable OpenSummon/ directly via BigWigsMods/packager@v2
-  # after the mandatory verify job passes all source, Lua 5.1, test, and <600 KiB budget checks.
+  # after the mandatory verify job passes all source, Lua 5.1, test, and <640 KiB budget checks.
   release:
     name: Package and Upload Addon
     needs: verify

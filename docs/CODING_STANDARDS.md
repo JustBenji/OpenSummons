@@ -68,7 +68,7 @@ WoW Forever enforces hard per-prototype Lua 5.1 VM limits at chunk compile time.
 
 ### 4.1 Three-Tier Ceiling Reduction Order (Avoid Table-Key Bloat)
 
-Never solve local or upvalue pressure by dumping flat constants or public `OS.MainWindow` keys into multi-byte `Const.*` / `Helpers.*` lookup tables. String table keys cannot be alpha-renamed by `scripts/package_addon.py`, inflating packaged release bytes toward the `600 KiB` cap and adding `OP_GETTABLE` overhead in hot paths (`sf_bench.mjs` requires `OVER_50MS = 0`).
+Never solve local or upvalue pressure by dumping flat constants or public `OS.MainWindow` keys into multi-byte `Const.*` / `Helpers.*` lookup tables. String table keys cannot be alpha-renamed by `scripts/package_addon.py`, inflating packaged release bytes toward the `640 KiB` cap and adding `OP_GETTABLE` overhead in hot paths (`sf_bench.mjs` requires `OVER_50MS = 0`).
 
 Reduce local/upvalue counts strictly in this order:
 
@@ -159,7 +159,7 @@ Test suites (`tests/run_lua_tests.mjs`, diagnostic probes) and cross-module call
 
 ## 9. Local vs CI Enforcement Matrix
 
-Tagged releases (`.github/workflows/release.yml`) ship readable `OpenSummon/` via `BigWigsMods/packager@v2` (Strategy A) behind a mandatory pre-package gate, while `scripts/package_addon.py` enforces the historical `< 600 KiB` (`614,400 B`) release-code budget (`dist/` stays excluded in `.gitignore` and `.pkgmeta`).
+Tagged releases (`.github/workflows/release.yml`) ship readable `OpenSummon/` via `BigWigsMods/packager@v2` (Strategy A) behind a mandatory pre-package gate, while `scripts/package_addon.py` enforces the `< 640 KiB` (`655,360 B`) release-code budget (`dist/` stays excluded in `.gitignore` and `.pkgmeta`).
 
 **Prerequisites:** **Python 3.10+** (for `tests/fairness_audit.py` and `scripts/package_addon.py`) and **Node.js** with `fengari` installed via `npm install --prefix tests --ignore-scripts --no-audit --no-fund` (`tests/package.json`) before running any `node tests/*.mjs` or `--verify` gate.
 
@@ -169,7 +169,7 @@ Tagged releases (`.github/workflows/release.yml`) ship readable `OpenSummon/` vi
 | `node tests/run_lua_tests.mjs --limits-only` | Extended `17n` VM ceilings (`locvars <= 200`, `peakActive <= 200`, `uv51 <= 60`, `maxstacksize <= 250`, `envLocVars === 0`) | Required | Required |
 | `node tests/run_lua_tests.mjs` | Full `17/17` Fengari test suite on readable `OpenSummon/` | Required | Required |
 | `python -m unittest tests/test_package_addon.py` | Adversarial Lua 5.1 minifier unit fixtures | Packager edits | Required |
-| `python scripts/package_addon.py --check --strict-budget --verify` | Clean-room minify dry-run + `< 600 KiB` (`614,400 B`) release budget (`fairness_audit.py --release-budget`) + extended `17n` on packaged output | Pre-PR | Required |
+| `python scripts/package_addon.py --check --strict-budget --verify` | Clean-room minify dry-run + `< 640 KiB` (`655,360 B`) release budget (`fairness_audit.py --release-budget`) + extended `17n` on packaged output | Pre-PR | Required |
 | `OPENSUMMON_ADDON_DIR=dist/OpenSummon node tests/run_lua_tests.mjs` | Full `17/17` suite against minified `dist/OpenSummon` | Release / refactor | Optional / Release |
 | `node tests/parity_v052b.mjs --baseline-ref refs/tags/v0.5.2 --check-minified` | 3-VM differential parity (frozen baseline vs readable vs minified) | Refactor waves | Optional / Release |
 | Solo `sf_bench.mjs` | Hot-path latency (`OVER_50MS = 0` across `n = 50, 100, 200, 250`) | Perf / sort / filter edits | Local / Manual (untracked) |

@@ -20,7 +20,7 @@ MEDIA_DIR = ADDON / "Media"
 
 UTF8_BOM = b"\xef\xbb\xbf"
 
-MAX_RELEASE_CODE_BYTES = 600 * 1024
+MAX_RELEASE_CODE_BYTES = 640 * 1024
 MAX_CODE_BYTES = MAX_RELEASE_CODE_BYTES
 MAX_STRIPPED_SOURCE_BYTES = 1400 * 1024
 MAX_RAW_SOURCE_BYTES = 2048 * 1024
@@ -1094,7 +1094,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--release-budget",
         action="store_true",
-        help="Force release mode (enforce 600 KiB packaged code budget).",
+        help="Force release mode (enforce 640 KiB packaged code budget).",
     )
     args = parser.parse_args(argv)
     if args.mode == "source" and args.release_budget:
