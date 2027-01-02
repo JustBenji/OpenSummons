@@ -392,8 +392,8 @@ local WHISPER_BACK_GAP = 8
 local whisperBackByPlayer = {}
 local whisperBackHistory = {}
 
--- Opt-in auto-whisper to /Services demand posts, guarded by 19 ordered safety,
--- eligibility, destination, per-player (1/hr), hourly (30/hr), and gap (8s) checks.
+-- Opt-in auto-whisper to /Services demand posts: 16 pre-send guards (17 total error exits
+-- incl. send failure) for safety, eligibility, destination, per-player 1/hr, 30/hr, 8s gap.
 function adapter.TryWhisperBack(sender, destKey)
   if OS.IsTestMode() then
     OS.Print("[Test Mode] Blocked auto-whisper back to " .. OS.CleanName(sender) .. ".")

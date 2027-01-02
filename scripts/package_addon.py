@@ -65,7 +65,8 @@ TABLE_POOL_MAX_LOCVARS = ROLLBACK_MAX_LOCVARS - 5
 MERGE_LOCALS_MAX_NAMES = 50
 # Pass 4 OS.<Method> hoisting: verified read-only Core/Init.lua exports only.
 # Explicitly excludes Emit, Print, Debug, db, channelCap, GetChannelSlotStats, VERSION,
-# _suppressNotFoundUntil, _focusSoundPending, _focusAudioBusy, and RulesetCode.
+# _suppressNotFoundUntil, _focusSoundPending, _focusAudioBusy, RulesetCode, and test-patched
+# methods (ClearAutoTradeGuard, PlayAlert, NewId, Split).
 OS_HOIST_MIN_REFS = 2
 OS_HOIST_WHITELIST = frozenset({
     # Immutable Core/Init.lua constants & static tables
@@ -74,7 +75,7 @@ OS_HOIST_WHITELIST = frozenset({
     # Verified read-only Core/Init.lua utility functions (unconditionally defined at load time)
     "IsSecret", "Plain", "Str", "Num", "OptNum", "Sanitize", "CleanTpl", "LowerUtf8", "TruncUtf8",
     "FullName", "AltRealmlessKey", "CleanName", "Key", "IsSelf", "CompactTarget", "UnitFullNameKey",
-    "PlayerName", "PlayerRealm", "Split", "NewId", "Now", "Epoch", "CurrentHour",
+    "PlayerName", "PlayerRealm", "Now", "Epoch", "CurrentHour",
     "FormatMoney", "ParseMoney", "FormatTemplate",
     "InCombat", "PlayerClassAndLevel", "IsQuickRideEligible", "IsRestricted", "PlayerFaction",
     "ServerId", "PlayerIsDead", "PlayerInInstance", "PlayerOnTaxi", "PlayerIsAFK", "PlayerIsResting",
@@ -88,11 +89,11 @@ OS_HOIST_WHITELIST = frozenset({
     "NoteAddonWhisper", "IsSuppressedNotFound", "HideAddonChannel",
     "On", "ClampScale", "ClampTipPct", "EnsureDB", "RecordRide", "RecordSummon", "NotePeerVersion",
     "RegisterEvent", "FireWowEvent", "Every", "After", "RunTickers",
-    "NormalizeSoundChannel", "PreviewSound", "PlayAlert", "GetAudioCVar", "SetAudioCVar",
+    "NormalizeSoundChannel", "PreviewSound", "GetAudioCVar", "SetAudioCVar",
     "IsFocusSoundActive", "SyncFocusSound", "LiminalScrollStatus", "CanUseMageScroll",
     "ScanImportStats", "ListImportSources", "ApplyImportedStats", "RecordDriverRide",
     "RecordDriverTime", "GetDriverStats", "ResetDriverStats",
-    "IsAutoTradeBlocked", "ResetAutoTradeBlocked", "ClearAutoTradeGuard", "SafeInitiateTrade",
+    "IsAutoTradeBlocked", "ResetAutoTradeBlocked", "SafeInitiateTrade",
 })
 # Cross-file OS.<Module> tables hoisted ONLY in files loaded strictly after their defining file in .toc
 OS_MODULE_HOIST_WHITELIST = frozenset({

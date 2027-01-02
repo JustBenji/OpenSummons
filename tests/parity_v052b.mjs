@@ -244,6 +244,19 @@ function verifyAddonDir(dir, label) {
   return files;
 }
 
+function checkWorldMapPinsRawStatic(addonDir, label) {
+  const wmpPath = path.join(addonDir, "UI", "WorldMapPins.lua");
+  const raw = fs.readFileSync(wmpPath, "utf8");
+  const hits = [];
+  if (raw.includes(":SetAlpha(0)")) hits.push(":SetAlpha(0)");
+  if (raw.includes("SetBackdrop(")) hits.push("SetBackdrop(");
+  if (hits.length > 0) {
+    throw new Error(
+      `${label} static 17t-2 check failed on UI/WorldMapPins.lua: forbidden raw pattern(s) found: ${hits.join(", ")}`
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Deterministic Lua Harness Prelude (Zero Duplicate WoW Mocks)
 // ---------------------------------------------------------------------------
@@ -270,6 +283,28 @@ const DETERMINISTIC_INIT_LUA = `
   MockState.liminalScrollCdStart = 0
   MockState.liminalScrollCdDur = 0
   MockState.uiErrors = {}
+  MockState.texSetAllPoints = 0
+  local function __wrapCreateTex(frame)
+    if type(frame) ~= "table" or type(frame.CreateTexture) ~= "function" then return frame end
+    local origCreateTex = frame.CreateTexture
+    frame.CreateTexture = function(self, ...)
+      local tex = origCreateTex(self, ...)
+      if type(tex) == "table" and tex.SetAllPoints == nil then
+        tex.SetAllPoints = function()
+          MockState.texSetAllPoints = MockState.texSetAllPoints + 1
+        end
+      end
+      return tex
+    end
+    return frame
+  end
+  __wrapCreateTex(UIParent)
+  __wrapCreateTex(Minimap)
+  __wrapCreateTex(GameTooltip)
+  local __origCreateFrame = CreateFrame
+  CreateFrame = function(...)
+    return __wrapCreateTex(__origCreateFrame(...))
+  end
   UISpecialFrames = {}
   UIErrorsFrame = {
     AddMessage = function(_, msg)
@@ -662,6 +697,7 @@ const PARITY_PRELUDE_LUA = `
         removedChannels = MockState.removedChannels,
         setBackdropCalls = MockState.setBackdropCalls,
         setAlphaZeroCalls = MockState.setAlphaZeroCalls,
+        texSetAllPoints = MockState.texSetAllPoints,
       },
       events = __PARITY.events,
       macros = {
@@ -1872,6 +1908,10 @@ const SCENARIO_SCRIPTS = {
         name = "FreshGadLock", dest = "Gadgetzan", price = 12000, state = "open", seats = 3, faction = "H",
       })
       local b2AfterAutoCancel = R.GetRideBounty()
+      local b2SnapPresent = (b2Snap ~= nil)
+      local b2AutoCancelled = (b2AfterAutoCancel == nil)
+      assert(b2SnapPresent == true, "P3 b2Snap must be present before open driver auto-cancel")
+      assert(b2AutoCancelled == true, "P3 b2AfterAutoCancel must be nil after open driver report")
 
       -- 3. Normal BookDriver -> accept -> PARTY_INVITE_REQUEST auto-accept -> join -> summon -> arrive -> OpenTradeWithDriver -> paid -> ThankAndLeave
       local orgList = AH.GetDrivers("Orgrimmar", false)
@@ -1957,7 +1997,9 @@ const SCENARIO_SCRIPTS = {
           b2Cooldown = { b2CdOk, b2CdErr },
           b2 = { b2Ok, b2Err },
           b2Snap = b2Snap,
+          b2SnapPresent = b2SnapPresent,
           b2AfterAutoCancel = b2AfterAutoCancel,
+          b2AutoCancelled = b2AutoCancelled,
         },
         normalRide = {
           bookNorm = { bookNormOk, bookNormErr },
@@ -2038,8 +2080,12 @@ const SCENARIO_SCRIPTS = {
           and probeBtn._osWowBtn.M ~= nil
           and probeBtn._osWowBtn.R ~= nil
           and probeBtn._osWowBtn.H ~= nil,
+        btnGlowReady = probeBtn._osGlowReady == true,
         hoverRimIsNil = (probeBtn._osHoverRim == nil),
       }
+      assert(themeRes.btnHasLMRH == true, "P4 probeBtn must have _osWowBtn.{L,M,R,H}")
+      assert(themeRes.btnGlowReady == true, "P4 probeBtn must set _osGlowReady == true")
+      assert(themeRes.hoverRimIsNil == true, "P4 probeBtn must keep _osHoverRim == nil")
 
       -- 2. StepBar checks
       local sbWidget = SB.Create(UIParent, 280, 5, false)
@@ -2128,6 +2174,36 @@ const SCENARIO_SCRIPTS = {
       UI.ShowTab("networks")
       UI.ShowTab("stats")
       UI.ShowTab("settings")
+
+      -- 4b. Glow-button probe (_osGlowReady, _osHoverRim == nil, _osWowBtn.{L,M,R,H})
+      local function snapGlowBtn(btn)
+        if not btn then return { exists = false } end
+        local w = btn._osWowBtn
+        return {
+          exists = true,
+          glowReady = btn._osGlowReady == true,
+          hoverRimIsNil = (btn._osHoverRim == nil),
+          hasL = w ~= nil and w.L ~= nil,
+          hasM = w ~= nil and w.M ~= nil,
+          hasR = w ~= nil and w.R ~= nil,
+          hasH = w ~= nil and w.H ~= nil,
+          hasLMRH = w ~= nil and w.L ~= nil and w.M ~= nil and w.R ~= nil and w.H ~= nil,
+        }
+      end
+      local glowButtons = {
+        rideAction = snapGlowBtn(UI.panels and UI.panels.ride and UI.panels.ride.rideActionBtn),
+        startService = snapGlowBtn(UI.panels and UI.panels.drive and UI.panels.drive.startServiceBtn),
+        castBtn = snapGlowBtn(_G.OpenSummonCastButton),
+      }
+      local glowOrder = { "rideAction", "startService", "castBtn" }
+      for i = 1, #glowOrder do
+        local k = glowOrder[i]
+        local g = glowButtons[k]
+        assert(g and g.exists == true, "P4 glow button missing: " .. k)
+        assert(g.glowReady == true, "P4 glow button _osGlowReady ~= true: " .. k)
+        assert(g.hoverRimIsNil == true, "P4 glow button _osHoverRim ~= nil: " .. k)
+        assert(g.hasLMRH == true, "P4 glow button _osWowBtn.{L,M,R,H} incomplete: " .. k)
+      end
 
       -- 5. MessagesModal draft (firing OnTextChanged) / save / resetMsg / resetAll
       UI.ToggleMessagesModal()
@@ -2374,6 +2450,22 @@ const SCENARIO_SCRIPTS = {
           if QBM.rows[i]:IsShown() then qbFilteredRows = qbFilteredRows + 1 end
         end
       end
+      local qbRowHoverTipCount = 0
+      local qbSelectedKeyAfterClick = nil
+      local qbRow1 = QBM.rows and QBM.rows[1]
+      if qbRow1 and qbRow1:IsShown() then
+        if qbRow1._scripts and qbRow1._scripts["OnEnter"] then
+          qbRow1._scripts["OnEnter"](qbRow1)
+        end
+        qbRowHoverTipCount = #GameTooltip._lines
+        if qbRow1._scripts and qbRow1._scripts["OnLeave"] then
+          qbRow1._scripts["OnLeave"](qbRow1)
+        end
+        if qbRow1._scripts and qbRow1._scripts["OnClick"] then
+          qbRow1._scripts["OnClick"](qbRow1, "LeftButton")
+        end
+        qbSelectedKeyAfterClick = UI.selectedLocationKey
+      end
       UI.SetRideMode("qb_map")
       local qbClusters = QBM.ComputeClusters({
         { key = "blackrock spire", name = "Blackrock Spire", displayPrice = 15000, freeCount = 1, openBookableCount = 1, availTier = 1, ax = 0.773, ay = 0.686 },
@@ -2382,6 +2474,8 @@ const SCENARIO_SCRIPTS = {
       }, 462, 231)
       local qbClusterCount = type(qbClusters) == "table" and #qbClusters or 0
       QBM.HideAll()
+      local qbTexSetAllPoints = MockState.texSetAllPoints
+      assert(qbTexSetAllPoints == 0, "P4 textures must never call SetAllPoints, got " .. tostring(qbTexSetAllPoints))
 
       -- 11. HandleSlash smoke test & BINDING_NAME_CLICK globals
       UI.HandleSlash("fairness")
@@ -2409,9 +2503,250 @@ const SCENARIO_SCRIPTS = {
         mageCast = _G["BINDING_NAME_CLICK OpenSummonMageCastButton:LeftButton"],
         riderHud = _G["BINDING_NAME_CLICK OpenSummonRiderHudBtn:LeftButton"],
       }
+      assert(
+        bindingGlobals.cast == "Driver Summon / Next Action",
+        "Unexpected BINDING_NAME_CLICK OpenSummonCastButton:LeftButton: " .. tostring(bindingGlobals.cast)
+      )
+      assert(
+        bindingGlobals.mageCast == "Driver MageSS / Next Action",
+        "Unexpected BINDING_NAME_CLICK OpenSummonMageCastButton:LeftButton: " .. tostring(bindingGlobals.mageCast)
+      )
+      assert(
+        bindingGlobals.riderHud == "Rider Action / MageSS Teleport",
+        "Unexpected BINDING_NAME_CLICK OpenSummonRiderHudBtn:LeftButton: " .. tostring(bindingGlobals.riderHud)
+      )
+
+      -- 12. DRIVERS_CHANGED outer + inner :IsShown() modal matrix & 0.2s debounce/coalescing
+      if not UI.channelsModal then UI.ToggleChannelsModal("wuber") end
+      if not UI.reachModal then UI.ToggleReachModal() end
+      if not UI.compModal then UI.ToggleCompetitionModal() end
+      if UI.frame then UI.frame:Hide() end
+      UI.channelsModal:Hide()
+      UI.reachModal:Hide()
+      UI.compModal:Hide()
+      MockState.time = MockState.time + 1.1
+      OS.RunTickers()
+
+      local dcCounts = { channels = 0, reach = 0, comp = 0, ride = 0, conn = 0 }
+      local function resetDcCounts()
+        dcCounts.channels = 0
+        dcCounts.reach = 0
+        dcCounts.comp = 0
+        dcCounts.ride = 0
+        dcCounts.conn = 0
+      end
+      local function snapDcCounts(extra)
+        local out = {
+          channels = dcCounts.channels,
+          reach = dcCounts.reach,
+          comp = dcCounts.comp,
+          ride = dcCounts.ride,
+          conn = dcCounts.conn,
+        }
+        if extra then
+          for k, v in pairs(extra) do out[k] = v end
+        end
+        return out
+      end
+
+      local origRefreshChannels = UI.RefreshChannelsModal
+      local origRefreshReach = UI.RefreshReachModal
+      local origRefreshComp = UI.RefreshCompetitionModal
+      local origRefreshRide = UI.RefreshRide
+      local origRefreshConn = UI.RefreshConnectionBadge
+      UI.RefreshChannelsModal = function(...)
+        dcCounts.channels = dcCounts.channels + 1
+        return origRefreshChannels(...)
+      end
+      UI.RefreshReachModal = function(...)
+        dcCounts.reach = dcCounts.reach + 1
+        return origRefreshReach(...)
+      end
+      UI.RefreshCompetitionModal = function(...)
+        dcCounts.comp = dcCounts.comp + 1
+        return origRefreshComp(...)
+      end
+      UI.RefreshRide = function(...)
+        dcCounts.ride = dcCounts.ride + 1
+        return origRefreshRide(...)
+      end
+      UI.RefreshConnectionBadge = function(...)
+        dcCounts.conn = dcCounts.conn + 1
+        return origRefreshConn(...)
+      end
+
+      -- (a) All hidden -> 0 refreshes
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcAllHidden = snapDcCounts()
+
+      -- (b) channelsModal shown -> synchronous RefreshChannelsModal (+1), 0 deferred refreshes
+      UI.channelsModal:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      local dcChannelsImmediate = dcCounts.channels
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcChannelsShown = snapDcCounts({ immediateChannels = dcChannelsImmediate })
+      UI.channelsModal:Hide()
+
+      -- (c) reachModal shown -> deferred 0.2s RefreshReachModal + RefreshConnectionBadge
+      UI.reachModal:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      local dcReachBeforeTick = dcCounts.reach
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcReachShown = snapDcCounts({ beforeTick = dcReachBeforeTick })
+      UI.reachModal:Hide()
+
+      -- (d) compModal shown -> deferred 0.2s RefreshCompetitionModal only
+      UI.compModal:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      local dcCompBeforeTick = dcCounts.comp
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcCompShown = snapDcCounts({ beforeTick = dcCompBeforeTick })
+      UI.compModal:Hide()
+
+      -- (e) Coalescing probe: 2 DRIVERS_CHANGED emits inside 0.2s -> exactly 1 deferred refresh
+      UI.compModal:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      MockState.time = MockState.time + 0.1
+      OS.RunTickers()
+      OS.Emit("DRIVERS_CHANGED")
+      MockState.time = MockState.time + 0.15
+      OS.RunTickers()
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcCoalesceComp = snapDcCounts()
+      UI.compModal:Hide()
+
+      -- (f) Inner :IsShown() gate: emit while reachModal+compModal shown, hide BEFORE 0.2s fires -> 0 refreshes
+      UI.reachModal:Show()
+      UI.compModal:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      UI.reachModal:Hide()
+      UI.compModal:Hide()
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcInnerGateHidden = snapDcCounts()
+
+      -- (g) Main window shown on ride tab -> deferred RefreshRide (+1)
+      UI.activeTab = "ride"
+      UI.frame:Show()
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcMainRideShown = snapDcCounts()
+      UI.frame:Hide()
+
+      -- (h) All hidden again -> 0 refreshes
+      resetDcCounts()
+      OS.Emit("DRIVERS_CHANGED")
+      MockState.time = MockState.time + 0.25
+      OS.RunTickers()
+      local dcHiddenAgain = snapDcCounts()
+
+      UI.RefreshChannelsModal = origRefreshChannels
+      UI.RefreshReachModal = origRefreshReach
+      UI.RefreshCompetitionModal = origRefreshComp
+      UI.RefreshRide = origRefreshRide
+      UI.RefreshConnectionBadge = origRefreshConn
+
+      local driversChangedMatrix = {
+        allHidden = dcAllHidden,
+        channelsShown = dcChannelsShown,
+        reachShown = dcReachShown,
+        compShown = dcCompShown,
+        coalesceComp = dcCoalesceComp,
+        innerGateHidden = dcInnerGateHidden,
+        mainRideShown = dcMainRideShown,
+        hiddenAgain = dcHiddenAgain,
+      }
+      assert(
+        dcAllHidden.channels == 0 and dcAllHidden.reach == 0 and dcAllHidden.comp == 0
+          and dcAllHidden.ride == 0 and dcAllHidden.conn == 0,
+        "DRIVERS_CHANGED with all modals hidden must perform 0 refreshes"
+      )
+      assert(
+        dcChannelsShown.immediateChannels == 1 and dcChannelsShown.channels == 1
+          and dcChannelsShown.reach == 0 and dcChannelsShown.comp == 0 and dcChannelsShown.ride == 0,
+        "DRIVERS_CHANGED with channelsModal shown must refresh channelsModal synchronously once"
+      )
+      assert(
+        dcReachShown.beforeTick == 0 and dcReachShown.reach == 1 and dcReachShown.conn == 1
+          and dcReachShown.channels == 0 and dcReachShown.comp == 0 and dcReachShown.ride == 0,
+        "DRIVERS_CHANGED with reachModal shown must defer RefreshReachModal by 0.2s"
+      )
+      assert(
+        dcCompShown.beforeTick == 0 and dcCompShown.comp == 1
+          and dcCompShown.channels == 0 and dcCompShown.reach == 0 and dcCompShown.ride == 0 and dcCompShown.conn == 0,
+        "DRIVERS_CHANGED with compModal shown must defer RefreshCompetitionModal by 0.2s"
+      )
+      assert(
+        dcCoalesceComp.comp == 1 and dcCoalesceComp.channels == 0 and dcCoalesceComp.reach == 0 and dcCoalesceComp.ride == 0,
+        "DRIVERS_CHANGED must coalesce 2 emits within 0.2s into 1 deferred refresh"
+      )
+      assert(
+        dcInnerGateHidden.channels == 0 and dcInnerGateHidden.reach == 0 and dcInnerGateHidden.comp == 0
+          and dcInnerGateHidden.ride == 0 and dcInnerGateHidden.conn == 0,
+        "DRIVERS_CHANGED inner :IsShown() gate must skip refreshes when modals hide before 0.2s"
+      )
+      assert(
+        dcMainRideShown.ride == 1 and dcMainRideShown.channels == 0 and dcMainRideShown.reach == 0 and dcMainRideShown.comp == 0,
+        "DRIVERS_CHANGED with main ride tab shown must defer RefreshRide once"
+      )
+      assert(
+        dcHiddenAgain.channels == 0 and dcHiddenAgain.reach == 0 and dcHiddenAgain.comp == 0
+          and dcHiddenAgain.ride == 0 and dcHiddenAgain.conn == 0,
+        "DRIVERS_CHANGED after hiding all windows again must perform 0 refreshes"
+      )
+
+      -- 13. ToggleChannelsModal joined == false regression check (" · not joined")
+      local prevGWuber = _G.Wuber
+      _G.Wuber = {
+        ChannelStatus = function()
+          return {
+            live = "WuberRideH",
+            slot = 2,
+            chatNum = 5,
+            joined = false,
+            speaking = false,
+          }
+        end,
+      }
+      UI.ToggleChannelsModal("wuber")
+      local chModal = UI.channelsModal
+      if chModal and chModal.extBtn and chModal.extBtn._scripts and chModal.extBtn._scripts["OnClick"] then
+        chModal.extBtn._scripts["OnClick"](chModal.extBtn)
+      end
+      local chNotJoinedUi = chModal and chModal.extText and chModal.extText:GetText() or nil
+      local chNotJoinedChat = MockState.prints[#MockState.prints]
+      if chModal then chModal:Hide() end
+      _G.Wuber = prevGWuber
+
+      local channelsNotJoined = {
+        uiText = chNotJoinedUi,
+        chatPrint = chNotJoinedChat,
+        uiHasNotJoined = type(chNotJoinedUi) == "string" and chNotJoinedUi:find(" · not joined", 1, true) ~= nil,
+        chatHasNotJoined = type(chNotJoinedChat) == "string" and chNotJoinedChat:find(" · not joined", 1, true) ~= nil,
+      }
+      assert(
+        channelsNotJoined.uiHasNotJoined == true and channelsNotJoined.chatHasNotJoined == true,
+        "ToggleChannelsModal joined==false must emit ' · not joined', got ui="
+          .. tostring(chNotJoinedUi) .. " chat=" .. tostring(chNotJoinedChat)
+      )
 
       P.finalize({
         theme = themeRes,
+        glowButtons = glowButtons,
         stepBar = stepBarRes,
         miniHudStepBarLabels = miniStepBarLabels,
         mageHudStepBarLabels = mageStepBarLabels,
@@ -2455,7 +2790,10 @@ const SCENARIO_SCRIPTS = {
           listShown = qbListShown,
           reqSubmitVariant = qbReqSubmitVariant,
           filteredRows = qbFilteredRows,
+          rowHoverTipCount = qbRowHoverTipCount,
+          selectedKeyAfterClick = qbSelectedKeyAfterClick,
           clusterCount = qbClusterCount,
+          texSetAllPoints = qbTexSetAllPoints,
         },
         handleSlash = {
           hudSplit = slashHudSplit,
@@ -2467,7 +2805,10 @@ const SCENARIO_SCRIPTS = {
           reachOpen = slashReachOpen,
         },
         bindingGlobals = bindingGlobals,
+        driversChangedMatrix = driversChangedMatrix,
+        channelsNotJoined = channelsNotJoined,
         setAlphaZeroCalls = MockState.setAlphaZeroCalls,
+        texSetAllPoints = MockState.texSetAllPoints,
         uiSpecialFrames = UISpecialFrames,
       })
     `,
@@ -2690,6 +3031,7 @@ function main() {
 
     // VM B: Working OpenSummon/
     verifyAddonDir(opts.workingDir, "VM B working");
+    checkWorldMapPinsRawStatic(opts.workingDir, "VM B working");
     vms.push({ id: "B", name: `working(${path.relative(REPO_ROOT, opts.workingDir) || opts.workingDir})`, dir: opts.workingDir });
 
     // VM C: Optional Minified
@@ -2705,6 +3047,7 @@ function main() {
         minifiedLabel = "minified(package_addon.py)";
       }
       verifyAddonDir(minifiedDir, "VM C minified");
+      checkWorldMapPinsRawStatic(minifiedDir, "VM C minified");
       vms.push({ id: "C", name: minifiedLabel, dir: minifiedDir });
     }
 

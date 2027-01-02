@@ -1033,7 +1033,7 @@ local function checkRawRate(senderKey, now)
   return false
 end
 
--- Enforces >=5s between same-kind channel adverts and <4 total adverts per 60s per sender.
+-- Enforces >=5s between same-kind channel adverts and <= 4 adverts/60s per sender (rejects the 5th).
 local function checkAdRate(senderKey, isOn, now)
   local entry = advLimits[senderKey]
   if not entry then

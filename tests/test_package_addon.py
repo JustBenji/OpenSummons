@@ -1297,6 +1297,15 @@ return a, b, c, light(1), light(4), light(7), OS.VERSION, rg
         self.assertEqual(min_num.count("999999999"), 1, min_num)
         self.assertGreaterEqual(min_num.count("0.00"), 3, min_num)
 
+    def test_31_os_hoist_whitelist_excludes_monkey_patched_methods(self) -> None:
+        forbidden = {"ClearAutoTradeGuard", "PlayAlert", "NewId", "Split", "Emit", "Print"}
+        self.assertTrue(
+            pkg.OS_HOIST_WHITELIST.isdisjoint(forbidden),
+            f"Unexpected monkey-patched methods in OS_HOIST_WHITELIST: {pkg.OS_HOIST_WHITELIST & forbidden}",
+        )
+        for name in sorted(forbidden):
+            self.assertNotIn(name, pkg.OS_HOIST_WHITELIST)
+
 
 class TestPackagerAndDeterministicZip(unittest.TestCase):
     """Tests manifest validation, SHA-256 asset identity, deterministic 24-entry ZIP, and CLI safety."""

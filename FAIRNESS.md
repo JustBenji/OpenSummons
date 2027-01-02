@@ -12,7 +12,7 @@ OpenSummons makes one verifiable promise: **no hidden favorites, ever.**
 
 ## Exact Sort Order (`OpenSummon/Core/FairSort.lua`)
 
-When displaying or booking drivers going to the same destination, OpenSummons compares two drivers `a` and `b` in this exact, fixed order:
+When displaying or booking drivers going to the same destination, OpenSummons compares two drivers `a` and `b` in this exact, fixed 9-field order:
 
 1. **Recent let-down penalty (local only, 24h TTL):** Drivers you locally flagged as having let you down sort last while their 24-hour timestamp is active (clearable in the **Blocklist** tab).
 2. **Local favorites (local only):** Drivers you personally clicked `Fav` on sort first. Nobody else can put a driver here.
@@ -23,15 +23,16 @@ When displaying or booking drivers going to the same destination, OpenSummons co
    - Rank `4`: `busy`
    - Rank `5`: `paused`
    - Rank `6`: unknown / offline fallback
-4. **Price (ascending):** Lower copper price ranks higher. For normal Warlock listings, priced drivers (`> 0`) rank ahead of unpriced (`0`, displayed as `Ask`) rows; for objective competition queries (`OpenSummonCompetitionModal`, which passes empty `favs = {}` and `letDown = {}`), Mage Scroll Service (`priceField == "magePrice"`) ranks `0c` `FREE` hosts ahead of paid `MageSS` hosts. During merge (`FairSort.ShouldReplace`), structured sightings beat read-only chat, a live `open` native `OPENSUM` sighting beats a non-`open` (`paused`/`busy`) third-party sighting for the same driver, and remaining ties follow newest `ts` then `OPENSUM > WUBER > WYFT > SUMUNION` (never letting a lower-priority bridge overwrite a higher-priority structured price); secondary `MageSS` enrichment (`mageScroll`, `magePrice`, `resting`) requires matching normalized destinations.
-5. **Queue length (ascending):** Shorter queue ranks higher.
-6. **Structured network preference:** Structured addon listings (`[OS]`, `[W]`, `[WY]`, `[U]`) rank ahead of passive read-only `[Chat]` rows when state, price, and queue are equal.
-7. **Deterministic hourly tie-hash (`TieHash`):** When all objective fields match, a deterministic pure-Lua 5.1 hash of `(driverKey, destination, currentHour)` rotates ties evenly across every driver once per hour so nobody permanently sits at index 1.
-8. **Canonical key:** Alphabetical canonical `driverKey` as the final total-order tie-breaker.
+4. **Price priority (`pricePriority`, descending):** For normal Warlock listings, priced drivers (`> 0`) rank ahead of unpriced (`0`, displayed as `Ask`) rows; for Mage Scroll Service (`priceField == "magePrice"`), `0c` `FREE` hosts rank ahead of paid `MageSS` hosts (objective competition queries in `OpenSummonCompetitionModal` also pass empty `favs = {}` and `letDown = {}`).
+5. **Price (ascending):** Lower copper price ranks higher within the same price-priority bucket. During merge (`FairSort.ShouldReplace`), structured sightings beat read-only chat, a live `open` native `OPENSUM` sighting beats a non-`open` (`paused`/`busy`) third-party sighting for the same driver, and remaining ties follow newest `ts` then `OPENSUM > WUBER > WYFT > SUMUNION` (never letting a lower-priority bridge overwrite a higher-priority structured price); secondary `MageSS` enrichment (`mageScroll`, `magePrice`, `resting`) requires matching normalized destinations.
+6. **Queue length (ascending):** Shorter queue ranks higher.
+7. **Structured network preference (`readOnly`, ascending):** Structured addon listings (`[OS]`, `[W]`, `[WY]`, `[U]`) rank ahead of passive read-only `[Chat]` rows when state, price, and queue are equal.
+8. **Deterministic hourly tie-hash (`TieHash`):** When all objective fields match, a deterministic pure-Lua 5.1 hash of `(driverKey, destination, currentHour)` rotates ties evenly across every driver once per hour so nobody permanently sits at index 1.
+9. **Canonical key:** Alphabetical canonical `driverKey` as the final total-order tie-breaker.
 
 ## Quick Ride Pricing & Hub Sorting (`FairSort.QuickRidePrice`, `FairSort.SortLocations`)
 
-- **Free (`0c`) Choice 1:** Native `OPENSUM` Warlocks (level 20+) who opt into Quick Ride at `0c` with `autoInvite` ON, `queue == 0`, `seats > 0`, and leader/solo form Choice 1 ahead of paid Quick Ride hubs (subject to a local 10-minute per-driver `freeCooldown` if an accepted Free Quick Ride fails to summon or is cancelled).
+- **Free (`0c`) Choice 1:** Native `OPENSUM` Warlocks (level 20+) who opt into Quick Ride at `0c` with `autoInvite` ON, `queue == 0`, `seats == nil or seats > 0` (explicit `seats == 0` excluded on rider sightings; broadcasting drivers require `ComputeSeats() > 0`), and leader/solo form Choice 1 ahead of paid Quick Ride hubs (subject to a local 10-minute per-driver `freeCooldown` if an accepted Free Quick Ride fails to summon or is cancelled).
 - **Dynamic paid curve (`10s..2g`):** Uses `min(supplyCurve, median)` clamped to `[1000, 20000]` copper (`10s` step down past 10 competing Warlocks: `max(1000, 5000 - floor((n - 10) / 2) * 1000)`).
 - **Hub sorting (`SortLocations`):** Non-penalized hubs sort ahead of `allPenalized` hubs, then Free/paid Quick Ride hubs, then normal hubs.
 - **Fair pick:** Quick Ride picks randomly (Fisher-Yates) from eligible drivers, preferring clean drivers before locally let-down drivers.

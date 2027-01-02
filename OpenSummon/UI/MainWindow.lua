@@ -2796,8 +2796,7 @@ end
           if (not chatNum or chatNum <= 0) and chName ~= "" and isFunc(OS.GetChannelIdByName) then
             chatNum = floor(Num(OS.GetChannelIdByName(chName), 0))
           end
-          local joined = not IsSecret(res.joined) and res.joined or nil
-          local speaking = not IsSecret(res.speaking) and res.speaking or nil
+          local joined, speaking = OS.Plain(res.joined, nil), OS.Plain(res.speaking, nil)
           local slotStr = (chatNum and chatNum > 0) and ("/" .. floor(chatNum)) or "not joined"
 
           local uiMsg, chatMsg
@@ -3412,7 +3411,8 @@ end)()
       local spec = TYPES[idx]
       local clean = Sanitize(drafts[spec[1]], spec[4])
       if clean == "" and spec[5] == 1 then clean = getDefaultText(spec) end
-      (spec[6] == 1 and OS.db.rider or getDriverDb())[spec[3]] = clean
+      local targetTbl = spec[6] == 1 and OS.db.rider or getDriverDb()
+      targetTbl[spec[3]] = clean
       drafts[spec[1]] = clean
       savedSnapshot[spec[1]] = clean
     end

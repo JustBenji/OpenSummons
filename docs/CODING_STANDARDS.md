@@ -22,9 +22,10 @@ WoW Forever embeds **Lua 5.1**, while local automated tests run on **Fengari (Lu
 
 ### 3.1 Forbidden Lua 5.2+ / 5.3+ Syntax & Stdlib
 
-`tests/fairness_audit.py` rejects the following on stripped Lua code:
+`tests/fairness_audit.py` and `scripts/package_addon.py` reject the following Lua 5.2+/5.3+ constructs:
 
-- **Syntax & operators:** `goto`, `::label::`, floor division `//`, bitwise shifts `<<`/`>>`, bitwise AND `&`, bitwise OR `|`, and bitwise `~` (only inequality `~=` is valid in Lua 5.1).
+- **Syntax, literals & operators:** `goto`, `::label::`, empty statements `;;`, hexadecimal float literals (`0x...p...` in `fairness_audit.py`; exponent-less `0x1.8` / `0x.8` / `0x1.` in `package_addon.py`), floor division `//`, bitwise shifts `<<`/`>>`, bitwise AND `&`, bitwise OR `|`, and bitwise `~` (only inequality `~=` is valid in Lua 5.1).
+- **Short-string escapes:** Lua 5.2+/5.3+ escapes `\z`, `\xHH`, and `\u{...}` (rejected by `fairness_audit.py`'s token scanner).
 - **Stdlib APIs:** the Lua 5.2+ unpack helper on `table` (always call global `unpack` directly), `table.move`, `utf8.*`, `string.pack`, `string.unpack`, and `bit32.*`.
 - **Lua 5.2+ unpack regex pitfall:** Defensive fallback idioms that reference the Lua 5.2+ unpack helper (even behind `unpack or ...`) fail `fairness_audit.py`'s static regex check. Always call Lua 5.1's global `unpack(...)` directly and refer to the newer API in prose simply as `"Lua 5.2+ unpack"`.
 
@@ -73,7 +74,7 @@ Reduce local/upvalue counts strictly in this order:
 
 1. **Tier 1 — Un-hoist & de-shadow first (`0` key bloat, `0` `GETTABLE` cost):** Remove minified string/number/stdlib pooling locals and redundant shadowed re-declarations.
 2. **Tier 2 — Lexical scoping second (`0` key bloat):** Group independent subsystems, event registrations, and modal/tab builders into `do ... end` blocks, `;(function() ... end)()` IIFEs, and focused sub-builders or per-packet sub-handlers so locals expire at block end and inner closures capture fewer upvalues.
-3. **Tier 3 — Compact state table only where a single instance already exists:** Group cohesive mutable runtime state into one local state table *only* where a single per-module/per-instance table naturally belongs (for example, `Adapters/WuberBridge.lua`'s existing bridge instance state table inside `CreateWuberCompatBridge`, or `Adapters/SummonersUnion.lua`'s 16 mutable state locals).
+3. **Tier 3 — Compact state table only where a single instance already exists:** Group cohesive mutable runtime state into one local state table *only* where a single per-module/per-instance table naturally belongs (for example, `Adapters/WuberBridge.lua`'s `local s` per-instance state table inside `CreateWuberCompatBridge`, or `Adapters/SummonersUnion.lua`'s `local state` table holding 16 cohesive state fields alongside its channel/pacer locals).
 
 ## 5. Formatting, Encoding & Naming
 
@@ -101,8 +102,8 @@ Reduce local/upvalue counts strictly in this order:
 | `SUMUNION_FORBIDDEN_PATTERNS` | `code_with_strings` | Blocks references to the third-party Summoners Union SavedVariables global, its channel-reordering helper, `1~Q` query payloads, and `1~[FRXYB]~` flag/sync payloads. Keep them out of strings, code, and comments. |
 | `SwapChatChannelsByChannelIndex` | `code_with_strings` | Permitted **only** in `Core/Init.lua` (`OS.PushAddonChannelsBehindServer`). |
 | `SendChatMessage` | `code` | Permitted **only** in `Adapters/PublicChat.lua`. |
-| Dynamic `_G[...]` & single-line `rawget/rawset(_G, ...)` | `code` / `code_with_strings` | `_G[...]` indexing is forbidden everywhere. `RAW_GLOBAL_CALL_PATTERN` captures the second argument with `[^,\)\n]+` against the `ChatFrame` / `BINDING_NAME_CLICK` allowlist. All **4 permitted sites** (`Core/Init.lua`: 1 `rawget(_G, "ChatFrame" .. ...)`; `UI/MainWindow.lua`: 3 `rawset(_G, "BINDING_NAME_CLICK ...", ...)`) **must stay on a single line** in both readable and minified output. |
-| `Core/Places.lua` `CATALOG` layout | `code_with_strings` | `check_places_collisions()` strips Lua comments first (`strip_lua_comments_and_strings(..., keep_strings=True)`), then matches `local CATALOG = { ... \n}` with closing `}` at **column 0** and 5-arg `P("key", "name", "kind", "faction", "zone")` or 6-arg `P("key", "name", "kind", "faction", "zone", { ... })` calls (5 required double-quoted string args plus optional 6th `{ ... }` aliases table). Keep inline comments out of `P(...)` as a style convention even though `fairness_audit.py` strips comments before matching. `scripts/package_addon.py` preserves `CATALOG`, `P(...)` parentheses, and column-0 `\n}`. |
+| `_ENV`, `_G` access & single-line `rawget/rawset(_G, ...)` | `code` / `code_with_strings` | `_ENV` references (`ENV_REF_PATTERN`), `_G[...]` dynamic indexing (`DYNAMIC_GLOBAL_PATTERN`), and non-dot/aliased `_G` access (`GLOBAL_G_REF_PATTERN`) are forbidden everywhere; only `_G.<field>` dot access and the **4 allowlisted single-line sites** (`Core/Init.lua`: 1 `rawget(_G, "ChatFrame" .. ...)`; `UI/MainWindow.lua`: 3 `rawset(_G, "BINDING_NAME_CLICK ...", ...)`) are permitted. `RAW_GLOBAL_CALL_PATTERN` captures the second argument with `[^,\)\n]+` against the `ChatFrame` / `BINDING_NAME_CLICK` allowlist, so all 4 sites **must stay on a single line** in both readable and minified output. |
+| `Core/Places.lua` `CATALOG` layout | `tokens` (`tokenize_lua51`) | `check_places_collisions()` tokenizes `Core/Places.lua` with `tokenize_lua51(src)` and matches `local CATALOG = { ... }` by brace depth (`depth == 0`) with 5-arg `P("key", "name", "kind", "faction", "zone")` or 6-arg `P("key", "name", "kind", "faction", "zone", { ... })` calls (5 required double-quoted string args plus optional 6th `{ ... }` aliases table). Keeping inline comments out of `P(...)` and closing `CATALOG` with column-0 `}` remain source style conventions, and `scripts/package_addon.py` preserves `CATALOG`, `P(...)` parentheses, and column-0 `\n}` via `catalog_close_braces`. |
 
 ## 7. Architecture, Secret Safety & SavedVariables
 
@@ -140,7 +141,7 @@ WoW Forever may pass tainted/secret values through chat, addon messages, or unit
 
 ## 8. Key Live Internal Hooks (Preservation Contract)
 
-Test suites (`tests/run_lua_tests.mjs`, diagnostic probes) and cross-module callers depend directly on these internal keys, frame properties, and upvalue names. Preserve them verbatim during refactors; `scripts/package_addon.py` locks `preserve_names = {"OS", "CATALOG", "P", "hv", "hc"}`.
+Test suites (`tests/run_lua_tests.mjs`, diagnostic probes) and cross-module callers depend directly on these internal keys, frame properties, and upvalue names. Preserve them verbatim during refactors; `scripts/package_addon.py` locks `PRESERVE_NAMES = frozenset({"OS", "CATALOG", "P", "hv", "hc"})`.
 
 | Module | Live Internal Hooks / Upvalues (Must Preserve Verbatim) | Consumers |
 |---|---|---|
@@ -154,11 +155,13 @@ Test suites (`tests/run_lua_tests.mjs`, diagnostic probes) and cross-module call
 | `UI/StepBar.lua` | `stepBar.currentStep` | `run_lua_tests.mjs`, split-HUD probes |
 | `UI/MinimapButton.lua` | `._osLogoTex`, `._osMmHl`, `._osMmRing`, frame `OpenSummonMinimapButton` | `run_lua_tests.mjs` |
 | `UI/WorldMapPins.lua` | `._osDimmed`, `pop._osChrome._accent`, `pop.reqBtn._osAccent`/`_osGlowReady`/`_osAttention`; frames `OpenSummonMapPin`, `OpenSummonMapPopover`, `OpenSummonWorldMapToggle` | `run_lua_tests.mjs` (`17t-2`) |
-| `UI/MainWindow.lua` / `UI/QuickBookMenu.lua` | `cb._osLastMacro`, `stepBar._osLastLabels` *(set in `UI/MainWindow.lua`, not `UI/StepBar.lua`)*, `._osTipTitle`, `._osTipBody` *(set in `UI/MainWindow.lua`, not `UI/Theme.lua`)*, `UI.castButtonDirty`, `UI.castScaleDirty`, `UI.riderBtnDirty`, `UI.panels.*`, `UI.Helpers.{MakeLabel, MakeClip, MakeCard, MakeBtn, MakeBox, HasFocusSafe, SetShown}`, `QBM.reqSubmitBtn._osVariant`, global frame names (`OpenSummonMainFrame`, `OpenSummonCastButton`, `OpenSummonMageCastButton`, `OpenSummonRiderHud`, `OpenSummonRiderHudBtn`, `OpenSummonQueueDrawer`, modals) | `UI/QuickBookMenu.lua`, `run_lua_tests.mjs`, `Bindings.xml`, split-HUD probes |
+| `UI/MainWindow.lua` / `UI/QuickBookMenu.lua` | `cb._osLastMacro`, `stepBar._osLastLabels` *(set in `UI/MainWindow.lua`, not `UI/StepBar.lua`)*, `._osTipTitle`, `._osTipBody` *(set in `UI/MainWindow.lua`, not `UI/Theme.lua`)*, `UI.castButtonDirty`, `UI.castScaleDirty`, `UI.riderBtnDirty`, `UI.panels.*`, `UI.Helpers.{MakeLabel, MakeClip, MakeCard, MakeBtn, MakeBox, HasFocusSafe, SetShown}`, `QBM.reqSubmitBtn._osVariant`, global frame names (`OpenSummonMainFrame`, `OpenSummonMiniHud`, `OpenSummonMageMiniHud`, `OpenSummonCastButton`, `OpenSummonMageCastButton`, `OpenSummonRiderHud`, `OpenSummonRiderHudBtn`, `OpenSummonRideActionBtn`, `OpenSummonQueueDrawer`, `OpenSummonMageQueueDrawer`, modals) | `UI/QuickBookMenu.lua`, `run_lua_tests.mjs`, `Bindings.xml`, split-HUD probes |
 
 ## 9. Local vs CI Enforcement Matrix
 
 Tagged releases (`.github/workflows/release.yml`) ship readable `OpenSummon/` via `BigWigsMods/packager@v2` (Strategy A) behind a mandatory pre-package gate, while `scripts/package_addon.py` enforces the historical `< 600 KiB` (`614,400 B`) release-code budget (`dist/` stays excluded in `.gitignore` and `.pkgmeta`).
+
+**Prerequisites:** **Python 3.10+** (for `tests/fairness_audit.py` and `scripts/package_addon.py`) and **Node.js** with `fengari` installed via `npm install --prefix tests --ignore-scripts --no-audit --no-fund` (`tests/package.json`) before running any `node tests/*.mjs` or `--verify` gate.
 
 | Gate / Command | What It Enforces | Local Dev | CI / Release |
 |---|---|---:|---:|
@@ -168,6 +171,6 @@ Tagged releases (`.github/workflows/release.yml`) ship readable `OpenSummon/` vi
 | `python -m unittest tests/test_package_addon.py` | Adversarial Lua 5.1 minifier unit fixtures | Packager edits | Required |
 | `python scripts/package_addon.py --check --strict-budget --verify` | Clean-room minify dry-run + `< 600 KiB` (`614,400 B`) release budget (`fairness_audit.py --release-budget`) + extended `17n` on packaged output | Pre-PR | Required |
 | `OPENSUMMON_ADDON_DIR=dist/OpenSummon node tests/run_lua_tests.mjs` | Full `17/17` suite against minified `dist/OpenSummon` | Release / refactor | Optional / Release |
-| `node tests/parity_v052b.mjs --baseline-ref v0.5.2 --check-minified` | 3-VM differential parity (frozen baseline vs readable vs minified) | Refactor waves | Optional / Release |
-| Solo `sf_bench.mjs` | Hot-path latency (`OVER_50MS = 0` across `n = 50, 100, 200, 250`) | Perf / sort / filter edits | Release |
+| `node tests/parity_v052b.mjs --baseline-ref refs/tags/v0.5.2 --check-minified` | 3-VM differential parity (frozen baseline vs readable vs minified) | Refactor waves | Optional / Release |
+| Solo `sf_bench.mjs` | Hot-path latency (`OVER_50MS = 0` across `n = 50, 100, 200, 250`) | Perf / sort / filter edits | Local / Manual (untracked) |
 | WoW Forever `/reload` (`scripts/deploy.ps1` / `-Packaged`) | In-game `0` Lua errors, `/os status`, `/os fairness`, `/os testmode`, keybinds, `GetAddOnMemoryUsage("OpenSummon")` | Release sign-off | Manual |
